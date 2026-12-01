@@ -262,6 +262,7 @@ namespace SnapMeasure
         public string Unit = "px";
         public int Decimals = 2;
         public int MarkerStart = 1;   // first number of the number-marker series
+        public const int MaxMarkerStart = 999999;   // leaves room to count up from it
         public int LetterStart = 1;   // first letter of the letter-marker series (1 = A)
         public string NumberLabel = "", LetterLabel = "";   // what each marker series counts, e.g. "Blind panel"
         public int Rounding;          // 0 = nearest, 1 = always up (ceiling), 2 = always down (floor), at 'Decimals'
@@ -801,11 +802,19 @@ namespace SnapMeasure
             {
                 string val = r.Type == "Note" || r.Type == "Point" ? "" : (r.Type == "Count" || r.Type == "Symbol marker" ? r.Value.ToString("F0", cc) : sc.Rnd(r.Value).ToString(fmt, cc));
                 Func<double?, string> o = v => v.HasValue ? sc.Rnd(v.Value).ToString(fmt, cc) : "";
-                string label = (r.Label ?? "").Replace("\r", " ").Replace("\n", " ").Replace("\t", " ");
-                sb.AppendLine(r.Name + "\t" + r.Type + "\t" + val + "\t" + r.Unit + "\t" + o(r.Perimeter) + "\t" + o(r.Gross) + "\t" + o(r.Cutouts) + "\t" + label +
+                string label = ExcelWords((r.Label ?? "").Replace("\r", " ").Replace("\n", " ").Replace("\t", " "));
+                sb.AppendLine(ExcelWords(r.Name) + "\t" + r.Type + "\t" + val + "\t" + r.Unit + "\t" + o(r.Perimeter) + "\t" + o(r.Gross) + "\t" + o(r.Cutouts) + "\t" + label +
                               "\t" + o(r.X) + "\t" + o(r.Y));
             }
             return sb.ToString();
+        }
+
+        /// <summary>Excel reads a pasted cell that starts like this as a formula: a space in front keeps it as words.</summary>
+        static string ExcelWords(string s)
+        {
+            double v;
+            if (string.IsNullOrEmpty(s) || "=+-@".IndexOf(s[0]) < 0 || double.TryParse(s, NumberStyles.Any, CultureInfo.CurrentCulture, out v)) return s;
+            return " " + s;
         }
     }
 
@@ -1196,6 +1205,14 @@ namespace SnapMeasure
             return d;
         }
 
+        /// <summary>A coordinate point's label. Mode: 0 = name and value, 1 = name only, 2 = value only.</summary>
+        internal static string CoordLabel(Shape s, string name, ScaleInfo sc, Shape origin)
+        {
+            string head = (name ?? "") + (string.IsNullOrEmpty(s.Text) ? "" : "  " + s.Text);
+            string val = origin != null ? sc.Coord(s.Pts[0], origin.Pts[0]) : "no origin – place one with the coordinate tool";
+            return s.Mode == 1 ? head : (s.Mode == 2 ? val : head + "\n" + val);
+        }
+
         public static void DrawAll(Graphics g, List<Shape> shapes, Bitmap img, ScaleInfo sc, Shape skip)
         {
             DrawAll(g, shapes, img, sc, skip, false);
@@ -1212,6 +1229,15 @@ namespace SnapMeasure
             Bitmap src = img;
             if (img != null && shapes.Exists(UsesPicture)) src = WithPictures(img, shapes, sc, skip);
             RectangleF picsAt = src != img ? WorldOf(src) : RectangleF.Empty;
+            // pasted pictures too far apart for one working copy: the effects would not reach them
+            // Only an effect that reaches a pasted picture matters.
+            if (export && img != null && src == img)
+            {
+                List<Shape> pics = shapes.FindAll(x => x != skip && x.Kind == ShapeKind.Image && x.Img != null && x.Pts.Count >= 2);
+                if (pics.Count > 0 && shapes.Exists(f => f != skip && UsesPicture(f) &&
+                        (IsGlobalFocus(f) || pics.Exists(p => ShapeOps.Bounds(f).IntersectsWith(ShapeOps.Bounds(p))))))
+                    throw new InvalidOperationException(Lang.T(NotHidden));
+            }
             if (img != null) DrawGlobalHighlights(g, shapes, img, new RectangleF(0, 0, img.Width, img.Height));
             Dictionary<Shape, string> names = Labels(shapes, sc);
             Shape origin = Origin(shapes);
@@ -1221,9 +1247,7 @@ namespace SnapMeasure
                 if (export && s.Kind == ShapeKind.Note) continue;
                 string n;
                 names.TryGetValue(s, out n);
-                if (s.Kind == ShapeKind.Coord && s.Pts.Count > 0)
-                    n = (n ?? "") + (string.IsNullOrEmpty(s.Text) ? "" : "  " + s.Text) + "\n" +
-                        (origin != null ? sc.Coord(s.Pts[0], origin.Pts[0]) : "no origin – place one with the coordinate tool");
+                if (s.Kind == ShapeKind.Coord && s.Pts.Count > 0) n = CoordLabel(s, n, sc, origin);
                 // one bad shape must never stop the rest of the picture from drawing
                 try
                 {
@@ -1253,9 +1277,15 @@ namespace SnapMeasure
                         }
                     }
                 }
-                catch (Exception) { }
+                catch (Exception ex)
+                {
+                    // a focus effect may be hiding something: never save or copy the picture without it
+                    if (export && (UsesPicture(s) || (globals && s.Kind == ShapeKind.Image))) throw new InvalidOperationException(Lang.T(NotHidden), ex);
+                }
             }
         }
+
+        const string NotHidden = "A pixelate or other focus effect could not be drawn, so the picture was not saved or copied.";
 
         /// <summary>Editor only (never in a saved, copied, printed or pinned picture): a focus / highlight box with no
         /// border gets a thin magenta line round it, so it can still be found and clicked.</summary>
@@ -3335,6 +3365,7 @@ namespace SnapMeasure
         public Rectangle? Crop;
         public int[] AddedRoom;     // left, top, right, bottom added by Extend canvas / Ctrl+Plus
         public List<float> HGuides = new List<float>(), VGuides = new List<float>();
+        public int Skipped;         // set by Load: shapes that could not be read
     }
 
     /// <summary>Editable project format (.snapm): the clean image plus every annotation, as XML.
@@ -3348,6 +3379,21 @@ namespace SnapMeasure
         static string F(double v) { return v.ToString("R", Inv); }
         static float PF(string s, float def) { float v; return float.TryParse(s, NumberStyles.Float, Inv, out v) ? v : def; }
         static int PI(string s, int def) { int v; return int.TryParse(s, NumberStyles.Integer, Inv, out v) ? v : def; }
+
+        /// <summary>Text the project file can hold: Word's line break (Shift+Enter) becomes a new line, other control
+        /// characters go. Without this one such character stops the whole project from saving.</summary>
+        public static string CleanText(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return s;
+            s = s.Replace('\v', '\n').Replace('\f', '\n');
+            StringBuilder b = new StringBuilder(s.Length);
+            for (int i = 0; i < s.Length; i++)
+            {
+                if (XmlConvert.IsXmlChar(s[i])) b.Append(s[i]);
+                else if (i + 1 < s.Length && XmlConvert.IsXmlSurrogatePair(s[i + 1], s[i])) { b.Append(s[i]).Append(s[i + 1]); i++; }
+            }
+            return b.ToString();
+        }
 
         static void WriteShape(XmlWriter w, Shape s)
         {
@@ -3366,7 +3412,7 @@ namespace SnapMeasure
             w.WriteAttributeString("italic", s.Italic ? "1" : "0");
             if (s.Underline) w.WriteAttributeString("underline", "1");
             if (s.Strikeout) w.WriteAttributeString("strikeout", "1");
-            if (!string.IsNullOrEmpty(s.FontName)) w.WriteAttributeString("fontName", s.FontName);
+            if (!string.IsNullOrEmpty(s.FontName)) w.WriteAttributeString("fontName", CleanText(s.FontName));
             w.WriteAttributeString("align", s.Align.ToString(Inv));
             if (s.VAlign != 0) w.WriteAttributeString("valign", s.VAlign.ToString(Inv));
             if (s.LabelAt != 0) w.WriteAttributeString("labelAt", s.LabelAt.ToString(Inv));
@@ -3392,7 +3438,7 @@ namespace SnapMeasure
                 w.WriteAttributeString("ly", F(s.LabelOffset.Y));
             }
             if (s.Kind == ShapeKind.Text ? s.Width > 0 : s.Frame) w.WriteAttributeString("frame", "1");   // 1.2 reads the frame from this
-            w.WriteAttributeString("text", s.Text ?? "");
+            w.WriteAttributeString("text", CleanText(s.Text) ?? "");
             if (s.Holes != null)
                 foreach (List<PointF> h in s.Holes)
                 {
@@ -3488,6 +3534,7 @@ namespace SnapMeasure
         {
             if (!Enum.IsDefined(typeof(ShapeKind), s.Kind)) return false;
             if (!CleanPoints(s.Pts)) return false;
+            if (s.Kind == ShapeKind.Polygon && s.Mode == 0) s.HeadStart = s.HeadEnd = 0;     // before 1.4.2 closed polygons hid a head
             if (s.Holes != null)
             {
                 if ((s.Kind != ShapeKind.Area && s.Kind != ShapeKind.Polygon && s.Kind != ShapeKind.Highlight) || s.Holes.Count > 1000) s.Holes = null;
@@ -3643,8 +3690,8 @@ namespace SnapMeasure
                 w.WriteAttributeString("decimals", sc.Decimals.ToString(Inv));
                 w.WriteAttributeString("markerStart", sc.MarkerStart.ToString(Inv));
                 w.WriteAttributeString("letterStart", sc.LetterStart.ToString(Inv));
-                w.WriteAttributeString("numberLabel", sc.NumberLabel ?? "");
-                w.WriteAttributeString("letterLabel", sc.LetterLabel ?? "");
+                w.WriteAttributeString("numberLabel", CleanText(sc.NumberLabel) ?? "");
+                w.WriteAttributeString("letterLabel", CleanText(sc.LetterLabel) ?? "");
                 if (sc.Rounding != 0) w.WriteAttributeString("rounding", sc.Rounding.ToString(Inv));
                 if (sc.LetterReverse) w.WriteAttributeString("letterReverse", "1");
                 if (sc.MarkerReverse) w.WriteAttributeString("markerReverse", "1");
@@ -3659,12 +3706,9 @@ namespace SnapMeasure
                 }
                 // a small picture with the markups, first in the file: File Explorer's thumbnail and preview pane read only this
                 byte[] preview = PreviewImage(img, shapes, sc, ex.Crop);
-                if (preview != null)
-                {
-                    w.WriteStartElement("preview");
-                    w.WriteString(Convert.ToBase64String(preview));
-                    w.WriteEndElement();
-                }
+                w.WriteStartElement("preview");
+                w.WriteString(Convert.ToBase64String(preview));
+                w.WriteEndElement();
                 w.WriteStartElement("image");
                 using (MemoryStream ms = new MemoryStream())
                 {
@@ -3684,7 +3728,7 @@ namespace SnapMeasure
         public const int PreviewSize = 640;
 
         /// <summary>The finished picture (markups drawn, crop applied) scaled to fit PreviewSize, as JPEG (quality 80):
-        /// a scaled-down screenshot as PNG made small projects 4× bigger and saving 2× slower. Null if it fails.</summary>
+        /// a scaled-down screenshot as PNG made small projects 4× bigger and saving 2× slower. Plain grey if it fails.</summary>
         static byte[] PreviewImage(Bitmap img, List<Shape> shapes, ScaleInfo sc, Rectangle? crop)
         {
             try
@@ -3720,7 +3764,17 @@ namespace SnapMeasure
                     }
                 }
             }
-            catch (Exception) { return null; }
+            catch (Exception)
+            {
+                // never left out: Explorer would then show the clean picture, with what was to be hidden
+                using (Bitmap grey = new Bitmap(64, 64, PixelFormat.Format24bppRgb))
+                using (MemoryStream ms = new MemoryStream())
+                {
+                    using (Graphics g = Graphics.FromImage(grey)) g.Clear(Color.Silver);
+                    grey.Save(ms, ImageFormat.Jpeg);
+                    return ms.ToArray();
+                }
+            }
         }
 
         /// <summary>For File Explorer: the stored preview of a project, read from the start of the file without
@@ -3784,6 +3838,7 @@ namespace SnapMeasure
             if (Array.IndexOf(ScaleInfo.Units, sc.Unit) < 0) sc.Unit = "px";
             sc.Decimals = Math.Max(0, Math.Min(6, sc.Decimals));
             sc.LetterStart = Math.Max(1, Math.Min(18278, sc.LetterStart));
+            sc.MarkerStart = Math.Max(0, Math.Min(ScaleInfo.MaxMarkerStart, sc.MarkerStart));
             XmlNode imgNode = root.SelectSingleNode("image");
             if (imgNode == null) throw new InvalidDataException("The project has no image.");
             Bitmap img = DecodeImage(imgNode.InnerText);
@@ -3798,14 +3853,14 @@ namespace SnapMeasure
             {
                 Shape s;
                 try { s = ReadShape(e); } catch (Exception) { s = null; }
-                if (s == null) continue;          // unknown or damaged shape: skip it, keep the rest
+                if (s == null) { ex.Skipped++; continue; }   // unknown or damaged shape: keep the rest
                 if (oldLetters && s.Kind == ShapeKind.Counter) s.Mode = 1;
                 shapes.Add(s);
             }
             foreach (XmlElement e in root.SelectNodes("guide"))
             {
                 float v = PF(e.GetAttribute("v"), float.NaN);
-                if (float.IsNaN(v)) continue;
+                if (!(Math.Abs(v) <= 1e6f)) continue;      // also NaN; a huge one cannot be drawn
                 if (e.GetAttribute("axis") == "h") ex.HGuides.Add(v); else ex.VGuides.Add(v);
             }
             return img;

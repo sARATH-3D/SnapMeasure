@@ -63,6 +63,15 @@ namespace SnapMeasure
             }
         }
 
+        /// <summary>Is the Run entry 'v' ours to rewrite for 'exe'? Not while it starts another copy that still exists.</summary>
+        internal static bool ShouldRepoint(string v, string exe)
+        {
+            if (v == null || v.IndexOf("SnapMeasure", StringComparison.OrdinalIgnoreCase) < 0) return false;
+            string[] q = v.Split('"');
+            string old = q.Length > 2 ? q[1] : v;
+            return string.Equals(old, exe, StringComparison.OrdinalIgnoreCase) || !System.IO.File.Exists(old);
+        }
+
         /// <summary>The portable exe was moved or renamed: point the Run entry at where it is now.</summary>
         public static void RefreshPath()
         {
@@ -73,7 +82,7 @@ namespace SnapMeasure
                 {
                     if (k == null) return;
                     string v = k.GetValue(RunName) as string;
-                    if (v != null && v != ExeCommand && v.IndexOf("SnapMeasure", StringComparison.OrdinalIgnoreCase) >= 0) k.SetValue(RunName, ExeCommand);
+                    if (v != ExeCommand && ShouldRepoint(v, Application.ExecutablePath)) k.SetValue(RunName, ExeCommand);
                 }
             }
             catch (Exception) { }

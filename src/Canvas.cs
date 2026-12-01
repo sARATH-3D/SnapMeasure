@@ -16,6 +16,7 @@ namespace SnapMeasure
         public ScaleInfo Scale;
         public Rectangle? Crop;
         public int[] AddedRoom;
+        public float[] HGuides, VGuides;
     }
 
     public class Canvas : Control
@@ -424,6 +425,7 @@ namespace SnapMeasure
             s.Scale = Scale.Clone();
             s.Crop = CropRect;
             s.AddedRoom = (int[])AddedRoom.Clone();
+            s.HGuides = HGuides.ToArray(); s.VGuides = VGuides.ToArray();
             return s;
         }
 
@@ -437,7 +439,31 @@ namespace SnapMeasure
             List<DocState> dropped = new List<DocState>(redo);
             if (undo.Count > 300) { dropped.Add(undo[0]); undo.RemoveAt(0); }
             redo.Clear();
+            TrimUndoPictures(dropped);
             foreach (DocState d in dropped) ReleaseImage(d.Image);
+        }
+
+        /// <summary>Old pictures kept for undo may take this much memory; the newest 3 steps are always kept.</summary>
+        internal long UndoByteLimit = 1L << 30;
+        internal int UndoCount { get { return undo.Count; } }
+
+        void TrimUndoPictures(List<DocState> dropped)
+        {
+            List<Bitmap> seen = new List<Bitmap>();     // steps that only moved shapes share one picture
+            long bytes = 0;
+            for (int i = undo.Count - 1; i >= 0; i--)
+            {
+                Bitmap b = undo[i].Image;
+                if (b == null || ReferenceEquals(b, Image) || seen.Contains(b)) continue;
+                seen.Add(b);
+                bytes += 4L * b.Width * b.Height;
+                if (bytes > UndoByteLimit && undo.Count - 1 - i >= 3)
+                {
+                    dropped.AddRange(undo.GetRange(0, i + 1));
+                    undo.RemoveRange(0, i + 1);
+                    return;
+                }
+            }
         }
 
         /// <summary>Disposes a bitmap that is no longer the current picture or part of any undo / redo step.</summary>
@@ -490,6 +516,9 @@ namespace SnapMeasure
             bool cropChanged = s.Crop != CropRect;
             Image = s.Image; Shapes = s.Shapes; Scale = s.Scale; CropRect = s.Crop;
             AddedRoom = s.AddedRoom != null ? (int[])s.AddedRoom.Clone() : new int[4];
+            HGuides.Clear(); HGuides.AddRange(s.HGuides);
+            VGuides.Clear(); VGuides.AddRange(s.VGuides);
+            guideAxis = 0; guideIdx = -1;
             Sel.Clear();
             for (int i = 0; i < idx.Count; i++)
                 if (idx[i] >= 0 && idx[i] < Shapes.Count && Shapes[idx[i]].Kind == kinds[i]) Sel.Add(Shapes[idx[i]]);
@@ -518,26 +547,6 @@ namespace SnapMeasure
             undo.Add(Snapshot());
             DocState s = redo[redo.Count - 1]; redo.RemoveAt(redo.Count - 1);
             Restore(s);
-        }
-
-        /// <summary>Moves/shrinks a new bubble so the body and its tail lie inside 'area' (the visible image).
-        /// Returns the tail point.</summary>
-        public static PointF FitBubble(ref RectangleF r, RectangleF area)
-        {
-            const float m = 2f;
-            float W = area.Width, H = area.Height, ox = area.X, oy = area.Y;
-            r.Width = Math.Max(8f, Math.Min(r.Width, W - 2 * m));
-            r.Height = Math.Max(8f, Math.Min(r.Height, H - 2 * m));
-            float tail = Math.Max(28f, r.Height * 0.55f);
-            float room = H - 2 * m - r.Height;               // vertical space left for the tail
-            if (tail > room) tail = Math.Max(0f, room);
-            r.X = Geo.Clamp(r.X, ox + m, ox + W - m - r.Width);
-            r.Y = Geo.Clamp(r.Y, oy + m, oy + H - m - r.Height);
-            float tx = r.X + r.Width * 0.22f;
-            if (r.Bottom + tail <= oy + H - m) return new PointF(tx, r.Bottom + tail);   // tail below (default)
-            if (r.Y - tail >= oy + m) return new PointF(tx, r.Y - tail);                 // no room below: point up
-            r.Y = oy + H - m - r.Height - tail;                                          // make room below
-            return new PointF(tx, r.Bottom + tail);
         }
 
         void FireDoc() { if (DocChanged != null) DocChanged(this, EventArgs.Empty); }
@@ -632,9 +641,69 @@ namespace SnapMeasure
             return true;
         }
 
+        /// <summary>Point i dragged to p with Shift: moved so one edge to a neighbour is exactly horizontal or vertical,
+        /// whichever needs the smallest move.</summary>
+        internal static PointF LevelWithNeighbour(List<PointF> pts, int i, bool closed, PointF p)
+        {
+            PointF best = p;
+            float least = float.MaxValue;
+            foreach (int step in new int[] { -1, 1 })
+            {
+                int j = i + step;
+                if (closed) j = (j + pts.Count) % pts.Count;
+                if (j < 0 || j >= pts.Count || j == i) continue;
+                float dx = Math.Abs(p.X - pts[j].X), dy = Math.Abs(p.Y - pts[j].Y);
+                if (dy < least) { least = dy; best = new PointF(p.X, pts[j].Y); }
+                if (dx < least) { least = dx; best = new PointF(pts[j].X, p.Y); }
+            }
+            return best;
+        }
+
+        /// <summary>Some browsers put a picture's web address beside the picture: then the picture is what was meant.</summary>
+        internal static bool IsPictureAddress(string text, bool hasPicture)
+        {
+            if (!hasPicture || text == null) return false;
+            text = text.Trim();
+            return text.IndexOfAny(new char[] { ' ', '\t', '\n' }) < 0 &&
+                (text.StartsWith("http", StringComparison.OrdinalIgnoreCase) && text.Contains("://") || text.StartsWith("data:image", StringComparison.OrdinalIgnoreCase));
+        }
+
+        public static string ClipboardText
+        {
+            get { try { return Clipboard.ContainsText() ? Clipboard.GetText() : null; } catch { return null; } }
+        }
+
+        /// <summary>The clipboard's text, unless it is only the web address beside a copied picture.</summary>
+        public static string ClipboardWords
+        {
+            get { string t = ClipboardText; return IsPictureAddress(t, ClipboardHasImage) ? null : t; }
+        }
+
+        /// <summary>Pastes text from another program as a text box in the Text tool's style, centred on 'at' or the view;
+        /// text wider than the view wraps. False if there is nothing to show.</summary>
+        public bool PasteText(string text, PointF? at)
+        {
+            if (text == null || Image == null) return false;
+            if (text.Length > 32767) text = text.Substring(0, 32767);       // what the text box itself holds
+            text = ProjectFile.CleanText(text.Replace("\r\n", "\n").Replace('\r', '\n').Replace("\t", "    ")).TrimEnd();
+            if (text.Length == 0) return false;
+            EndTextEdit(true);
+            RectangleF vis = RectangleF.Intersect(ViewRect, Geo.Rect(ToImg(new Point((int)RulerSize, (int)RulerSize)), ToImg(new Point(Width, Height))));
+            if (vis.Width < 4 || vis.Height < 4) vis = ViewRect;
+            Shape s = NewShape(Tool.Text, vis.Location);
+            s.Text = text;
+            List<Shape> one = new List<Shape> { s };
+            if (GroupBounds(one).Width > vis.Width * 0.9f) s.Pts.Add(new PointF(s.Pts[0].X + vis.Width * 0.9f, s.Pts[0].Y));
+            PointF c = Geo.Center(GroupBounds(one)), to = at.HasValue ? at.Value : Geo.Center(vis);
+            s.Offset(to.X - c.X, to.Y - c.Y);
+            if (tool != Tool.Select) CurrentTool = Tool.Select;
+            AddShape(s);
+            return true;
+        }
+
         public static bool ClipboardHasImage
         {
-            get { try { return Clipboard.ContainsImage() || Clipboard.ContainsFileDropList(); } catch { return false; } }
+            get { try { return Clipboard.ContainsImage() || Clipboard.ContainsData("PNG") || Clipboard.ContainsFileDropList(); } catch { return false; } }
         }
 
         /// <summary>Pastes a picture from the clipboard (image or copied image file) as a movable, scalable image shape.</summary>
@@ -643,9 +712,8 @@ namespace SnapMeasure
             Bitmap b = null;
             try
             {
-                if (Clipboard.ContainsImage())
-                    using (Image im = Clipboard.GetImage())
-                        if (im != null) { ProjectFile.CheckImageSize(im.Width, im.Height); b = Effects.To32(im); }
+                using (Bitmap im = App.ClipboardPicture())      // prefers the PNG form, which keeps transparency
+                    if (im != null) { ProjectFile.CheckImageSize(im.Width, im.Height); b = Effects.To32(im); }
                 if (b == null && Clipboard.ContainsFileDropList())
                     foreach (string f in Clipboard.GetFileDropList())
                     {
@@ -670,10 +738,21 @@ namespace SnapMeasure
                 using (System.Drawing.Image im = System.Drawing.Image.FromStream(fs, false, true))
                 {
                     ProjectFile.CheckImageSize(im.Width, im.Height);
+                    Upright(im);
                     return Effects.To32(im);
                 }
             }
             catch (Exception) { return null; }
+        }
+
+        /// <summary>Turns a photo the way its camera says it was held (the JPG "orientation" tag).</summary>
+        public static void Upright(System.Drawing.Image im)
+        {
+            if (Array.IndexOf(im.PropertyIdList, 0x112) < 0) return;
+            byte[] v = im.GetPropertyItem(0x112).Value;
+            RotateFlipType[] turn = { RotateFlipType.RotateNoneFlipX, RotateFlipType.Rotate180FlipNone, RotateFlipType.Rotate180FlipX,
+                RotateFlipType.Rotate90FlipX, RotateFlipType.Rotate90FlipNone, RotateFlipType.Rotate270FlipX, RotateFlipType.Rotate270FlipNone };
+            if (v != null && v.Length > 0 && v[0] >= 2 && v[0] <= 8) im.RotateFlip(turn[v[0] - 2]);
         }
 
         /// <summary>Adds a picture on top of the canvas at its real size (1 picture pixel = 1 pixel here), centred on 'at' or
@@ -1023,12 +1102,15 @@ namespace SnapMeasure
         /// <summary>Ctrl+Minus: takes up to 'px' of the added room off each side (the opposite of ExtendCanvas). 1.4.2: it
         /// stops at the original picture edge, so the picture itself is never cut. Shapes, guides and scale stay on the
         /// same spots of the picture. Returns false when there is no added room left to take away.</summary>
-        public bool ShrinkCanvas(int px)
+        public bool ShrinkCanvas(int px) { return ShrinkCanvas(px, px, px, px); }
+
+        /// <summary>The same for each side on its own (left, top, right, bottom).</summary>
+        public bool ShrinkCanvas(int pl, int pt, int pr, int pb)
         {
-            if (Image == null || px <= 0) return false;
+            if (Image == null || pl + pt + pr + pb <= 0) return false;
             // what is left of the added room once a crop is made permanent
             int[] m = CropRect.HasValue ? RoomAfterCrop(CropRect.Value) : AddedRoom;
-            int l = Math.Min(px, m[0]), t = Math.Min(px, m[1]), r = Math.Min(px, m[2]), b = Math.Min(px, m[3]);
+            int l = Math.Min(pl, m[0]), t = Math.Min(pt, m[1]), r = Math.Min(pr, m[2]), b = Math.Min(pb, m[3]);
             // never below 16 px: a crop can lie wholly inside the added room
             int vw = CropRect.HasValue ? CropRect.Value.Width : Image.Width, vh = CropRect.HasValue ? CropRect.Value.Height : Image.Height;
             int over = l + r - Math.Max(0, vw - 16);
@@ -1207,8 +1289,11 @@ namespace SnapMeasure
             float x = ip.X, y = ip.Y;
             bool g = false;
             float bx = gtol, by = gtol;
-            foreach (float v in VGuides) if (Math.Abs(v - ip.X) < bx) { bx = Math.Abs(v - ip.X); x = v; g = true; }
-            foreach (float v in HGuides) if (Math.Abs(v - ip.Y) < by) { by = Math.Abs(v - ip.Y); y = v; g = true; }
+            if (showRulers)
+            {
+                foreach (float v in VGuides) if (Math.Abs(v - ip.X) < bx) { bx = Math.Abs(v - ip.X); x = v; g = true; }
+                foreach (float v in HGuides) if (Math.Abs(v - ip.Y) < by) { by = Math.Abs(v - ip.Y); y = v; g = true; }
+            }
             if (g) { snapPt = new PointF(x, y); return snapPt.Value; }
             return ip;
         }
@@ -1267,6 +1352,7 @@ namespace SnapMeasure
         /// <summary>Guide under the screen point: axis 1 = horizontal, 2 = vertical.</summary>
         bool GuideAt(Point sp, out int axis, out int idx)
         {
+            if (!showRulers) { axis = 0; idx = -1; return false; }
             axis = 0; idx = -1;
             float r = 4f * Dpi;
             for (int i = 0; i < HGuides.Count; i++)
@@ -1532,7 +1618,7 @@ namespace SnapMeasure
                 case ShapeKind.Perimeter: title = "Perimeter label (e.g. Gasket W12)"; break;
                 case ShapeKind.Angle: title = "Angle label (e.g. Roof pitch)"; break;
                 case ShapeKind.Radius: title = "Radius label (e.g. Curved mullion)"; break;
-                case ShapeKind.Note: title = "Note (shown here only – not on saved pictures)"; multi = true; break;
+                case ShapeKind.Note: title = "Note – not printed"; multi = true; break;
                 default: return;
             }
             Func<string, string, string> ask = multi ? AskNote : AskText;
@@ -1766,7 +1852,7 @@ namespace SnapMeasure
             editBox = null;
             Shape s = editShape;
             editShape = null;
-            string text = tb.Text.Replace("\r\n", "\n");
+            string text = ProjectFile.CleanText(tb.Text.Replace("\r\n", "\n"));
             Font tbFont = tb.Font;
             Controls.Remove(tb);
             tb.Dispose();
@@ -1812,8 +1898,9 @@ namespace SnapMeasure
             };
             add("Cut", "Ctrl+X", any, CutSelection);
             add("Copy", "Ctrl+C", any, () => CopySelection());
-            add("Paste here", "Ctrl+V", ClipboardHasShapes, () => PasteShapes(ip));
-            add("Paste picture here", ClipboardHasShapes ? "" : "Ctrl+V", ClipboardHasImage, () => PasteImage(ip));
+            add("Paste here", "Ctrl+V", ClipboardHasShapes || ClipboardText != null,
+                () => { if (!(ClipboardHasShapes && PasteShapes(ip)) && !PasteText(ClipboardWords, ip) && ClipboardHasImage) PasteImage(ip); });
+            add("Paste picture here", ClipboardHasShapes || ClipboardText != null ? "" : "Ctrl+V", ClipboardHasImage, () => PasteImage(ip));
             add("Duplicate", "Ctrl+D", any, DuplicateSelection);
             add("Delete", "Del", any, DeleteSelected);
             Shape one = Sel.Count == 1 ? Selected : null;
@@ -1898,7 +1985,7 @@ namespace SnapMeasure
             m.Items.Add(new ToolStripSeparator());
             add("Select all", "Ctrl+A", Shapes.Count > 0, SelectAll);
             if (CropRect.HasValue) add("Remove crop", "", true, RemoveCrop);
-            if (HGuides.Count + VGuides.Count > 0) add("Clear guides", "", true, () => { HGuides.Clear(); VGuides.Clear(); Invalidate(); });
+            if (showRulers && HGuides.Count + VGuides.Count > 0) add("Clear guides", "", true, ClearGuides);
             m.Closed += (s, e) => BeginInvoke((Action)(() =>
             {
                 // line-end previews are bitmaps made for this menu only
@@ -1918,13 +2005,33 @@ namespace SnapMeasure
             m.Show(this, at);
         }
 
+        internal void ClearGuides()
+        {
+            if (HGuides.Count + VGuides.Count == 0) return;
+            PushUndo(Snapshot());
+            HGuides.Clear(); VGuides.Clear();
+            FireDoc(); Invalidate();
+        }
+
+        /// <summary>A guide drag ends: moved, added (index -1) or, dropped on the ruler, removed. One undo step.</summary>
+        internal void DropGuide(int axis, int index, float value, bool onRuler)
+        {
+            List<float> list = axis == 1 ? HGuides : VGuides;
+            if (onRuler ? index < 0 : index >= 0 && list[index] == value) return;      // nothing changed
+            PushUndo(Snapshot());
+            if (onRuler) list.RemoveAt(index);
+            else if (index >= 0) list[index] = value;
+            else list.Add(value);
+            FireDoc();
+        }
+
         void ShowRulerMenu(Point at)
         {
             ContextMenuStrip m = new ContextMenuStrip();
             m.Font = Native.UiFont("Segoe UI", 9f, Dpi);
             ToolStripMenuItem clr = new ToolStripMenuItem("Clear all guides");
             clr.Enabled = HGuides.Count + VGuides.Count > 0;
-            clr.Click += (s, e) => { HGuides.Clear(); VGuides.Clear(); Invalidate(); };
+            clr.Click += (s, e) => ClearGuides();
             m.Items.Add(clr);
             ToolStripMenuItem hide = new ToolStripMenuItem("Hide rulers");
             hide.ShortcutKeyDisplayString = "Ctrl+R";
@@ -2128,7 +2235,7 @@ namespace SnapMeasure
                     {
                         Shape hit = HitShape(ip);
                         if (hit != null && hit.Kind == ShapeKind.Note) { Selected = hit; FireSel(); EditLabel(hit); break; }
-                        string t = AskNote != null ? AskNote("Note (shown here only – not on saved pictures)", "") : null;
+                        string t = AskNote != null ? AskNote("Note – not printed", "") : null;
                         if (t == null || t.Trim().Length == 0) break;
                         Shape n = NewShape(Tool.Note, ip);
                         n.Text = t;
@@ -2399,6 +2506,11 @@ namespace SnapMeasure
                     else if (h.Index == 2) p = AngleArmSnap(q[1], q[0], p);
                     else if (h.Index == 1) p = Geo.SnapAngle(q[0], p, 45);
                 }
+                // corners of a polygon, area, line chain or cut-out: the nearer edge stays exactly level or upright
+                if (shift && h.Kind == HKind.Point && Selected.IsPoly && h.Index < Selected.Pts.Count)
+                    p = LevelWithNeighbour(Selected.Pts, h.Index, !Selected.IsOpenPath, p);
+                if (shift && h.Kind == HKind.HolePoint && Selected.Holes != null)
+                    p = LevelWithNeighbour(Selected.Holes[h.Index / ShapeOps.HoleStride], h.Index % ShapeOps.HoleStride, true, p);
                 ShapeOps.DragHandle(Selected, dragOrig, h, p, shift);
                 if (Selected.Kind == ShapeKind.Counter && h.Kind == HKind.Box) MatchMarkerSeries(Selected);
                 changedDuringDrag = true;
@@ -2457,10 +2569,7 @@ namespace SnapMeasure
             }
             if (guideAxis != 0)
             {
-                List<float> list = guideAxis == 1 ? HGuides : VGuides;
-                if (guideOverRuler) { if (guideIdx >= 0) list.RemoveAt(guideIdx); }     // dropped back on the ruler = delete
-                else if (guideIdx >= 0) list[guideIdx] = guideVal;
-                else list.Add(guideVal);
+                DropGuide(guideAxis, guideIdx, guideVal, guideOverRuler);
                 guideAxis = 0; guideIdx = -1;
                 Invalidate();
                 return;
@@ -2609,7 +2718,8 @@ namespace SnapMeasure
                             RectangleF r = Geo.Rect(c.Pts[0], c.Pts[1]);
                             if (r.Width < 12 / Zoom || r.Height < 12 / Zoom)
                                 r = new RectangleF(c.Pts[0].X, c.Pts[0].Y, 170, 70);   // a click makes a default-size bubble
-                            PointF tail = FitBubble(ref r, ViewRect);
+                            // outside the picture is allowed (with the lock on, what lies outside is hidden)
+                            PointF tail = new PointF(r.X + r.Width * 0.22f, r.Bottom + Math.Max(28f, r.Height * 0.55f));
                             c.Pts[0] = r.Location;
                             c.Pts[1] = new PointF(r.Right, r.Bottom);
                             c.Pts.Add(tail);
@@ -2767,7 +2877,7 @@ namespace SnapMeasure
                         if (tool != Tool.Select) CurrentTool = Tool.Select;
                     }
                     Invalidate(); break;
-                case Keys.Enter: FinishPoly(); break;
+                case Keys.Enter: if (creating == null && Sel.Count > 0) ZoomToSelection(); else FinishPoly(); break;
                 case Keys.Back:
                     if (creating != null && creating.IsPoly && creating.Pts.Count > 2) { creating.Pts.RemoveAt(creating.Pts.Count - 2); Invalidate(); }
                     break;
@@ -2967,6 +3077,24 @@ namespace SnapMeasure
             Zoom = Math.Max(0.05f, Math.Min(32f, z));
             Pan = new PointF(rs + aw / 2f - ip.X * Zoom, rs + ah / 2f - ip.Y * Zoom);
             ViewMoved();
+        }
+
+        /// <summary>Enter: zoom to the selected shapes, with some room round them (Home shows the whole picture again).</summary>
+        public void ZoomToSelection()
+        {
+            if (Image == null || Sel.Count == 0) return;
+            RectangleF u = RectangleF.Empty;
+            bool any = false;
+            foreach (Shape s in Sel)
+            {
+                RectangleF b = ShapeOps.Bounds(s);
+                if (b.Width <= 0 && b.Height <= 0) continue;
+                u = any ? RectangleF.Union(u, b) : b; any = true;
+            }
+            if (!any) return;
+            float m = Math.Max(40f, Math.Max(u.Width, u.Height) * 0.25f);
+            u.Inflate(m, m);
+            ZoomToRect(u);
         }
 
         /// <summary>Zoom so that this part of the picture (image pixels) fills the window.</summary>
@@ -3420,7 +3548,7 @@ namespace SnapMeasure
 
         void DrawGuides(Graphics g)
         {
-            if (HGuides.Count + VGuides.Count == 0 && guideAxis == 0) return;
+            if (!showRulers || (HGuides.Count + VGuides.Count == 0 && guideAxis == 0)) return;     // hidden with the rulers
             float rs = RulerSize;
             using (Pen p = new Pen(Color.FromArgb(230, GuideColor), 1f))
             {
@@ -3653,7 +3781,7 @@ namespace SnapMeasure
             using (SolidBrush ink = new SolidBrush(Color.FromArgb(60, 50, 10)))
             {
                 g.DrawString(t, f, ink, new RectangleF(x + 7, y + 5, sz.Width + 2, sz.Height + 2));
-                g.DrawString("Note – not printed · double-click to edit", Renderer.GetFont(9.5f * Dpi, false), Brushes.Gray, x + 7, y + sz.Height + 8);
+                g.DrawString(Lang.T("Not printed"), Renderer.GetFont(9.5f * Dpi, false), Brushes.Gray, x + 7, y + sz.Height + 8);
             }
         }
 

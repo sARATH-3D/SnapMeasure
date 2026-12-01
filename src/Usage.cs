@@ -47,12 +47,10 @@ namespace SnapMeasure
             {
                 string path = FilePath;
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
-                string tmp = path + ".tmp";
-                File.WriteAllText(tmp, "captures=" + captures.ToString(CultureInfo.InvariantCulture) +
-                                       "\r\nnoteMilestone=" + noteMilestone.ToString(CultureInfo.InvariantCulture) +
-                                       "\r\nnoteOff=" + (noteOff ? "1" : "0") + "\r\n");
-                if (File.Exists(path)) File.Delete(path);
-                File.Move(tmp, path);      // a crash while saving never leaves a half-written file behind
+                string text = "captures=" + captures.ToString(CultureInfo.InvariantCulture) +
+                              "\r\nnoteMilestone=" + noteMilestone.ToString(CultureInfo.InvariantCulture) +
+                              "\r\nnoteOff=" + (noteOff ? "1" : "0") + "\r\n";
+                Output.WriteSafely(path, tmp => File.WriteAllText(tmp, text));   // a crash never leaves a half-written file
             }
             catch (Exception) { }
         }

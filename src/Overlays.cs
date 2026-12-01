@@ -158,6 +158,7 @@ namespace SnapMeasure
                 if (text == "-") { m.Items.Add(new ToolStripSeparator()); continue; }
                 m.Items.Add(text, null, (s, e) => a());
             }
+            Lang.Apply(m.Items);
             return m;
         }
 
@@ -286,13 +287,13 @@ namespace SnapMeasure
         /// <summary>Put the pivot on one end of a known dimension, the red marker on the other, then type its real length.</summary>
         void Calibrate()
         {
-            if (mark < 5) { MessageBox.Show(this, "Drag the red marker to the other end of a known length first.", "Calibrate ruler"); return; }
+            if (mark < 5) { MessageBox.Show(this, Lang.T("Drag the red marker to the other end of a known length first."), Lang.T("Calibrate ruler")); return; }
             if (Dialogs.Calibrate(this, mark, sc, "The distance from the red circle to the red marker")) { SaveScale(); Redraw(); }
         }
 
         void AskScale()
         {
-            string t = Dialogs.Ask(this, "1 screen pixel = how many " + (sc.Unit == "px" ? "mm" : sc.Unit) + "?  (e.g. 0.5)", sc.Calibrated ? sc.Upp.ToString("G6", Cc) : "", false);
+            string t = Dialogs.Ask(this, string.Format(Lang.T("1 screen pixel = how many {0}?  (e.g. 0.5)"), sc.Unit == "px" ? "mm" : sc.Unit), sc.Calibrated ? sc.Upp.ToString("G6", Cc) : "", false);
             double v;
             if (t != null && (double.TryParse(t, NumberStyles.Float, Cc, out v) || double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) && v > 0 && v < 1e9)
             {
@@ -562,7 +563,7 @@ namespace SnapMeasure
             double inner = sw > 180 ? 360 - sw : sw;
             string t = sw.ToString("0.0", Cc) + "°";
             Pill(g, t, new PointF(c.X, c.Y + radius * 0.38f), F(16f * k, true), Color.FromArgb(230, 35, 35, 35), Color.White);
-            string t2 = "inside " + inner.ToString("0.0", Cc) + "°   ·   other side " + (360 - sw).ToString("0.0", Cc) + "°";
+            string t2 = Lang.T("inside") + " " + inner.ToString("0.0", Cc) + "°   ·   " + Lang.T("other side") + " " + (360 - sw).ToString("0.0", Cc) + "°";
             Pill(g, t2, new PointF(c.X, c.Y + radius * 0.58f), F(9.5f * k, false), Color.FromArgb(200, 255, 255, 255), Color.FromArgb(40, 40, 40));
         }
 

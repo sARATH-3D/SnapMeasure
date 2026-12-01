@@ -76,10 +76,12 @@ namespace SnapMeasure
         {
             get
             {
-                return "PNG image|*.png|JPEG image|*.jpg|Bitmap|*.bmp|GIF image|*.gif|TIFF image|*.tif;*.tiff|PDF document|*.pdf|Icon|*.ico" +
-                       "|SnapMeasure project – stays editable|*.snapm";
+                return PictureFilter + "|SnapMeasure project – stays editable|*.snapm";
             }
         }
+
+        /// <summary>The picture types, in the order of Formats.</summary>
+        public const string PictureFilter = "PNG image|*.png|JPEG image|*.jpg|Bitmap|*.bmp|GIF image|*.gif|TIFF image|*.tif;*.tiff|PDF document|*.pdf|Icon|*.ico";
 
         public static string Pattern { get { string p = Settings.Get("FilePattern", DefaultPattern); return string.IsNullOrWhiteSpace(p) ? DefaultPattern : p; } }
         public static string Format { get { string f = Settings.Get("ImageFormat", "png").ToLowerInvariant(); return Array.IndexOf(Formats, f) >= 0 ? f : "png"; } }
@@ -151,21 +153,31 @@ namespace SnapMeasure
         /// (disk full, USB stick pulled, encoder error) never leaves a broken or half-written file behind.</summary>
         public static void WriteSafely(string path, Action<string> write)
         {
+            // a retry must not write over (and then delete) a copy an earlier failure kept: only then a longer name
             string tmp = path + ".saving";
+            if (File.Exists(tmp)) tmp = path + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".saving";
+            bool keep = false;      // while copying over the old file, tmp may be the only good copy
             try
             {
                 write(tmp);
                 if (File.Exists(path))
                 {
+                    bool copy = false;
                     try { File.Replace(tmp, path, null, true); }
-                    catch (PlatformNotSupportedException) { File.Copy(tmp, path, true); }   // FAT USB sticks
-                    catch (IOException) { File.Copy(tmp, path, true); }                     // some network shares
+                    catch (PlatformNotSupportedException) { copy = true; }     // FAT USB sticks
+                    catch (IOException) { copy = true; }                       // some network shares
+                    if (copy) { keep = true; File.Copy(tmp, path, true); keep = false; }
                 }
                 else File.Move(tmp, path);
             }
+            catch (Exception ex)
+            {
+                if (!keep) throw;
+                throw new IOException(ex.Message + "\n\n" + Lang.T("The new version was kept here:") + " " + tmp, ex);
+            }
             finally
             {
-                try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+                try { if (!keep && File.Exists(tmp)) File.Delete(tmp); } catch { }
             }
         }
 

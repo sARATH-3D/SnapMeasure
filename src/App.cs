@@ -14,8 +14,8 @@ using System.Xml;
 [assembly: System.Reflection.AssemblyTitle("SnapMeasure")]
 [assembly: System.Reflection.AssemblyProduct("SnapMeasure")]
 [assembly: System.Reflection.AssemblyDescription("Screenshot tool with dimensions, area and scale")]
-[assembly: System.Reflection.AssemblyVersion("1.4.2.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.4.2.0")]
+[assembly: System.Reflection.AssemblyVersion("1.4.3.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.4.3.0")]
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 sARATH – MIT licence – github.com/sARATH-3D/SnapMeasure")]
 // P/Invoke DLLs (user32, gdi32, dwmapi, kernel32) only from System32, never from the exe's folder
 [assembly: System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
@@ -45,13 +45,15 @@ namespace SnapMeasure
 
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+#if SELFTEST
             if (args.Length == 2 && args[0] == "--selftest")
             {
-                Settings.Load();
+                Settings.FilePath = Path.Combine(args[1], "selftest.ini");   // never the user's own settings
                 try { SelfTest.Run(args[1]); }
                 catch (Exception ex) { File.WriteAllText(Path.Combine(args[1], "selftest_error.txt"), SelfTest.log + Environment.NewLine + ex.ToString()); }
                 return;
             }
+#endif
             Application.ThreadException += (s, e) =>
             {
                 ErrorLog.Write("error", e.Exception);
@@ -81,8 +83,10 @@ namespace SnapMeasure
                 {
                     if (args.Length > 0)
                     {
-                        Form f = App.LoadEditor(args[0]);
-                        if (f != null) Application.Run(f);
+                        // until the last window is gone: not just the first, which would take the others' work with it
+                        Application.Idle += (s, e) => { if (Application.OpenForms.Count == 0) Application.ExitThread(); };
+                        foreach (string a in args) App.OpenFile(a);
+                        if (Application.OpenForms.Count > 0) Application.Run();
                     }
                     else if (!atStartup)
                         MessageBox.Show("SnapMeasure is already running.\n\nLook for its icon in the system tray (bottom-right, maybe under the ^ arrow), or press Print Screen.",
@@ -138,1878 +142,6 @@ namespace SnapMeasure
                     Application.ProductVersion + ")" + Environment.NewLine + (ex != null ? ex.ToString() : "(no details)") + Environment.NewLine + Environment.NewLine);
             }
             catch { }
-        }
-    }
-
-    /// <summary>Headless check: builds a known drawing, measures it, renders, round-trips the project file.</summary>
-    internal static class SelfTest
-    {
-        static Shape Mk(Canvas cv, Tool t, params float[] xy)
-        {
-            Shape s = cv.Styles[t].Clone();
-            s.Pts.Clear();
-            for (int i = 0; i + 1 < xy.Length; i += 2) s.Pts.Add(new PointF(xy[i], xy[i + 1]));
-            cv.Shapes.Add(s);
-            return s;
-        }
-
-        public static StringBuilder log = new StringBuilder();
-
-        /// <summary>Checks for the 1.2 features: coordinates, line styles, cloud callouts, highlight shapes / pixelate,
-        /// text boxes and frames, open / closed perimeter, freehand arrows, saving captures without the editor.</summary>
-        /// <summary>1.4.2: fill is bounded by annotations only, with few corners; texts and measurements apart in Find.</summary>
-        static void V142Fill(Action<string, string, string> check)
-        {
-            Func<ShapeKind, float[], Shape> make = (kind, xy) =>
-            {
-                Shape s = new Shape(); s.Kind = kind; s.Width = 3;
-                for (int i = 0; i + 1 < xy.Length; i += 2) s.Pts.Add(new PointF(xy[i], xy[i + 1]));
-                return s;
-            };
-            using (Bitmap pic = Canvas.BlankImage(600, 400, Color.White))
-            {
-                using (Graphics g = Graphics.FromImage(pic)) using (Pen wall = new Pen(Color.Black, 3)) g.DrawLine(wall, 200, 0, 200, 400);
-                using (Canvas cv = new Canvas())
-                {
-                    cv.Image = Effects.To32(pic);
-                    bool nothing = cv.FillAt(new PointF(100, 100));
-                    cv.Shapes.Add(make(ShapeKind.Rect, new float[] { 100, 100, 300, 300 }));
-                    bool ok = cv.FillAt(new PointF(150, 150));
-                    Shape f = cv.Shapes[0];
-                    check("Fill: only annotations bound it", nothing + "|" + ok + "|" + f.Pts.Count + "|" + Math.Round(Math.Abs(Geo.SignedArea(f.Pts))), "False|True|4|40000");
-                    check("Fill: a small fill keeps its corner handles", ShapeOps.Handles(f, 20f).FindAll(h => h.Kind == HKind.Point).Count.ToString(), "4");
-                }
-                using (Canvas cv = new Canvas())
-                {
-                    // four separate lines, overshooting at the corners
-                    cv.Image = Effects.To32(pic);
-                    cv.Shapes.Add(make(ShapeKind.Line, new float[] { 80, 100, 320, 100 }));
-                    cv.Shapes.Add(make(ShapeKind.Line, new float[] { 300, 80, 300, 320 }));
-                    cv.Shapes.Add(make(ShapeKind.Line, new float[] { 320, 300, 80, 300 }));
-                    cv.Shapes.Add(make(ShapeKind.Line, new float[] { 100, 320, 100, 80 }));
-                    bool ok = cv.FillAt(new PointF(200, 200));
-                    Shape f = cv.Shapes[0];
-                    double a = ok ? Math.Abs(Geo.SignedArea(f.Pts)) : 0;
-                    check("Fill: lines give clean corners", ok + "|" + f.Pts.Count + "|" + (Math.Abs(a - 40000) < 800), "True|4|True");
-                }
-                using (Canvas cv = new Canvas())
-                {
-                    // slanted lines, and a loose stub into the area: no staircase, no spike
-                    cv.Image = Effects.To32(pic);
-                    cv.Shapes.Add(make(ShapeKind.Polygon, new float[] { 100, 300, 250, 60, 460, 340 }));
-                    cv.Shapes.Add(make(ShapeKind.Line, new float[] { 90, 200, 200, 220 }));
-                    bool ok = cv.FillAt(new PointF(300, 260));
-                    check("Fill: slanted edges stay straight", ok + "|" + (cv.Shapes[0].Pts.Count <= 8), "True|True");
-                }
-                using (Canvas cv = new Canvas())
-                {
-                    // no extra point beside a corner or half way along an edge
-                    cv.Image = Effects.To32(pic);
-                    cv.Shapes.Add(make(ShapeKind.Polygon, new float[] { 120, 420, 330, 80, 560, 440 }));
-                    cv.Shapes.Add(make(ShapeKind.Line, new float[] { 100, 260, 300, 300 }));
-                    bool ok = cv.FillAt(new PointF(380, 360));
-                    check("Fill: a triangle has three corners", ok + "|" + cv.Shapes[0].Pts.Count, "True|3");
-                }
-                using (Canvas cv = new Canvas())
-                {
-                    cv.Image = Effects.To32(pic);
-                    cv.Shapes.Add(make(ShapeKind.Ellipse, new float[] { 100, 100, 300, 300 }));
-                    bool ok = cv.FillAt(new PointF(200, 200));
-                    Shape f = cv.Shapes[0];
-                    double a = ok ? Math.Abs(Geo.SignedArea(f.Pts)) : 0;
-                    check("Fill: ellipse, no corner handles", ok + "|" + (Math.Abs(a / (Math.PI * 10000) - 1) < 0.02) + "|" + ShapeOps.Handles(f, 20f).FindAll(h => h.Kind == HKind.Point).Count, "True|True|0");
-                }
-            }
-            using (Bitmap pic = Canvas.BlankImage(600, 400, Color.White))
-            {
-                using (Canvas cv = new Canvas())
-                {
-                    // a polygon with a cut-out: the ring keeps the opening, the opening fills on its own
-                    cv.Image = Effects.To32(pic);
-                    Shape outer = make(ShapeKind.Polygon, new float[] { 100, 100, 400, 100, 400, 350, 100, 350 });
-                    outer.Holes = new List<List<PointF>> { new List<PointF> { new PointF(200, 180), new PointF(300, 180), new PointF(300, 260), new PointF(200, 260) } };
-                    cv.Shapes.Add(outer);
-                    bool ring = cv.FillAt(new PointF(150, 150));
-                    Shape f = cv.Shapes[0];
-                    string a = ring + "|" + (f.Holes == null ? 0 : f.Holes.Count) + "|" + Math.Round(Math.Abs(Geo.SignedArea(f.Pts)));
-                    bool open = cv.FillAt(new PointF(250, 220));
-                    Shape h = cv.Shapes.FindAll(x => Canvas.IsFillShape(x) && x != f)[0];
-                    check("Fill keeps cut-outs open", a + "|" + open + "|" + Math.Round(Math.Abs(Geo.SignedArea(h.Pts))), "True|1|75000|True|8000");
-                }
-                using (Canvas cv = new Canvas())
-                {
-                    // lines poking into the area from outside, two of them close together: the outline ignores the loose ends
-                    cv.Image = Effects.To32(pic);
-                    cv.Shapes.Add(make(ShapeKind.Rect, new float[] { 100, 100, 300, 300 }));
-                    cv.Shapes.Add(make(ShapeKind.Line, new float[] { 360, 150, 200, 180 }));
-                    cv.Shapes.Add(make(ShapeKind.Line, new float[] { 360, 190, 215, 186 }));
-                    cv.Shapes.Add(make(ShapeKind.Line, new float[] { 150, 360, 180, 270 }));
-                    bool ok = cv.FillAt(new PointF(150, 200));
-                    Shape f = cv.Shapes[0];
-                    check("Fill: loose ends leave no jagged edge", ok + "|" + f.Pts.Count + "|" + Math.Round(Math.Abs(Geo.SignedArea(f.Pts))), "True|4|40000");
-                }
-                using (Canvas cv = new Canvas())
-                {
-                    // a sheet full of revision clouds still fills
-                    cv.Image = Effects.To32(pic);
-                    for (int i = 0; i < 150; i++) cv.Shapes.Add(make(ShapeKind.Cloud, new float[] { (i % 10) * 420, (i / 10) * 300, (i % 10) * 420 + 300, (i / 10) * 300 + 200 }));
-                    System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
-                    bool ok = cv.FillAt(new PointF(150, 100));
-                    check("Fill on a sheet of 150 clouds", ok + "|" + (sw.ElapsedMilliseconds < 3000), "True|True");
-                }
-                using (Canvas cv = new Canvas())
-                {
-                    // a revision cloud: the fill follows the scallops, and each can be picked without the other
-                    cv.Image = Effects.To32(pic);
-                    Shape cloud = make(ShapeKind.Cloud, new float[] { 100, 100, 400, 250 });
-                    cv.Shapes.Add(cloud);
-                    bool ok = cv.FillAt(new PointF(250, 170));
-                    Shape f = cv.Shapes[0];
-                    check("Fill follows a cloud's scallops", ok + "|" + (Math.Abs(Geo.SignedArea(f.Pts)) > 300 * 150 * 1.05) + "|" + (f.Pts.Count > 40), "True|True|True");
-                    List<PointF> o = Renderer.CloudOutline(cloud);
-                    check("Cloud and its fill picked apart", ShapeOps.Hit(cloud, new PointF(250, 170), 4f) + "|" + ShapeOps.Hit(f, new PointF(250, 170), 4f) + "|" + ShapeOps.Hit(cloud, o[5], 4f), "False|True|True");
-                }
-            }
-            using (Bitmap pic = Canvas.BlankImage(400, 300, Color.White))
-            using (EditorForm ed = new EditorForm(pic, "fill name"))
-            {
-                Canvas cv = ed.CanvasControl;
-                cv.Shapes.Add(make(ShapeKind.Rect, new float[] { 50, 50, 200, 200 }));
-                cv.FillAt(new PointF(100, 100));
-                cv.CurrentTool = Tool.Select;
-                cv.SelectShape(cv.Shapes[0]);
-                ed.RefreshAll();
-                check("A selected fill is called Fill", ed.StyleHeader, Lang.T("Fill") + " " + Lang.T("(selected)"));
-                string was = ed.Lineless.ToString();
-                cv.Shapes.Add(make(ShapeKind.Polygon, new float[] { 220, 50, 380, 50, 300, 200 }));
-                cv.SelectShape(cv.Shapes[cv.Shapes.Count - 1]);
-                ed.RefreshAll();
-                check("A fill offers no line or Closed, a polygon does", was + "|" + ed.Lineless, "True|False");
-                cv.SelectShape(null);
-                ed.RefreshAll();
-                check("Colour picker usable with nothing selected", ed.PickerReady.ToString(), "True");
-            }
-            using (Bitmap pic = Canvas.BlankImage(400, 300, Color.White))
-            using (EditorForm ed = new EditorForm(pic, "find"))
-            {
-                Canvas cv = ed.CanvasControl;
-                Shape num = cv.Styles[Tool.Counter].Clone(); num.Pts.Clear(); num.Pts.Add(new PointF(50, 50));
-                Shape sym = cv.Styles[Tool.Symbol].Clone(); sym.Pts.Clear(); sym.Pts.Add(new PointF(90, 50)); sym.Text = "1";
-                Shape txt = cv.Styles[Tool.Text].Clone(); txt.Pts.Clear(); txt.Pts.Add(new PointF(50, 100)); txt.Pts.Add(new PointF(200, 130)); txt.Text = "wall 1";
-                cv.Shapes.Add(num); cv.Shapes.Add(sym); cv.Shapes.Add(txt);
-                string tabs = " " + Lang.T("Texts") + " (2) " + Lang.T("Measurements & counts") + " (1)|";
-                check("Find: the Texts tab", ed.FindTab("1", null), "texts" + tabs + "1  Symbol marker|Text – wall 1");
-                check("Find: the Measurements & counts tab", ed.FindTab("1", true), "counts" + tabs + "1  Number marker");
-                check("Find: never an empty tab beside matches", ed.FindTab("wall", null).Split(' ')[0], "texts");
-                string said = ed.ReplaceOnPictureRow("wall", "door");
-                check("Find goes back to its width", ed.FindWidths("wall"), "True|True");
-                check("Replace leaves other texts alone when a picture word is chosen", said + "|" + txt.Text, Lang.T("Only text you typed can be replaced") + "|wall 1");
-                check("Replacing the last text stays on Texts, nothing to zoom to", ed.ReplaceThen("1", "9", false), "texts 0 -1");
-                // a symbol marker is never left empty, and SnapMeasure's own picture tag is not text you typed
-                Shape ptr = new Shape(); ptr.Kind = ShapeKind.Image; ptr.Text = "Mouse pointer"; ptr.Pts.Add(new PointF(5, 5)); ptr.Pts.Add(new PointF(15, 15));
-                cv.Shapes.Add(ptr);
-                sym.Text = "Ø"; txt.Text = "Ø 12";
-                ed.CloseFind();
-                ed.ReplaceThen("Ø", "", true);
-                check("Replace never empties a symbol marker", sym.Text + "|" + txt.Text, "Ø| 12");
-                ed.CloseFind();
-                ed.ReplaceThen("Mouse", "x", true);
-                check("Replace leaves the picture tag alone", ptr.Text, "Mouse pointer");
-                cv.Shapes.Remove(ptr);
-                sym.Text = "Ø"; txt.Text = "Ø 12";
-                ed.CloseFind();
-                ed.ReplaceThen("Ø", "", false);
-                check("Replace goes on past a symbol marker it can't empty", sym.Text + "|" + txt.Text, "Ø| 12");
-                int reads = 0;
-                Func<Bitmap, TextRecognition.Result> realRead = ed.ReadPicture;
-                ed.ReadPicture = b => { reads++; throw new TimeoutException("test"); };
-                ed.FindInPicture("a"); ed.FindInPicture("ab"); ed.FindInPicture("abc");
-                ed.ReadPicture = realRead;
-                check("Failed picture reading is not repeated", reads.ToString(), "1");
-                sym.Text = "1"; txt.Text = "wall 1";
-                ed.CloseFind();                                         // so that it searches the new texts
-                check("Replace all stays on the Texts tab", ed.ReplaceThen("1", "9", true) + "|" + sym.Text + "|" + txt.Text, "texts 0 -1|9|wall 9");
-                ed.CloseFind();
-                string wasLook = Settings.Get("Theme", "Auto");
-                Settings.Set("Theme", "Light"); Theme.Reset();
-                using (EditorForm light = new EditorForm(Canvas.BlankImage(200, 150, Color.White), "light"))
-                {
-                    string before = light.SearchFill().Name;
-                    Settings.Set("Theme", "Dark"); Theme.Reset();
-                    check("An open light window keeps its light search box", light.SearchFill().Name, before);
-                }
-                Settings.Set("Theme", wasLook); Theme.Reset();
-                string wasPick = Settings.Get("PickedColor", null), wasExt = Settings.Get("ExtendColour", null);
-                Settings.Set("ExtendColour", "0");
-                ed.RememberPicked(Color.FromArgb(51, 102, 153));
-                ed.StepCanvas(true);
-                Color corner = ((Bitmap)cv.Image).GetPixel(0, 0);
-                check("Ctrl+Plus adds canvas in the picked colour", corner.R + "," + corner.G + "," + corner.B, "51,102,153");
-                Settings.Set("PickedColor", wasPick ?? "-1"); Settings.Set("ExtendColour", wasExt ?? "0");
-            }
-            using (Bitmap shot = Canvas.BlankImage(800, 600, Color.White))
-            using (RegionSelector rs = new RegionSelector(shot, new Rectangle(0, 0, 800, 600), new List<Rectangle>()))
-            {
-                Rectangle at = rs.HintArea;
-                string was = rs.HintShown.ToString();
-                rs.PointerAt(new Point(at.X + at.Width / 2, at.Bottom + 300));
-                was += "|" + rs.HintShown;
-                rs.PointerAt(new Point(at.X + at.Width / 2, at.Bottom + 10));
-                check("Capture hint leaves as the pointer comes near", was + "|" + rs.HintShown, "True|True|False");
-            }
-        }
-
-        /// <summary>1.4.2: the search box for tools and commands, and the Fill icon in its group's colour.</summary>
-        static void V142Search(Action<string, string, string> check)
-        {
-            using (Bitmap icon = Icons.Make(Tool.Fill, 64))
-            {
-                int red = 0, blue = 0;
-                for (int y = 0; y < icon.Height; y++)
-                    for (int x = 0; x < icon.Width; x++)
-                    {
-                        Color c = icon.GetPixel(x, y);
-                        if (c.A < 200) continue;
-                        if (c.R > c.B + 80 && c.R > c.G + 80) red++;
-                        if (c.B > c.R + 60) blue++;
-                    }
-                check("Fill icon in the draw colour", (red > 200) + "|" + blue, "True|0");
-            }
-            check("Shortcut read from tooltips", ToolSearch.KeyOf("Rectangle (R)") + "|" + ToolSearch.KeyOf("Fill: click … (Shift+F)") + "|" +
-                  ToolSearch.KeyOf("Focus: box (H, B = pixelate)") + "|" + ToolSearch.KeyOf("Ctrl+G") + "|" + ToolSearch.KeyOf("Open an image (or a page)"),
-                  "R|Shift+F|H|Ctrl+G|");
-            using (Bitmap pic = Canvas.BlankImage(400, 300, Color.White))
-            using (EditorForm f = new EditorForm(pic, "search"))
-            {
-                f.StartPosition = FormStartPosition.Manual; f.Location = new Point(0, -20000); f.Size = new Size(1700, 900); f.ShowInTaskbar = false;
-                f.Show(); Application.DoEvents();
-                List<ToolSearch.Entry> all = f.SearchEntries();
-                Func<string, string> first = q => { List<ToolSearch.Entry> m = ToolSearch.Match(all, q, 9); return m.Count > 0 ? m[0].Name : "-"; };
-                check("Search finds tools", first("clo") + "|" + first("rect") + "|" + first("bucket") + "|" + first("rev cl") + "|" + first("qqq"),
-                      "Revision cloud|Rectangle|Fill|Revision cloud|-");
-                check("Search finds menu commands", first("gray") + "|" + first("rotate right") + "|" + first("save as") + "|" + first("replace"),
-                      "Grayscale|Rotate right 90°|Save as|Find and replace");
-                check("Search leaves out what is switched off", all.Exists(x => x.Name == "Undo") + "|" + all.Exists(x => x.Name == "Find"), "False|False");
-                string got = f.TrySearch("clo");
-                check("Search picks the tool", got + "|" + f.CanvasControl.CurrentTool, "Revision cloud|Cloud");
-                f.CanvasControl.CurrentTool = Tool.Select;
-                f.Size = new Size(f.MinimumSize.Width, f.Height); Application.DoEvents();
-                got = f.TrySearch("ellipse");
-                check("Search in a narrow window", got + "|" + f.CanvasControl.CurrentTool, "Ellipse|Ellipse");
-                f.Hide();
-            }
-        }
-
-        /// <summary>Checks for 1.3: highlighter pen, text frame = line width, 8-handle text box, text list edits, capture key names.</summary>
-        static void V13(Canvas cv, string dir, Action<string, string, string> check)
-        {
-            List<Shape> saved = new List<Shape>(cv.Shapes);
-            cv.Shapes.Clear();
-
-            // highlighter pen: a see-through freehand stroke that survives save / paste and has no arrowheads
-            Shape mk = Mk(cv, Tool.Marker, 100, 520, 180, 522, 300, 519);
-            List<Shape> rt = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { mk }));
-            check("Highlighter pen round-trip", rt.Count + "|" + (rt.Count > 0 ? rt[0].IsMarkerPen + "/" + rt[0].StrokeOpacity + "/" + rt[0].HasHeads + "/" + Canvas.ToolFor(rt[0]) : "-"),
-                  "1|True/45/False/Marker");
-
-            // text: line width is the frame; a 1.2 text without a frame loads with width 0, one with a frame keeps its width
-            List<Shape> old = ProjectFile.ShapesFromXml("<shapes><shape kind=\"Text\" stroke=\"FFFF0000\" fill=\"FFFFFFFF\" width=\"2\" text=\"plain\"><p x=\"10\" y=\"10\"/></shape>" +
-                                                        "<shape kind=\"Text\" stroke=\"FFFF0000\" fill=\"FFFFFFFF\" width=\"3\" frame=\"1\" text=\"framed\"><p x=\"10\" y=\"60\"/></shape></shapes>");
-            check("1.2 text frame becomes line width", old.Count + "|" + (old.Count == 2 ? old[0].Width.ToString("F0") + "/" + old[1].Width.ToString("F0") : "-"), "2|0/3");
-            check("New text has no frame", cv.Styles[Tool.Text].Width.ToString("F0"), "0");
-
-            // text box: the bottom-right corner sets width and height; the text wraps and keeps its size
-            Shape tb = Mk(cv, Tool.Text, 100, 100, 260, 100); tb.Text = "Box"; tb.FontSize = 20;
-            Shape tb2 = tb.Clone();
-            ShapeOps.DragHandle(tb2, tb, new Handle(PointF.Empty, HKind.Box, 4), new PointF(364, 202), false);
-            SizeF sz = Renderer.TextSize(tb2);
-            check("Text box corner handle", Renderer.WrapWidth(tb2).ToString("F0") + "x" + sz.Height.ToString("F0") + "|" + tb2.FontSize.ToString("F0"), "260x100|20");
-            check("Text box has 8 handles", ShapeOps.Handles(tb2, 30f).FindAll(h => h.Kind == HKind.Box).Count.ToString(), "8");
-
-            // the editor's text list changes a text as one undo step
-            Shape bub = Mk(cv, Tool.Bubble, 400, 100, 560, 170); bub.Text = "Old";
-            cv.SetShapeText(bub, "New\nline");
-            string after = bub.Text;
-            cv.Undo();
-            check("Text list edit + undo", after.Replace("\n", "/") + "|" + cv.Shapes.Find(x => x.Kind == ShapeKind.Bubble).Text, "New/line|Old");
-
-            // capture keys: shown in words, and keys that would block typing are refused
-            check("Capture key names", Hotkeys.Text(Keys.PrintScreen) + "|" + Hotkeys.Text(Keys.Control | Keys.Shift | Keys.D1) + "|" + Hotkeys.Text(Keys.Alt | Keys.F9),
-                  "PrtSc|Ctrl+Shift+1|Alt+F9");
-            check("Keys that block typing are refused", Hotkeys.Usable(Keys.A) + "|" + Hotkeys.Usable(Keys.Shift | Keys.A) + "|" + Hotkeys.Usable(Keys.Control | Keys.A) + "|" + Hotkeys.Usable(Keys.F8),
-                  "False|False|True|True");
-
-            // radius / diameter: 3 points on a circle round (300,300) with radius 100 px = 1 m
-            ScaleInfo sc = cv.Scale;
-            Shape rad = Mk(cv, Tool.Radius, 200, 300, 300, 200, 400, 300);
-            MeasureRow rr = Measure.Rows(cv.Shapes, sc, false).Find(r => r.Shape == rad);
-            CultureInfo cc = CultureInfo.CurrentCulture;
-            // new radius shapes show the diameter (1.3.2 default); the list row follows the label
-            check("Radius Ø / arc length", rr == null ? "-" : rr.Name + "|" + rr.Display + "|" + (rr.Perimeter ?? 0).ToString("F2", CultureInfo.InvariantCulture),
-                  "R1|" + (2.0).ToString("N2", cc) + " m|3.14");
-            rad.Mode = 1;
-            MeasureRow rr1 = Measure.Rows(cv.Shapes, sc, false).Find(r => r.Shape == rad);
-            check("Radius R when set to Radius", rr1 == null ? "-" : rr1.Display, (1.0).ToString("N2", cc) + " m");
-            rad.Mode = 2;
-            Shape arc = Mk(cv, Tool.Arc, 500, 300, 600, 200, 700, 300);
-            List<Shape> rt5 = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { rad, arc }));
-            check("Arc and radius round-trip", rt5.Count + "|" + (rt5.Count == 2 ? rt5[0].Kind + "/" + rt5[1].Kind + "/" + rt5[1].Pts.Count : "-"), "2|Radius/Arc/3");
-            check("Arc hit test", ShapeOps.Hit(arc, new PointF(600, 201), 3) + "|" + ShapeOps.Hit(arc, new PointF(600, 280), 3), "True|False");
-
-            // polygon with Closed unticked = open polyline, with arrowheads possible
-            Shape pl = Mk(cv, Tool.Polygon, 100, 600, 200, 650, 300, 600); pl.Mode = 1; pl.HeadEnd = (int)HeadStyle.Filled;
-            List<Shape> rt6 = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { pl }));
-            check("Open polygon (polyline)", pl.IsOpenPath + "|" + pl.HasHeads + "|" + pl.CanBeCloud + "|" + (rt6.Count == 1 ? rt6[0].Mode + "/" + rt6[0].HeadEnd : "-"), "True|True|False|1/1");
-
-            // text underline / strike out, area label position, cloud only for closed shapes
-            Shape tu = Mk(cv, Tool.Text, 100, 700); tu.Text = "U"; tu.Underline = true; tu.Strikeout = true;
-            Shape ar = Mk(cv, Tool.Area, 600, 500, 800, 500, 800, 650, 600, 650); ar.LabelOffset = new PointF(150, -40);
-            List<Shape> rt7 = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { tu, ar }));
-            check("Text U/S and moved area label round-trip", rt7.Count == 2 ? rt7[0].Underline + "/" + rt7[0].Strikeout + "|" + P(rt7[1].LabelOffset) : "-", "True/True|150.00,-40.00");
-            check("Cloud only round closed shapes", cv.Styles[Tool.Line].CanBeCloud + "|" + cv.Styles[Tool.Ellipse].CanBeCloud + "|" + cv.Styles[Tool.Freehand].CanBeCloud, "False|True|False");
-
-            // a freehand arrow stops where its head begins
-            List<PointF> line = new List<PointF> { new PointF(0, 0), new PointF(50, 0), new PointF(100, 0) };
-            List<PointF> cut = Geo.TrimPath(line, 10, 20);
-            check("Freehand stroke trimmed for its heads", P(cut[0]) + " " + P(cut[cut.Count - 1]), "10.00,0.00 80.00,0.00");
-
-            // the captured mouse pointer is a separate picture that can be deleted
-            using (Bitmap ptr = new Bitmap(12, 19))
-            {
-                int before = cv.Shapes.Count;
-                cv.AddPointerPicture(new Bitmap(ptr), new Point(40, 40));
-                Shape ps = cv.Shapes[cv.Shapes.Count - 1];
-                check("Pointer is its own picture", (cv.Shapes.Count - before) + "|" + ps.Kind + "|" + ps.Text, "1|Image|Mouse pointer");
-            }
-
-            // area tool: show area + perimeter / area only / perimeter only (Q); Excel rows follow
-            Shape aP = Mk(cv, Tool.Area, 1000, 100, 1200, 100, 1200, 200, 1000, 200); aP.Mode = 2;
-            Shape aA = Mk(cv, Tool.Area, 1000, 300, 1200, 300, 1200, 400, 1000, 400); aA.Mode = 1;
-            List<MeasureRow> rows13 = Measure.Rows(cv.Shapes, sc, false);
-            MeasureRow rP = rows13.Find(r => r.Shape == aP), rA = rows13.Find(r => r.Shape == aA);
-            check("Area tool: perimeter only", rP == null ? "-" : rP.Name + "|" + rP.Type + "|" + rP.Display + "|" + aP.ShowsArea + "/" + aP.ShowsPerimeter,
-                  "P1|Perimeter|" + (6.0).ToString("N2", cc) + " m|False/True");
-            check("Area tool: area only", rA == null ? "-" : rA.Type + "|" + aA.ShowsArea + "/" + aA.ShowsPerimeter, "Area|True/False");
-            List<Shape> rt8 = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { aP }));
-            check("Perimeter-only area round-trip", rt8.Count == 1 ? rt8[0].Kind + "/" + rt8[0].Mode : "-", "Area/2");
-
-            // radius: diameter only, and its label moves from halfway along the radius line
-            Shape rd = rad.Clone(); rd.Mode = 2;
-            MeasureRow rdr = Measure.Rows(new List<Shape> { rd }, sc, false).Find(r => r.Shape == rd);
-            check("Radius: diameter only", rdr == null ? "-" : rdr.Type + "|" + rdr.Display, "Diameter|" + (2.0).ToString("N2", cc) + " m");
-            Shape rd2 = rd.Clone();
-            ShapeOps.DragHandle(rd2, rd, new Handle(PointF.Empty, HKind.Label, 0), new PointF(400, 250), false);
-            check("Radius label moves", P(ShapeOps.LabelAnchor(rd)) + "|" + P(rd2.LabelOffset), "300.00,250.00|100.00,0.00");
-
-            // match properties: the look is copied, the text and points are not
-            Shape mSrc = Mk(cv, Tool.Line, 0, 0, 10, 10); mSrc.Stroke = Color.FromArgb(255, 0, 128, 0); mSrc.Width = 7; mSrc.Dash = 1; mSrc.FontSize = 33; mSrc.Bold = true; mSrc.Shadow = true;
-            Shape mT = Mk(cv, Tool.Bubble, 50, 50, 150, 100); mT.Text = "keep";
-            Canvas.MatchProps(mSrc, mT);
-            check("Match properties", mT.Stroke.G + "|" + mT.Width + "|" + mT.FontSize + "|" + mT.Bold + "|" + mT.Text + "|" + P(mT.Pts[0]), "128|7|33|True|keep|50.00,50.00");
-
-            // focus strength: magnify factor and pixel size, round-trip, and older files keep their look
-            Shape fz = Mk(cv, Tool.Highlight, 50, 700, 150, 760); fz.Mode = (int)HighlightMode.Magnify; fz.Strength = 6;
-            Shape fp = Mk(cv, Tool.Highlight, 200, 700, 300, 760); fp.Mode = (int)HighlightMode.PixelateOutside; fp.Strength = 5;
-            Shape fold = fp.Clone(); fold.Strength = 0; fold.Width = 3;
-            List<Shape> rt9 = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { fz, fp, fold }));
-            check("Focus strength", fz.MagnifyFactor.ToString("0.0", CultureInfo.InvariantCulture) + "|" + fp.PixelBlock + "|" + fold.PixelBlock + "|" +
-                  fold.ShownStrength(false) + "|" + cv.Styles[Tool.Highlight].MagnifyFactor.ToString("0.0", CultureInfo.InvariantCulture) + "|" +
-                  (rt9.Count == 3 ? rt9[0].Strength + "/" + rt9[1].Strength + "/" + rt9[2].Strength : "-"), "4.0|20|12|3|2.0|6/5/0");
-            cv.Shapes.Remove(fz); cv.Shapes.Remove(fp);
-
-            // focus on a pasted picture: grayscale / pixelate change it too; Cut blanks inside or outside
-            using (Bitmap fb = new Bitmap(200, 100))
-            using (Bitmap pic = new Bitmap(60, 60))
-            {
-                using (Graphics q = Graphics.FromImage(fb)) q.Clear(Color.FromArgb(200, 30, 30));
-                using (Graphics q = Graphics.FromImage(pic)) q.Clear(Color.FromArgb(20, 60, 220));
-                Shape ps = new Shape(); ps.Kind = ShapeKind.Image; ps.Img = pic; ps.FillOpacity = 100; ps.Width = 0;
-                ps.Pts.Add(new PointF(20, 20)); ps.Pts.Add(new PointF(80, 80));
-                Func<int, float[], Color[]> run = (mode, box) =>
-                {
-                    Shape h = cv.Styles[Tool.Highlight].Clone(); h.Pts.Clear(); h.Mode = mode; h.Angle = 0;
-                    h.Pts.Add(new PointF(box[0], box[1])); h.Pts.Add(new PointF(box[2], box[3]));
-                    using (Bitmap o = new Bitmap(200, 100))
-                    using (Graphics q = Graphics.FromImage(o))
-                    {
-                        q.DrawImage(fb, 0, 0, 200, 100);
-                        Renderer.DrawAll(q, new List<Shape> { ps, h }, fb, cv.Scale, null, true);
-                        return new Color[] { o.GetPixel(50, 50), o.GetPixel(150, 50) };
-                    }
-                };
-                Func<Color, string> gray = c => Math.Abs(c.R - c.G) < 4 && Math.Abs(c.G - c.B) < 4 ? "gray" : "colour";
-                Color[] gIn = run((int)HighlightMode.GrayscaleInside, new float[] { 0, 0, 200, 100 });
-                Color[] gOut = run((int)HighlightMode.Grayscale, new float[] { 120, 0, 200, 100 });
-                check("Focus on pasted picture", gray(gIn[0]) + "|" + gray(gOut[0]) + "|" + gray(gOut[1]), "gray|gray|colour");
-
-                // a picture pasted outside the captured picture (to the left of it) gets the same treatment
-                Shape po = ps.Clone(); po.Img = pic; po.Pts.Clear(); po.Pts.Add(new PointF(-70, 20)); po.Pts.Add(new PointF(-10, 80));
-                Func<int, float[], Color[]> runOut = (mode, box) =>
-                {
-                    Shape h = cv.Styles[Tool.Highlight].Clone(); h.Pts.Clear(); h.Mode = mode; h.Angle = 0;
-                    h.Pts.Add(new PointF(box[0], box[1])); h.Pts.Add(new PointF(box[2], box[3]));
-                    using (Bitmap o = new Bitmap(300, 100))
-                    using (Graphics q = Graphics.FromImage(o))
-                    {
-                        q.TranslateTransform(100, 0);
-                        q.DrawImage(fb, 0, 0, 200, 100);
-                        Renderer.DrawAll(q, new List<Shape> { po, h }, fb, cv.Scale, null, true);
-                        return new Color[] { o.GetPixel(60, 50), o.GetPixel(250, 50) };   // the outside picture, the captured picture
-                    }
-                };
-                Color[] oOut = runOut((int)HighlightMode.Grayscale, new float[] { 120, 0, 200, 100 });
-                Color[] oIn = runOut((int)HighlightMode.GrayscaleInside, new float[] { -90, 0, 200, 100 });
-                Color[] oPix = runOut((int)HighlightMode.PixelateOutside, new float[] { 120, 0, 200, 100 });
-                check("Focus on picture outside the capture", gray(oOut[0]) + "|" + gray(oIn[0]) + "|" + gray(oIn[1]) + "|" + (oPix[0].B > 150 ? "blue" : "lost"),
-                      "gray|gray|gray|blue");
-            }
-
-            // focus perimeter: clicked corners, with a cut-out (X) that stays untouched
-            using (Bitmap fb = new Bitmap(200, 200))
-            {
-                using (Graphics q = Graphics.FromImage(fb)) q.Clear(Color.FromArgb(200, 30, 30));
-                Shape pf = cv.Styles[Tool.Highlight].Clone(); pf.Pts.Clear(); pf.Angle = 0;
-                pf.Mode = (int)HighlightMode.GrayscaleInside; pf.Form = (int)HighlightForm.Perimeter;
-                pf.Pts.AddRange(new[] { new PointF(10, 10), new PointF(190, 10), new PointF(190, 190), new PointF(10, 190) });
-                pf.Holes = new List<List<PointF>> { new List<PointF> { new PointF(80, 80), new PointF(120, 80), new PointF(120, 120), new PointF(80, 120) } };
-                Func<Color, string> gray2 = c => Math.Abs(c.R - c.G) < 4 && Math.Abs(c.G - c.B) < 4 ? "gray" : "colour";
-                string px;
-                using (Bitmap o = new Bitmap(200, 200))
-                using (Graphics q = Graphics.FromImage(o))
-                {
-                    q.DrawImage(fb, 0, 0, 200, 200);
-                    Renderer.DrawAll(q, new List<Shape> { pf }, fb, cv.Scale, null, true);
-                    px = gray2(o.GetPixel(40, 40)) + "|" + gray2(o.GetPixel(100, 100)) + "|" + gray2(o.GetPixel(5, 5));
-                }
-                List<Shape> rtF = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { pf }));
-                string rtS = rtF.Count == 1 ? rtF[0].IsFocusPoly + "/" + rtF[0].Pts.Count + "/" + (rtF[0].Holes != null ? rtF[0].Holes.Count : 0) : "-";
-                check("Focus perimeter with cut-out", px + "|" + rtS + "|" + pf.IsPoly + "|" + ShapeOps.Hit(pf, new PointF(40, 40), 2) + "|" + Canvas.CanHaveHoles(pf),
-                      "gray|colour|colour|True/4/1|True|True|True");
-            }
-
-            // focus border: every mode draws its outline in the line colour when it has a width (1.4.2: 0 by default)
-            using (Bitmap fb = new Bitmap(100, 100))
-            {
-                using (Graphics q = Graphics.FromImage(fb)) q.Clear(Color.White);
-                List<string> bd = new List<string>();
-                foreach (int mode in new[] { (int)HighlightMode.Marker, (int)HighlightMode.Spotlight, (int)HighlightMode.Grayscale, (int)HighlightMode.Pixelate })
-                {
-                    Shape h = cv.Styles[Tool.Highlight].Clone(); h.Pts.Clear(); h.Mode = mode; h.Angle = 0; h.Stroke = Color.Blue; h.StrokeOpacity = 100; h.Width = 1;
-                    h.Pts.Add(new PointF(20.5f, 20.5f)); h.Pts.Add(new PointF(80.5f, 80.5f));
-                    using (Bitmap o = new Bitmap(100, 100))
-                    using (Graphics q = Graphics.FromImage(o))
-                    {
-                        q.DrawImage(fb, 0, 0, 100, 100);
-                        Renderer.DrawAll(q, new List<Shape> { h }, fb, cv.Scale, null, true);
-                        Color c = o.GetPixel(50, 20);
-                        bd.Add(c.B > 150 && c.R < 120 ? "border" : "none");
-                    }
-                }
-                check("Focus border in every mode", string.Join("|", bd.ToArray()) + "|" + cv.Styles[Tool.Highlight].Width, "border|border|border|border|0");
-            }
-
-            // radius Show: all three values; capture keys include opening the clipboard picture (Ctrl+Shift+7)
-            {
-                ScaleInfo ra = new ScaleInfo();
-                check("Radius label: all", Renderer.RadiusText(7, ra, 10f, 31.4159).Replace("\n", " | "),
-                      Renderer.RadiusText(1, ra, 10f, 0) + " | " + Renderer.RadiusText(2, ra, 10f, 0) + " | " + Renderer.RadiusText(6, ra, 10f, 31.4159));
-                int ci = Array.IndexOf(Hotkeys.Ids, "Clipboard");
-                int ti = Array.IndexOf(Hotkeys.Ids, "Text");
-                check("Capture text keys", Hotkeys.Text(Hotkeys.Default(ti, 0)) + "|" + Hotkeys.Text(Hotkeys.Default(ti, 1)), "Ctrl+Shift+T|Ctrl+Shift+6");
-                check("Clipboard key", ci + "|" + Hotkeys.Text(Hotkeys.Default(ci, 1)) + "|" + Hotkeys.Labels.Length, "6|Ctrl+Shift+7|7");
-            }
-
-            // arrow: the tail end is cut flat (no round cap sticking out behind the start point)
-            using (Bitmap ab = new Bitmap(120, 40))
-            using (Graphics q = Graphics.FromImage(ab))
-            {
-                q.Clear(Color.White);
-                Shape arT = cv.Styles[Tool.Arrow].Clone(); arT.Pts.Clear(); arT.Pts.Add(new PointF(30, 20)); arT.Pts.Add(new PointF(110, 20));
-                arT.Width = 12; arT.HeadStart = 0; arT.Shadow = false;
-                Renderer.Draw(q, arT, ab, cv.Scale, null);
-                check("Arrow tail flat", (ab.GetPixel(27, 20).R > 240 ? "flat" : "round") + "|" + (ab.GetPixel(33, 20).G < 200 ? "drawn" : "missing"), "flat|drawn");
-            }
-
-            // angle with Shift: a tilted first arm still lets the second arm go level or plumb
-            PointF snapH = Canvas.AngleArmSnap(new PointF(0, 0), new PointF(100, -58), new PointF(100, 6));
-            PointF snapV = Canvas.AngleArmSnap(new PointF(0, 0), new PointF(100, -58), new PointF(-4, 100));
-            check("Angle Shift snaps level / plumb", P(snapH) + "|" + P(snapV), "100.18,0.00|0.00,100.08");
-
-            // markers: resizing one sizes its whole series (and the next ones), not the other series
-            {
-                Shape tmplN = cv.Styles[Tool.Counter].Clone(), tmplL = cv.Styles[Tool.Letter].Clone();
-                Shape m1 = Mk(cv, Tool.Counter, 10, 10), m2 = Mk(cv, Tool.Counter, 60, 10), l1 = Mk(cv, Tool.Letter, 110, 10);
-                float lf = l1.FontSize;
-                m1.FontSize = 41;
-                cv.MatchMarkerSeries(m1);
-                check("Marker series size", m2.FontSize + "|" + cv.Styles[Tool.Counter].FontSize + "|" + (l1.FontSize == lf ? "letters kept" : "letters changed"), "41|41|letters kept");
-                cv.Shapes.Remove(m1); cv.Shapes.Remove(m2); cv.Shapes.Remove(l1);
-                cv.Styles[Tool.Counter] = tmplN; cv.Styles[Tool.Letter] = tmplL;
-            }
-
-            // strike-out as heavy as the letters (picture for a visual check), and a filled cloud polygon
-            using (Bitmap sk = new Bitmap(700, 330))
-            using (Graphics sg = Graphics.FromImage(sk))
-            {
-                sg.Clear(Color.Black);
-                sg.SmoothingMode = SmoothingMode.AntiAlias; sg.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
-                Shape st1 = cv.Styles[Tool.Text].Clone(); st1.Pts.Clear(); st1.Pts.Add(new PointF(10, 10)); st1.Text = "fvxzsdgsedxfxhgf";
-                st1.FontSize = 60; st1.Bold = true; st1.Italic = true; st1.Strikeout = true; st1.Width = 0; st1.Stroke = Color.FromArgb(230, 30, 30);
-                Shape st2 = st1.Clone(); st2.Pts[0] = new PointF(10, 100); st2.Bold = false; st2.Italic = false; st2.Text = "Regular struck text";
-                Shape pc = cv.Styles[Tool.Polygon].Clone(); pc.Pts.Clear();
-                pc.Pts.AddRange(new PointF[] { new PointF(20, 200), new PointF(330, 250), new PointF(560, 180), new PointF(640, 300), new PointF(30, 320) });
-                pc.Dash = (int)LineStyle.Cloud; pc.Stroke = Color.Gold; pc.Fill = Color.Olive; pc.FillOpacity = 100;
-                Renderer.Draw(sg, st1, sk, cv.Scale, null); Renderer.Draw(sg, st2, sk, cv.Scale, null); Renderer.Draw(sg, pc, sk, cv.Scale, null);
-                sk.Save(Path.Combine(dir, "selftest_strike.png"), ImageFormat.Png);
-            }
-
-            // a plain revision cloud turns; one with a callout stays level
-            Shape cl = cv.Styles[Tool.Cloud].Clone(); cl.Mode = 0;
-            Shape clc = cl.Clone(); clc.Mode = 1;
-            check("Cloud rotates (no callout)", cl.Rotatable + "|" + clc.Rotatable, "True|False");
-
-            // lock: nothing is moved; a shape wholly outside is hidden (and cannot be picked), one sticking out stays
-            if (cv.Image != null)
-            {
-                Shape lk = Mk(cv, Tool.Rect, cv.Image.Width - 40, 10, cv.Image.Width + 60, 50);
-                Shape lo = Mk(cv, Tool.Rect, cv.Image.Width + 100, 10, cv.Image.Width + 200, 50);
-                RectangleF lk0 = ShapeOps.Bounds(lk);
-                cv.SetLock(true);
-                cv.SelectAll();
-                string r1 = (ShapeOps.Bounds(lk) == lk0) + "|" + cv.HiddenByLock(lk) + "|" + cv.HiddenByLock(lo) + "|" + cv.Sel.Contains(lo);
-                cv.SetLock(false);
-                cv.SelectAll();
-                string r2 = cv.HiddenByLock(lo) + "|" + cv.Sel.Contains(lo);
-                check("Lock hides outside shapes, moves nothing", r1 + "|" + r2, "True|False|True|False|False|True");
-                cv.Sel.Clear(); cv.Shapes.Remove(lk); cv.Shapes.Remove(lo);
-            }
-
-            // lock: zoomed in, the view cannot be scrolled past the picture's edge
-            if (cv.Image != null && cv.Width > 100 && cv.Height > 100)
-            {
-                cv.SetLock(true);
-                cv.ZoomCenter(8f);
-                cv.PanBy(100000, 100000);       // try to drag the picture far right / down
-                PointF tl = cv.ToScr(new PointF(0, 0));
-                bool edge = Math.Abs(tl.X - cv.RulerSize) < 0.5f && Math.Abs(tl.Y - cv.RulerSize) < 0.5f;
-                cv.PanBy(-200000, -200000);     // and far left / up
-                PointF br = cv.ToScr(new PointF(cv.Image.Width, cv.Image.Height));
-                edge = edge && Math.Abs(br.X - cv.Width) < 0.5f && Math.Abs(br.Y - cv.Height) < 0.5f;
-                cv.SetLock(false);
-                cv.Fit();
-                check("Lock keeps the view on the picture", edge.ToString(), "True");
-            }
-
-            // area tool, Closed unticked: the area becomes an open length (kept through saving) and comes back when ticked
-            {
-                Shape ao = Mk(cv, Tool.Area, 600, 500, 800, 500, 800, 650, 600, 650); ao.Mode = 2;
-                cv.Sel.Clear(); cv.Sel.Add(ao);
-                cv.SetAreaClosed(false);
-                List<Shape> rto = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { ao }));
-                string o1 = ao.Kind + "|" + ao.IsOpenPath + "|" + (rto.Count == 1 ? rto[0].Kind + "/" + rto[0].FromArea : "-");
-                cv.SetAreaClosed(true);
-                check("Area tool open / closed", o1 + "|" + ao.Kind + "/" + ao.Mode + "/" + ao.FromArea, "Perimeter|True|Perimeter/3|Area/2/0");
-                cv.Sel.Clear(); cv.Shapes.Remove(ao);
-            }
-
-            // pin: rotate and mirror carry the crop along (a marked pixel ends up where it should)
-            {
-                Bitmap pb = new Bitmap(40, 20);
-                using (Graphics pg = Graphics.FromImage(pb)) pg.Clear(Color.White);
-                pb.SetPixel(31, 2, Color.Red);
-                using (PinForm pf = new PinForm(pb))
-                {
-                    pf.ShownPart = new Rectangle(30, 0, 10, 8);
-                    bool a = pf.ShownPixel(1, 2).ToArgb() == Color.Red.ToArgb();
-                    pf.Turn(RotateFlipType.Rotate90FlipNone);
-                    string d1 = pf.Describe();
-                    bool b = pf.ShownPixel(5, 1).ToArgb() == Color.Red.ToArgb();
-                    pf.Turn(RotateFlipType.RotateNoneFlipX);
-                    bool c = pf.ShownPixel(2, 1).ToArgb() == Color.Red.ToArgb();
-                    pf.Turn(RotateFlipType.RotateNoneFlipX);
-                    pf.Turn(RotateFlipType.Rotate270FlipNone);
-                    string d2 = pf.Describe();
-                    check("Pin rotates and mirrors", a + "|" + d1 + "|" + b + "|" + c + "|" + d2, "True|20x40 12,30,8,10|True|True|40x20 30,0,10,8");
-                }
-            }
-
-            // saving over an existing file swaps a finished file in (no half-written file, no temp file left)
-            string safeP = Path.Combine(dir, "selftest_safe.png");
-            using (Bitmap sb1 = new Bitmap(30, 20)) Output.SaveBitmap(sb1, safeP);
-            using (Bitmap sb2 = new Bitmap(40, 25)) Output.SaveBitmap(sb2, safeP);
-            string safeR;
-            using (Bitmap back = new Bitmap(safeP)) safeR = back.Width + "x" + back.Height;
-            check("Safe save over a file", safeR + "|" + File.Exists(safeP + ".saving"), "40x25|False");
-
-            // zoom to area: the middle of the chosen part comes to the middle of the window
-            if (cv.Image != null && cv.Width > 100 && cv.Height > 100)
-            {
-                cv.ZoomToRect(new RectangleF(100, 100, 200, 100));
-                PointF mid = cv.ToScr(new PointF(200, 150));
-                check("Zoom to area", (Math.Abs(mid.X - (cv.Width + cv.RulerSize) / 2f) < 2 && Math.Abs(mid.Y - (cv.Height + cv.RulerSize) / 2f) < 2).ToString(), "True");
-                cv.Fit();
-            }
-
-            string err = "ok";
-            try { using (Bitmap fl = cv.Flatten(null)) fl.Save(Path.Combine(dir, "selftest_v13.png"), ImageFormat.Png); } catch (Exception ex) { err = ex.Message; }
-            check("1.3 shapes draw", err, "ok");
-
-            cv.Shapes.Clear();
-            cv.Shapes.AddRange(saved);
-            cv.Selected = null;
-        }
-
-        static void V12(Canvas cv, string dir, Action<string, string, string> check)
-        {
-            CultureInfo cc = CultureInfo.CurrentCulture;
-            List<Shape> saved = new List<Shape>(cv.Shapes);
-            ScaleInfo sc = cv.Scale;      // 100 px = 1 m
-            cv.Shapes.Clear();
-
-            // coordinates: origin at (100,350), Y counts upwards
-            Shape org = Mk(cv, Tool.Coord, 100, 350); org.Kind = ShapeKind.Origin;
-            Shape c1 = Mk(cv, Tool.Coord, 500, 100, 540, 70);
-            Shape c2 = Mk(cv, Tool.Coord, 50, 400, 90, 370);
-            check("Coordinate X / Y (Y up)", sc.Coord(c1.Pts[0], org.Pts[0]) + " | " + sc.Coord(c2.Pts[0], org.Pts[0]),
-                  "X " + (4.0).ToString("N2", cc) + "   Y " + (2.5).ToString("N2", cc) + " m | X " + (-0.5).ToString("N2", cc) + "   Y " + (-0.5).ToString("N2", cc) + " m");
-            cv.MakeOrigin(c2);
-            check("New origin moves every point", sc.Coord(c1.Pts[0], Renderer.Origin(cv.Shapes).Pts[0]),
-                  "X " + (4.5).ToString("N2", cc) + "   Y " + (3.0).ToString("N2", cc) + " m");
-            string xl = Measure.ExcelText(cv.Shapes, sc);
-            check("Coordinates in Excel", xl.Contains("C1\tPoint\t\tm\t\t\t\t\t" + (4.5).ToString("F2", cc) + "\t" + (3.0).ToString("F2", cc)).ToString(), "True");
-            Shape moved = c1.Clone();
-            ShapeOps.DragHandle(moved, c1, new Handle(c1.Pts[0], HKind.Point, 0), new PointF(510, 110), false);
-            check("Label follows the point", P(moved.Pts[1]), "550.00,80.00");
-            List<Shape> rt = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { org, c1 }));
-            check("Coordinates round-trip", rt.Count + "|" + rt[0].Kind + "|" + rt[1].Kind + "|" + rt[1].Pts.Count, "2|Origin|Coord|2");
-
-            // line styles, cloud callout, highlight forms, text box, perimeter, freehand arrows
-            Shape rc = Mk(cv, Tool.Rect, 120, 120, 300, 220); rc.Dash = (int)LineStyle.Cloud;
-            Shape el = Mk(cv, Tool.Ellipse, 320, 120, 480, 220); el.Dash = (int)LineStyle.Dashed;
-            Shape cl = Mk(cv, Tool.Cloud, 520, 140, 700, 260, 780, 320); cl.Mode = (int)CloudCallout.Triangle; cl.Text = "3";
-            Shape cl2 = Mk(cv, Tool.Cloud, 120, 420, 300, 520, 380, 560); cl2.Mode = (int)CloudCallout.TextBox; cl2.Text = "Changed bracket";
-            Shape hp = Mk(cv, Tool.Highlight, 600, 380, 760, 500); hp.Mode = (int)HighlightMode.Pixelate; hp.Form = (int)HighlightForm.Ellipse;
-            Shape ht = Mk(cv, Tool.Highlight, 780, 380, 880, 500); ht.Form = (int)HighlightForm.Triangle; ht.Mode = (int)HighlightMode.Marker;
-            Shape tx = Mk(cv, Tool.Text, 330, 260, 470, 260); tx.Text = "A long note that has to wrap inside the box"; tx.Frame = true; tx.Width = 2;
-            check("Text frame takes line styles and cloud", tx.HasOutlineStyle + "|" + tx.CanBeCloud, "True|True");
-            {
-                // a cut-out's corners are handles: dragging one reshapes the cut-out (and the net area follows)
-                Shape ar = rc.Clone(); ar.Kind = ShapeKind.Area; ar.Dash = 0; ar.Angle = 0;
-                ar.Pts = new List<PointF> { new PointF(0, 0), new PointF(100, 0), new PointF(100, 100), new PointF(0, 100) };
-                ar.Holes = new List<List<PointF>> { new List<PointF> { new PointF(20, 20), new PointF(40, 20), new PointF(40, 40), new PointF(20, 40) } };
-                List<Handle> hh = ShapeOps.Handles(ar, 20f).FindAll(x => x.Kind == HKind.HolePoint);
-                Shape ar2 = ar.Clone();
-                ShapeOps.DragHandle(ar2, ar, hh[2], new PointF(60, 60), false);
-                {
-                    // a pasted picture goes in at its real size; Reset picture brings the size back; opacity from the menu
-                    Tool wasTool = cv.CurrentTool;
-                    Bitmap pz = new Bitmap(50, 40);
-                    cv.InsertImage(pz, new PointF(200, 200));
-                    Shape pic = cv.Shapes[cv.Shapes.Count - 1];
-                    RectangleF r0 = Geo.Rect(pic.Pts[0], pic.Pts[1]);
-                    pic.Pts[1] = new PointF(pic.Pts[1].X + 30, pic.Pts[1].Y + 10); pic.Angle = 20;
-                    cv.ResetPicture(pic);
-                    RectangleF r1 = Geo.Rect(pic.Pts[0], pic.Pts[1]);
-                    cv.SetPictureOpacity(pic, 50);
-                    check("Pasted picture: real size, reset, opacity", r0.Width + "x" + r0.Height + "|" + r1.Width + "x" + r1.Height + "|" + pic.Angle + "|" + pic.FillOpacity, "50x40|50x40|0|50");
-                    cv.Shapes.Remove(pic);
-                    cv.CurrentTool = wasTool;
-                }
-                {
-                    // 1.4 blur: a hard black/white edge turns into a soft grey ramp
-                    using (Bitmap bw = new Bitmap(60, 20, PixelFormat.Format32bppArgb))
-                    {
-                        using (Graphics g = Graphics.FromImage(bw)) { g.Clear(Color.White); g.FillRectangle(Brushes.Black, 0, 0, 30, 20); }
-                        using (Bitmap bl = Renderer.Blurred(bw, 9))
-                        {
-                            int mid = bl.GetPixel(30, 10).R, far = bl.GetPixel(2, 10).R, farW = bl.GetPixel(57, 10).R;
-                            check("Blur softens an edge", (bl.Width == 60 && bl.Height == 20) + "|" + (mid > 60 && mid < 200) + "|" + (far < 40) + "|" + (farW > 215), "True|True|True|True");
-                        }
-                    }
-                }
-                {
-                    // 1.4 font family: kept in the project file; a missing family falls back to Segoe UI
-                    string pf = Path.Combine(dir, "selftest_font.snapm");
-                    Shape ft = new Shape(); ft.Kind = ShapeKind.Text; ft.Pts.Add(new PointF(10, 10)); ft.Pts.Add(new PointF(10, 10));
-                    ft.Text = "Font"; ft.FontSize = 22; ft.FontName = "Consolas";
-                    using (Bitmap fimg = new Bitmap(100, 60)) ProjectFile.Save(pf, fimg, new List<Shape> { ft }, new ScaleInfo());
-                    List<Shape> fb = new List<Shape>();
-                    using (Bitmap i4 = ProjectFile.Load(pf, fb, new ScaleInfo())) { }
-                    string fam;
-                    using (Font miss = Renderer.GetFont(12, FontStyle.Regular, "No Such Font 123")) fam = miss.FontFamily.Name;
-                    check("Font family saved, missing one falls back", fb[0].FontName + "|" + fb[0].FontSize.ToString(CultureInfo.InvariantCulture) + "|" + fam, "Consolas|22|Segoe UI");
-                }
-                {
-                    // 1.4 remember my styles: what one editor used, the next one starts with; Reset goes back to the defaults
-                    StylePrefs.TestPath = Path.Combine(dir, "selftest-styles.txt");
-                    try
-                    {
-                        using (Canvas a = new Canvas())
-                        {
-                            a.Styles[Tool.Arrow].Stroke = Color.FromArgb(0, 128, 0); a.Styles[Tool.Arrow].HeadStart = (int)HeadStyle.HalfClosed;
-                            a.Styles[Tool.Text].FontName = "Consolas"; a.Scale.MarkerReverse = true; a.Scale.MarkerStart = 12;
-                            StylePrefs.Save(a);
-                        }
-                        string got, after;
-                        using (Canvas b2 = new Canvas())
-                        {
-                            StylePrefs.Apply(b2);
-                            Shape sa = b2.Styles[Tool.Arrow];
-                            got = sa.Stroke.G + "|" + sa.HeadStart + "|" + b2.Styles[Tool.Text].FontName + "|" + b2.Scale.MarkerReverse + "|" + b2.Scale.MarkerStart + "|" + sa.Pts.Count;
-                        }
-                        StylePrefs.Reset();
-                        using (Canvas c3 = new Canvas()) { StylePrefs.Apply(c3); after = c3.Styles[Tool.Arrow].Stroke.R + "|" + c3.Styles[Tool.Arrow].HeadStart; }
-                        check("Remember my styles: save, apply, reset", got + "|" + after, "128|20|Consolas|True|12|0|230|10");
-                    }
-                    finally { StylePrefs.TestPath = null; }
-                }
-                {
-                    // 1.4 extend canvas: picture grows, the new edge takes the colour, drawings move with the picture
-                    using (Bitmap eimg = Canvas.BlankImage(100, 50, Color.White))
-                    using (Canvas ec = new Canvas())
-                    {
-                        ec.Image = Effects.To32(eimg);
-                        Shape er = new Shape(); er.Kind = ShapeKind.Rect; er.Pts.Add(new PointF(10, 10)); er.Pts.Add(new PointF(20, 20));
-                        ec.Shapes.Add(er);
-                        ec.ExtendCanvas(5, 10, 15, 20, Color.Red);
-                        Color ex0 = ec.Image.GetPixel(0, 0), ex1 = ec.Image.GetPixel(50, 35);
-                        check("Extend canvas", ec.Image.Width + "x" + ec.Image.Height + "|" + ex0.R + "," + ex0.G + "|" + ex1.R + "," + ex1.G + "|" + ec.Shapes[0].Pts[0].X + "," + ec.Shapes[0].Pts[0].Y,
-                              "120x80|255,0|255,255|15,20");
-                        // Ctrl+Minus: up to 10 px of the added room off each side, drawings follow
-                        bool shrunk = ec.ShrinkCanvas(10);
-                        string mid = ec.Image.Width + "x" + ec.Image.Height + "|" + ec.Shapes[0].Pts[0].X + "," + ec.Shapes[0].Pts[0].Y;
-                        // 1.4.2: it stops at the original picture edge and never cuts the picture itself
-                        bool rest = ec.ShrinkCanvas(40);
-                        bool more = ec.ShrinkCanvas(10);
-                        Color orig = ec.Image.GetPixel(0, 0);
-                        check("Shrink canvas", shrunk + "|" + mid + "|" + rest + "|" + ec.Image.Width + "x" + ec.Image.Height + "|" + more + "|" + orig.G,
-                              "True|105x60|10,10|True|100x50|False|255");
-                        // undo brings back the room, and Ctrl+Minus works again
-                        ec.Undo();
-                        check("Shrink canvas undo", ec.Image.Width + "x" + ec.Image.Height + "|" + string.Join(",", Array.ConvertAll(ec.AddedRoom, x => x.ToString())), "105x60|0,0,5,10");
-                    }
-                }
-                {
-                    // 1.4.2 fill tool: inside a rectangle; through a 3 px gap in a hand-drawn outline it still stays inside
-                    using (Bitmap fimg = Canvas.BlankImage(300, 300, Color.White))
-                    using (Canvas fc = new Canvas())
-                    {
-                        fc.Image = Effects.To32(fimg);
-                        Shape fr = new Shape(); fr.Kind = ShapeKind.Rect; fr.Width = 2; fr.Pts.Add(new PointF(100, 100)); fr.Pts.Add(new PointF(200, 200));
-                        fc.Shapes.Add(fr);
-                        bool ok1 = fc.FillAt(new PointF(150, 150));
-                        Shape f1 = fc.Shapes[0];
-                        double a1 = Math.Abs(Geo.SignedArea(f1.Pts));
-                        Shape fg = new Shape(); fg.Kind = ShapeKind.Freehand; fg.Width = 2;
-                        foreach (PointF p in new[] { new PointF(20, 220), new PointF(80, 220), new PointF(80, 280), new PointF(20, 280), new PointF(20, 223) }) fg.Pts.Add(p);
-                        fc.Shapes.Add(fg);
-                        bool ok2 = fc.FillAt(new PointF(50, 250));
-                        double a2 = Math.Abs(Geo.SignedArea(fc.Shapes[0].Pts));
-                        bool onLine = fc.FillAt(new PointF(100, 150));
-                        check("Fill tool", ok1 + "|" + (f1.Kind == ShapeKind.Polygon) + "|" + (a1 > 9000 && a1 < 10500) + "|" + ok2 + "|" + (a2 > 3000 && a2 < 4000) + "|" + onLine + "|" + fc.Shapes.Count,
-                              "True|True|True|True|True|False|4");
-                        // undo takes the fill away again
-                        fc.Undo();
-                        check("Fill undo", fc.Shapes.Count + "|" + fc.Shapes[0].Kind, "3|Polygon");
-                        // like Paint: the fill reaches under the line (no white gap), and works outside the picture too
-                        RectangleF fb = ShapeOps.Bounds(f1);
-                        Shape fo = new Shape(); fo.Kind = ShapeKind.Rect; fo.Width = 4; fo.Pts.Add(new PointF(400, 50)); fo.Pts.Add(new PointF(500, 150));
-                        fc.Shapes.Add(fo);
-                        bool okOut = fc.FillAt(new PointF(450, 100));
-                        double aOut = okOut ? Math.Abs(Geo.SignedArea(fc.Shapes[0].Pts)) : 0;
-                        bool open = fc.FillAt(new PointF(350, 350));
-                        check("Fill reaches lines, outside picture", (fb.Left <= 100.5f && fb.Right >= 199.5f) + "|" + okOut + "|" + (aOut > 9500 && aOut < 10600) + "|" + open,
-                              "True|True|True|False");
-                    }
-                    // text in the picture doesn't stop the fill (no holes round the letters)
-                    using (Bitmap timg = Canvas.BlankImage(300, 300, Color.White))
-                    using (Canvas tc = new Canvas())
-                    {
-                        using (Graphics tg = Graphics.FromImage(timg))
-                        using (Font tf = new Font("Segoe UI", 14f, FontStyle.Regular, GraphicsUnit.Pixel))
-                            tg.DrawString("Room A 12.5 m2", tf, Brushes.Black, 70, 140);
-                        tc.Image = Effects.To32(timg);
-                        Shape tr = new Shape(); tr.Kind = ShapeKind.Rect; tr.Width = 2; tr.Pts.Add(new PointF(50, 100)); tr.Pts.Add(new PointF(250, 200));
-                        tc.Shapes.Add(tr);
-                        bool okT = tc.FillAt(new PointF(60, 110));
-                        check("Fill ignores text", okT + "|" + (tc.Shapes[0].Holes == null ? 0 : tc.Shapes[0].Holes.Count), "True|0");
-                    }
-                    {
-                        // 1.4.2 symbol markers: a short symbol is a disc, a longer text a pill
-                        Shape m1 = new Shape(); m1.Kind = ShapeKind.Counter; m1.Mode = 2; m1.FontSize = 18; m1.Text = "Ø"; m1.Pts.Add(new PointF(100, 100));
-                        Shape m2 = m1.Clone(); m2.Text = "Ø125 mm";
-                        RectangleF b1 = ShapeOps.Bounds(m1), b2 = ShapeOps.Bounds(m2);
-                        check("Symbol marker pill", (Math.Abs(b1.Width - b1.Height) < 0.1f) + "|" + (b2.Width > b2.Height * 2) + "|" + (Math.Abs(b2.Height - b1.Height) < 0.1f), "True|True|True");
-                        // text box: top / middle / bottom is kept in the file
-                        Shape tvx = new Shape(); tvx.Kind = ShapeKind.Text; tvx.Text = "20"; tvx.VAlign = 1; tvx.Pts.Add(new PointF(10, 10)); tvx.Pts.Add(new PointF(80, 90));
-                        List<Shape> vb = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { tvx }));
-                        check("Text box middle", vb.Count + "|" + vb[0].VAlign, "1|1");
-                    }
-                    // 1.4.2 origin with its own coordinates; X ; Y typed in several ways
-                    ScaleInfo so = new ScaleInfo(); so.OriginX = 1250; so.OriginY = 300;
-                    double ox, oy, px2, py2;
-                    bool p1 = Canvas.ParseXY("1250 ; 300", out ox, out oy), p2 = Canvas.ParseXY("12.5 3", out px2, out py2), p3 = Canvas.ParseXY("abc", out px2, out py2);
-                    check("Origin coordinates", so.CoordX(new PointF(110, 90), new PointF(100, 100)) + "|" + so.CoordY(new PointF(110, 90), new PointF(100, 100)) + "|" + p1 + "|" + ox + "," + oy + "|" + p2 + "|" + p3,
-                          "1260|310|True|1250,300|True|False");
-                    // a polygon opened afterwards has no arrowhead nobody asked for
-                    using (Canvas pc0 = new Canvas())
-                    {
-                        Shape pg = pc0.Styles[Tool.Polygon].Clone(); pg.Mode = 1;
-                        check("Opened polygon has no arrowhead", pg.HeadStart + "|" + pg.HeadEnd + "|" + pg.HasHeads, "0|0|True");
-                    }
-                    // the Origin box: OK on what it offers changes nothing; a space after the comma is fine
-                    {
-                        System.Globalization.CultureInfo before = System.Threading.Thread.CurrentThread.CurrentCulture;
-                        string got = "";
-                        foreach (string name in new[] { "en-US", "de-DE" })
-                        {
-                            System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo(name);
-                            using (Canvas oc = new Canvas())
-                            {
-                                Shape pt = new Shape(); pt.Kind = ShapeKind.Origin; pt.Pts.Add(new PointF(1, 1)); oc.Shapes.Add(pt);
-                                oc.Scale.OriginX = 1250.125; oc.Scale.OriginY = 300;
-                                string offered = "";
-                                oc.AskText = (title, initial) => { offered = initial; return initial; };
-                                oc.SetOriginValue();
-                                got += offered + "|" + (oc.Scale.OriginX == 1250.125 && oc.Scale.OriginY == 300) + "|" + oc.CanUndo + "|";
-                                oc.Scale.Decimals = 0; oc.Scale.OriginX = 1250;
-                                oc.SetOriginValue();
-                                got += oc.Scale.OriginX.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + oc.CanUndo + "|";
-                            }
-                        }
-                        System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("en-US");
-                        double ax, ay;
-                        got += Canvas.ParseXY("1250, 300", out ax, out ay) + "|" + ax + "," + ay;
-                        System.Threading.Thread.CurrentThread.CurrentCulture = before;
-                        check("Origin box round-trip", got, "1250.125 ; 300|True|False|1250|False|1250,125 ; 300|True|False|1250|False|True|1250,300");
-                        // only the Fill tool's own areas are fills; a borderless polygon you drew stays a polygon
-                        Shape own = new Shape(); own.Kind = ShapeKind.Polygon; own.Width = 0;
-                        Shape made = own.Clone(); made.Form = 1;
-                        using (Canvas fc = new Canvas())
-                            check("Borderless polygon is not a fill", Canvas.IsFillShape(own) + "|" + Canvas.IsFillShape(made) + "|" + fc.Styles[Tool.Fill].Form, "False|True|1");
-                        List<Shape> marks = new List<Shape>();
-                        for (int i = 0; i < 3; i++) { Shape m = new Shape(); m.Kind = ShapeKind.Counter; m.Mode = 2; m.Text = "Ø"; m.Pts.Add(new PointF(10 * i, 10)); marks.Add(m); }
-                        check("Symbol count in Excel is whole", Measure.ExcelText(marks, new ScaleInfo()).Contains("\t3\t").ToString(), "True");
-                    }
-                    // 1.4.2 review fixes
-                    {
-                        // dimension label position is its own value: text alignment does not move it
-                        Shape d1 = new Shape(); d1.Kind = ShapeKind.Dimension; d1.Align = 2; d1.Pts.Add(new PointF(0, 0)); d1.Pts.Add(new PointF(50, 0));
-                        Shape d2 = d1.Clone(); d2.Align = 0; d2.LabelAt = 2;
-                        List<Shape> db = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { d1, d2 }));
-                        check("Dimension label position", db[0].LabelAt + "|" + db[1].LabelAt + "|" + d2.Clone().LabelAt, "0|2|2");
-                        // a turned rectangle bounds a fill; filling it again changes the colour, no second fill
-                        using (Bitmap rimg = Canvas.BlankImage(300, 300, Color.White))
-                        using (Canvas rcv = new Canvas())
-                        {
-                            rcv.Image = Effects.To32(rimg);
-                            Shape rr = new Shape(); rr.Kind = ShapeKind.Rect; rr.Width = 2; rr.Angle = 45; rr.Pts.Add(new PointF(100, 100)); rr.Pts.Add(new PointF(200, 200));
-                            rcv.Shapes.Add(rr);
-                            bool okR = rcv.FillAt(new PointF(150, 88));
-                            double aR = okR ? Math.Abs(Geo.SignedArea(rcv.Shapes[0].Pts)) : 0;
-                            Color wasFill = rcv.Styles[Tool.Fill].Fill;
-                            rcv.Styles[Tool.Fill].Fill = Color.Red;
-                            bool again = rcv.FillAt(new PointF(150, 150));
-                            rcv.Styles[Tool.Fill].Fill = wasFill;
-                            check("Fill turned shape, recolour", okR + "|" + (aR > 9000 && aR < 10600) + "|" + again + "|" + rcv.Shapes.Count + "|" + (rcv.Shapes[0].Fill.ToArgb() == Color.Red.ToArgb()), "True|True|True|2|True");
-                        }
-                        // Ctrl+Minus after a crop that lies in added room stops, it never makes an empty picture
-                        using (Bitmap simg = Canvas.BlankImage(100, 50, Color.White))
-                        using (Canvas sc2 = new Canvas())
-                        {
-                            sc2.Image = Effects.To32(simg);
-                            sc2.ExtendCanvas(200, 0, 0, 0, Color.White);
-                            sc2.CropRect = new Rectangle(0, 0, 150, 50);
-                            for (int i = 0; i < 30; i++) sc2.ShrinkCanvas(10);
-                            check("Shrink canvas after crop", (sc2.Image.Width >= 16) + "|" + sc2.Image.Height, "True|50");
-                            // the added room is still there after saving and opening the project
-                            string pr = Path.Combine(dir, "selftest_room.snapm");
-                            ProjectExtras px = new ProjectExtras(); px.AddedRoom = new int[] { 3, 4, 5, 6 };
-                            ProjectFile.Save(pr, sc2.Image, sc2.Shapes, sc2.Scale, px);
-                            ProjectExtras back;
-                            using (ProjectFile.Load(pr, new List<Shape>(), new ScaleInfo(), out back)) { }
-                            check("Added room saved", back.AddedRoom == null ? "none" : string.Join(",", Array.ConvertAll(back.AddedRoom, v => v.ToString())), "3,4,5,6");
-                        }
-                        // origin typed with a decimal point on a decimal-comma Windows
-                        System.Globalization.CultureInfo was = System.Threading.Thread.CurrentThread.CurrentCulture;
-                        try
-                        {
-                            System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
-                            double a1, a2, b1x, b2x;
-                            bool q1 = Canvas.ParseXY("1250.5 ; 300.25", out a1, out a2), q2 = Canvas.ParseXY("1250,5 ; 300", out b1x, out b2x);
-                            check("Origin decimal comma", q1 + "|" + (a1 == 1250.5 && a2 == 300.25) + "|" + q2 + "|" + (b1x == 1250.5 && b2x == 300), "True|True|True|True");
-                        }
-                        finally { System.Threading.Thread.CurrentThread.CurrentCulture = was; }
-                    }
-                    {
-                        // a marker saved as "symbol" without a character (1.4.1 slip) opens as a number marker
-                        Shape k1 = new Shape(); k1.Kind = ShapeKind.Counter; k1.Mode = 2; k1.Text = ""; k1.Pts.Add(new PointF(5, 5));
-                        Shape k2 = k1.Clone(); k2.Text = "Ø";
-                        List<Shape> kb = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { k1, k2 }));
-                        check("Old marker mode", kb[0].Mode + "|" + kb[1].Mode, "0|2");
-                        // a line and an arc over it bound a fill
-                        using (Bitmap aimg = Canvas.BlankImage(400, 300, Color.White))
-                        using (Canvas acv = new Canvas())
-                        {
-                            acv.Image = Effects.To32(aimg);
-                            Shape ln = new Shape(); ln.Kind = ShapeKind.Line; ln.Width = 2; ln.Pts.Add(new PointF(100, 200)); ln.Pts.Add(new PointF(300, 200));
-                            Shape arcS = new Shape(); arcS.Kind = ShapeKind.Arc; arcS.Width = 2; arcS.Pts.Add(new PointF(100, 200)); arcS.Pts.Add(new PointF(200, 100)); arcS.Pts.Add(new PointF(300, 200));
-                            acv.Shapes.Add(ln); acv.Shapes.Add(arcS);
-                            bool okA = acv.FillAt(new PointF(200, 160));
-                            double aA = okA ? Math.Abs(Geo.SignedArea(acv.Shapes[0].Pts)) : 0;
-                            check("Fill bounded by an arc", okA + "|" + (aA > 14500 && aA < 16200), "True|True");
-                        }
-                    }
-                    {
-                        // fill: a far annotation changes nothing; a huge outline beside the picture is refused at once
-                        using (Bitmap bimg2 = Canvas.BlankImage(400, 300, Color.White))
-                        using (Canvas lim = new Canvas())
-                        {
-                            lim.Image = Effects.To32(bimg2);
-                            Shape box = new Shape(); box.Kind = ShapeKind.Rect; box.Width = 2; box.Pts.Add(new PointF(50, 50)); box.Pts.Add(new PointF(250, 200));
-                            lim.Shapes.Add(box);
-                            lim.FillAt(new PointF(150, 120));
-                            double near = Math.Abs(Geo.SignedArea(lim.Shapes[0].Pts)); int nearN = lim.Shapes[0].Pts.Count;
-                            lim.Undo();
-                            Shape stray = new Shape(); stray.Kind = ShapeKind.Line; stray.Width = 2; stray.Pts.Add(new PointF(-5000, -5000)); stray.Pts.Add(new PointF(-4900, -5000));
-                            lim.Shapes.Add(stray);
-                            bool okFar = lim.FillAt(new PointF(150, 120));
-                            check("Fill ignores far annotations", okFar + "|" + (Math.Abs(Math.Abs(Geo.SignedArea(lim.Shapes[0].Pts)) - near) < 1) + "|" + (lim.Shapes[0].Pts.Count == nearN), "True|True|True");
-                        }
-                        using (Bitmap bimg3 = Canvas.BlankImage(1920, 1080, Color.White))
-                        using (Canvas huge = new Canvas())
-                        {
-                            // a very large outline with a line across it: worked on at a smaller size, quickly
-                            huge.Image = Effects.To32(bimg3);
-                            Shape big = new Shape(); big.Kind = ShapeKind.Rect; big.Width = 2; big.Pts.Add(new PointF(-5900, -5900)); big.Pts.Add(new PointF(5900, 5900));
-                            Shape cut = new Shape(); cut.Kind = ShapeKind.Line; cut.Width = 2; cut.Pts.Add(new PointF(0, -5900)); cut.Pts.Add(new PointF(0, 5900));
-                            huge.Shapes.Add(big); huge.Shapes.Add(cut);
-                            System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
-                            bool filled = huge.FillAt(new PointF(3000, 3000));
-                            sw.Stop();
-                            double got = filled ? Math.Abs(Geo.SignedArea(huge.Shapes[0].Pts)) : 0;
-                            check("Fill very large area", filled + "|" + (sw.ElapsedMilliseconds < 3000) + "|" + (Math.Abs(got / (5900.0 * 11800) - 1) < 0.01) + "|" + (filled && huge.Shapes[0].Pts.Count <= 8), "True|True|True|True");
-                        }
-                    }
-                    // 1.4.2 highlight box: no border by default; the magenta guide shows in the editor only, never in a saved picture
-                    using (Bitmap himg = Canvas.BlankImage(60, 60, Color.White))
-                    using (Canvas hc = new Canvas())
-                    {
-                        Shape hb = hc.Styles[Tool.Highlight].Clone(); hb.Pts.Clear(); hb.Pts.Add(new PointF(10, 10)); hb.Pts.Add(new PointF(50, 50)); hb.FillOpacity = 0;
-                        Func<bool, int> minG = exp =>
-                        {
-                            using (Bitmap o = new Bitmap(60, 60))
-                            {
-                                using (Graphics g = Graphics.FromImage(o)) { g.Clear(Color.White); Renderer.DrawAll(g, new List<Shape> { hb }, himg, hc.Scale, null, exp); }
-                                int m = 255;
-                                for (int x = 7; x <= 13; x++) m = Math.Min(m, o.GetPixel(x, 30).G);
-                                return m;
-                            }
-                        };
-                        check("Highlight guide line: editor only", hc.Styles[Tool.Highlight].Width + "|" + (minG(false) < 120) + "|" + (minG(true) > 200), "0|True|True");
-                    }
-                }
-                check("Cut-out corners can be dragged", hh.Count + "|" + Measure.NetArea(ar).ToString("F0", CultureInfo.InvariantCulture) + "|" + Measure.NetArea(ar2).ToString("F0", CultureInfo.InvariantCulture), "4|9600|9200");
-            }
-            Shape fh = Mk(cv, Tool.Freehand, 20, 560, 60, 540, 100, 560, 140, 545); fh.HeadEnd = (int)HeadStyle.Filled;
-            Shape po = Mk(cv, Tool.Perimeter, 600, 520, 700, 520, 700, 580);
-            check("Perimeter open by default", po.IsOpenPath + "|" + Measure.Rows(cv.Shapes, sc, false).Find(r => r.Shape == po).Type, "True|Path length");
-            po.Mode = 0;
-            check("Perimeter closed", po.IsOpenPath + "|" + Measure.Rows(cv.Shapes, sc, false).Find(r => r.Shape == po).Type, "False|Perimeter");
-            SizeF ts = Renderer.TextSize(tx);
-            check("Text box wraps at its width", ts.Width.ToString("F0") + "|" + (ts.Height > tx.FontSize * 1.9f), "140|True");
-            Shape tx2 = tx.Clone();
-            ShapeOps.DragHandle(tx2, tx, new Handle(PointF.Empty, HKind.Box, 3), new PointF(534, 270), false);   // handle sits 4 px outside the text
-            check("Text box width handle", Renderer.WrapWidth(tx2).ToString("F0"), "200");
-            string err = "ok";
-            try { using (Bitmap f = cv.Flatten(null)) f.Save(Path.Combine(dir, "selftest_v12.png"), ImageFormat.Png); } catch (Exception ex) { err = ex.Message; }
-            check("1.2 shapes draw", err, "ok");
-            check("Callout hit test", ShapeOps.Hit(cl, new PointF(780, 318), 2) + "|" + ShapeOps.Hit(cl2, new PointF(380, 560), 2), "True|True");
-            List<Shape> rt2 = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { rc, cl, hp, tx, fh }));
-            check("Styles round-trip", rt2[0].Dash + "|" + rt2[1].Mode + "/" + rt2[1].Text + "/" + rt2[1].Pts.Count + "|" + rt2[2].Mode + "/" + rt2[2].Form + "|" +
-                  rt2[3].Frame + "/" + Renderer.WrapWidth(rt2[3]).ToString("F0") + "|" + rt2[4].HeadEnd, "5|1/3/3|4/1|True/140|1");
-            List<Shape> old = ProjectFile.ShapesFromXml("<shapes><shape kind=\"Freehand\" stroke=\"FFFF0000\" fill=\"FFFFFF00\" heads=\"1\" headEnd=\"1\"><p x=\"1\" y=\"1\"/><p x=\"50\" y=\"9\"/></shape></shapes>");
-            check("Older freehand gets no arrow", old[0].HeadStart + "/" + old[0].HeadEnd, "0/0");
-
-            // a 2-point open path and a custom stamp must survive save / copy-paste
-            Shape po2 = Mk(cv, Tool.Perimeter, 600, 600, 760, 600); po2.Mode = 1;
-            List<Shape> rt3 = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { po2 }));
-            check("2-point open path round-trip", rt3.Count + "|" + (rt3.Count > 0 ? rt3[0].Kind + "/" + rt3[0].Mode + "/" + rt3[0].Pts.Count : "-"), "1|Perimeter/1/2");
-            Shape stc = Mk(cv, Tool.Stamp, 100, 600, 260, 660); stc.Mode = Stamps.Custom; stc.Text = "MY STAMP";
-            List<Shape> rt4 = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { stc }));
-            check("Custom stamp round-trip", rt4.Count + "|" + (rt4.Count > 0 ? (rt4[0].Mode == Stamps.Custom) + "/" + rt4[0].Text : "-"), "1|True/MY STAMP");
-
-            // a capture saved straight to disk (Settings → Capture → save, without the editor)
-            using (Bitmap b = new Bitmap(64, 40))
-            {
-                using (Graphics g = Graphics.FromImage(b)) g.Clear(Color.SteelBlue);
-                string res = "";
-                foreach (string ext in new string[] { "png", "jpg", "pdf" })
-                {
-                    string p = Path.Combine(dir, "capture_direct." + ext);
-                    Output.SaveBitmap(b, p);
-                    res += ext + "=" + (File.Exists(p) && new FileInfo(p).Length > 50) + " ";
-                }
-                check("Save capture without the editor", res.Trim(), "png=True jpg=True pdf=True");
-            }
-
-            cv.Shapes.Clear();
-            cv.Shapes.AddRange(saved);
-            cv.Selected = null;
-        }
-
-        /// <summary>Checks for the 1.1 features: line ends, quantities, cut-outs, counts, presets, notes, stitching, PDF, OCR, update check.</summary>
-        static void V11(Canvas cv, string dir, Action<string, string, string> check)
-        {
-            CultureInfo cc = CultureInfo.CurrentCulture, inv = CultureInfo.InvariantCulture;
-            List<Shape> saved = new List<Shape>(cv.Shapes);
-            ScaleInfo sc = cv.Scale;      // 100 px = 1 m
-
-            // line ends
-            Shape ar = Mk(cv, Tool.Arrow, 20, 20, 300, 20);
-            ar.HeadStart = (int)HeadStyle.Slash; ar.HeadEnd = (int)HeadStyle.Dot;
-            Shape dm = Mk(cv, Tool.Dimension, 20, 60, 300, 60, 160, 50);
-            dm.HeadStart = dm.HeadEnd = (int)HeadStyle.Tick;
-            List<Shape> rt = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { ar, dm }));
-            check("Line ends round-trip", rt[0].HeadStart + "/" + rt[0].HeadEnd + "|" + rt[1].HeadStart + "/" + rt[1].HeadEnd, "4/6|5/5");
-            List<Shape> old = ProjectFile.ShapesFromXml("<shapes><shape kind=\"Arrow\" stroke=\"FFFF0000\" fill=\"FFFFFF00\" heads=\"3\"><p x=\"1\" y=\"1\"/><p x=\"50\" y=\"1\"/></shape>" +
-                                                         "<shape kind=\"Dimension\" stroke=\"FFFF0000\" fill=\"FFFFFF00\"><p x=\"1\" y=\"1\"/><p x=\"50\" y=\"1\"/></shape></shapes>");
-            check("1.0 files: heads kept", old[0].HeadStart + "/" + old[0].HeadEnd + "|" + old[1].HeadStart + "/" + old[1].HeadEnd, "1/1|1/1");
-            // every end style draws without trouble
-            string bad = "";
-            using (Bitmap b = new Bitmap(200, 40))
-            using (Graphics g = Graphics.FromImage(b))
-                for (int st = 0; st <= 21; st++)
-                    try { Renderer.DrawHead(g, new PointF(100, 20), new PointF(1, 0), st, Color.Red, 3, 30, 16); Renderer.HeadBack(st, 3, 30, 16); } catch (Exception ex) { bad += st + ":" + ex.GetType().Name + " "; }
-            check("All 22 line ends draw", bad == "" ? "ok" : bad, "ok");
-            // AutoCAD's list: 16 entries, names and numbers match, new ends survive Save/Load, older ends still map
-            Shape ac = Mk(cv, Tool.Arrow, 20, 20, 300, 20);
-            ac.HeadStart = (int)HeadStyle.DatumTriangleFilled; ac.HeadEnd = (int)HeadStyle.Open30;
-            List<Shape> rtAc = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { ac }));
-            check("AutoCAD line ends: list + round-trip",
-                  Icons.HeadMenu.Length + "/" + Icons.HeadNames.Length + "/" + Icons.HeadIndex(10) + "/" + Icons.HeadIndex(8) + "/" + Icons.HeadName(8) + "/" + rtAc[0].HeadStart + "/" + rtAc[0].HeadEnd,
-                  "15/15/1/-1/Diamond/19/14");
-            using (Bitmap sl = new Bitmap(120, 30))
-            using (Graphics gs = Graphics.FromImage(sl))
-            {
-                gs.Clear(Color.White);
-                Renderer.DrawHead(gs, new PointF(100, 15), new PointF(1, 0), (int)HeadStyle.ClosedFilled, Color.Black, 1.5f, 33, 18);
-                // a slender head: long (about 30 px) and narrow (under 14 px) at the base
-                int baseX = 100 - 30, dark = 0;
-                for (int y = 0; y < 30; y++) if (sl.GetPixel(baseX + 2, y).GetBrightness() < 0.5f) dark++;
-                check("Closed filled is slender (3 : 1)", (dark >= 8 && dark <= 14).ToString(), "True");
-            }
-
-            // path length, perimeter
-            Shape pl = Mk(cv, Tool.Polyline, 100, 380, 400, 380, 400, 780);
-            check("Path length (3 + 4 m)", sc.Len(Geo.Perimeter(pl.Pts, false)), (7.0).ToString("N2", cc) + " m");
-            Shape pm = Mk(cv, Tool.Perimeter, 600, 100, 700, 100, 700, 200, 600, 200);
-            pm.Mode = 0;    // closed
-            check("Perimeter (4 × 1 m)", sc.Len(Geo.Perimeter(pm.Pts, true)), (4.0).ToString("N2", cc) + " m");
-            Dictionary<Shape, string> names = Renderer.Labels(cv.Shapes, sc);
-            check("Path / perimeter names", names[pl] + "|" + names[pm], "L1|P1");
-
-            // area with a cut-out: 4 × 2.5 m minus 1 × 1 m
-            Shape area = Mk(cv, Tool.Area, 100, 100, 500, 100, 500, 350, 100, 350);
-            area.Text = "Spandrel";
-            area.Holes = new List<List<PointF>> { new List<PointF> { new PointF(200, 150), new PointF(300, 150), new PointF(300, 250), new PointF(200, 250) } };
-            check("Net area with cut-out", sc.Area(Measure.NetArea(area)) + "|" + sc.Area(Measure.GrossArea(area)) + "|" + sc.Area(Measure.HolesArea(area)),
-                  (9.0).ToString("N2", cc) + " m²|" + (10.0).ToString("N2", cc) + " m²|" + (1.0).ToString("N2", cc) + " m²");
-            Shape moved = area.Clone(); moved.Offset(10, 5);
-            check("Cut-out moves with the area", P(moved.Holes[0][0]) + "|" + P(area.Holes[0][0]), "210.00,155.00|200.00,150.00");
-            List<Shape> rta = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { area }));
-            check("Cut-out round-trip", rta.Count + "|" + (rta[0].Holes != null ? rta[0].Holes.Count + "|" + sc.Area(Measure.NetArea(rta[0])) : "none"), "1|1|" + (9.0).ToString("N2", cc) + " m²");
-
-            // a polygon with a hollow (1.3.1): the hole is kept, saved and left unfilled
-            {
-                Shape poly = new Shape { Kind = ShapeKind.Polygon, Fill = Color.Black, FillOpacity = 100, StrokeOpacity = 0 };
-                poly.Pts.AddRange(new[] { new PointF(10, 10), new PointF(90, 10), new PointF(90, 90), new PointF(10, 90) });
-                poly.Holes = new List<List<PointF>> { new List<PointF> { new PointF(30, 30), new PointF(70, 30), new PointF(70, 70), new PointF(30, 70) } };
-                List<Shape> rtp = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { poly }));
-                string px;
-                using (Bitmap hb = new Bitmap(100, 100))
-                {
-                    using (Graphics hg = Graphics.FromImage(hb)) { hg.Clear(Color.White); Renderer.Draw(hg, rtp[0], hb, sc, null); }
-                    px = hb.GetPixel(20, 20).R + "/" + hb.GetPixel(50, 50).R;
-                }
-                check("Polygon hollow: kept and unfilled", (rtp[0].Holes != null ? rtp[0].Holes.Count : 0) + "|" + Canvas.CanHaveHoles(poly) + "|" + px, "1|True|0/255");
-            }
-            // area Show: None hides the label, the area is still listed
-            {
-                Shape an = area.Clone(); an.Mode = 3;
-                using (Bitmap hb = new Bitmap(600, 400)) using (Graphics hg = Graphics.FromImage(hb)) Renderer.Draw(hg, an, hb, sc, "A9");
-                List<MeasureRow> nrow = Measure.Rows(new List<Shape> { an }, sc, false);
-                check("Area Show: None", an.LabelRect.IsEmpty + "|" + nrow.Count + "|" + (nrow.Count > 0 ? nrow[0].Type : "-"), "True|1|Area (net)");
-            }
-
-            // counts, labels and the Excel export
-            int numbers = Measure.Count(cv.Shapes, false);
-            sc.NumberLabel = "Blind panel";
-            List<MeasureRow> rows = Measure.Rows(cv.Shapes, sc, true);
-            MeasureRow cnt = rows.Find(r => r.Type == "Count");
-            check("Marker count row", cnt != null ? cnt.Name + "|" + cnt.Value + "|" + cnt.Label : "none", "Numbers|" + numbers + "|Blind panel");
-            string xl = Measure.ExcelText(cv.Shapes, sc);
-            string netTxt = (9.0).ToString("F2", cc), grossTxt = (10.0).ToString("F2", cc), cutTxt = (1.0).ToString("F2", cc);
-            check("Excel: header, net area, counts",
-                  xl.StartsWith("Name\tType\tValue\tUnit\tPerimeter\tGross\tCut-outs\tLabel").ToString() + "|" +
-                  xl.Contains("\tArea (net)\t" + netTxt + "\tm²\t") + "|" + xl.Contains("\t" + grossTxt + "\t" + cutTxt + "\tSpandrel") + "|" +
-                  xl.Contains("Numbers\tCount\t" + numbers + "\tnr\t\t\t\tBlind panel") + "|" + xl.Contains("L1\tPath length\t" + (7.0).ToString("F2", cc)),
-                  "True|True|True|True|True");
-            ScaleInfo sc3 = new ScaleInfo();
-            string p3 = Path.Combine(dir, "selftest_v11.snapm");
-            ProjectFile.Save(p3, cv.Image, cv.Shapes, sc);
-            using (Bitmap i3 = ProjectFile.Load(p3, new List<Shape>(), sc3)) { }
-            check("Series label saved", sc3.NumberLabel, "Blind panel");
-            sc.NumberLabel = "";
-
-            // non-printing note
-            Shape note = Mk(cv, Tool.Note, 820, 520);
-            note.Text = "Check bracket type with the engineer";
-            RectangleF nr = Renderer.NoteRect(note);
-            Point nc = Point.Round(Geo.Center(nr));
-            Color with, without;
-            using (Bitmap f1 = cv.Flatten(Color.White)) with = f1.GetPixel(nc.X, nc.Y);
-            cv.Shapes.Remove(note);
-            using (Bitmap f2 = cv.Flatten(Color.White)) without = f2.GetPixel(nc.X, nc.Y);
-            cv.Shapes.Add(note);
-            check("Note left out of saved pictures", (with.ToArgb() == without.ToArgb()).ToString(), "True");
-            check("Note in the Excel export", Measure.ExcelText(cv.Shapes, sc).Contains("Note\tNote\t\t\t\t\t\tCheck bracket type with the engineer").ToString(), "True");
-
-            // markup, cloud, stamp
-            Shape cl = Mk(cv, Tool.Cloud, 560, 300, 860, 460);
-            Shape stp = Mk(cv, Tool.Stamp, 600, 480, 830, 560); stp.Text = Canvas.StampText(1, "");
-            Shape mk1 = Mk(cv, Tool.Markup, 108, 515, 330, 545);
-            Shape mk2 = Mk(cv, Tool.Markup, 108, 465, 330, 500); mk2.Mode = (int)MarkupMode.StrikeOut;
-            check("Stamp text", stp.Text.Split('\n')[0] + "|" + stp.Text.Split('\n')[1].Length, "REVISE|10");
-            string err = "ok";
-            try { using (Bitmap f3 = cv.Flatten(null)) f3.Save(Path.Combine(dir, "selftest_v11.png"), ImageFormat.Png); } catch (Exception ex) { err = ex.Message; }
-            check("Cloud / stamp / markup / path draw", err, "ok");
-            check("Stamp and cloud hit test", ShapeOps.Hit(stp, new PointF(700, 520), 2) + "|" + ShapeOps.Hit(cl, new PointF(700, 380), 2) + "|" + ShapeOps.Hit(cl, Renderer.CloudOutline(cl)[5], 2), "True|False|True");
-
-            // drawing-scale presets
-            check("1:50, A1 landscape across 841 px", ScalePresets.Upp(ScalePresets.SheetWidthMm(1, true) / 841.0, 50, "m").ToString("G6", inv), "0.05");
-            check("1:100 at 300 dpi (mm per px)", ScalePresets.Upp(25.4 / 300, 100, "mm").ToString("F4", inv), "8.4667");
-            check("1:20 PDF at 150 dpi (m per px)", ScalePresets.Upp(25.4 / 150, 20, "m").ToString("G6", inv), "0.00338667");
-
-            // update check (offline parts)
-            check("Release tag", UpdateCheck.ParseTag("v1.1") + "|" + UpdateCheck.ParseTag("1.0.2") + "|" + (UpdateCheck.ParseTag("latest") == null), "1.1.0|1.0.2|True");
-            check("Newer?", UpdateCheck.IsNewer(new Version(1, 1, 0), new Version(1, 0, 1, 0)) + "|" + UpdateCheck.IsNewer(new Version(1, 1, 0), new Version(1, 1, 0, 0)), "True|False");
-            check("Tag from GitHub answer", UpdateCheck.TagFromJson("{\"url\":\"x\",\"tag_name\":\"v1.2\",\"name\":\"SnapMeasure 1.2\"}"), "v1.2");
-
-            // scrolling capture: frames cut from a tall page, with a sticky header, join back together
-            using (Bitmap page = new Bitmap(320, 1400, PixelFormat.Format32bppArgb))
-            {
-                using (Graphics g = Graphics.FromImage(page))
-                {
-                    g.Clear(Color.White);
-                    Random rnd = new Random(7);
-                    for (int y = 0; y < 1400; y += 7)
-                        using (SolidBrush b = new SolidBrush(Color.FromArgb(rnd.Next(256), rnd.Next(256), rnd.Next(256)))) g.FillRectangle(b, rnd.Next(0, 200), y, rnd.Next(20, 120), 5);
-                }
-                List<Bitmap> frames = new List<Bitmap>();
-                foreach (int top in new int[] { 0, 260, 520, 780 })
-                {
-                    Bitmap fr = new Bitmap(320, 400, PixelFormat.Format32bppArgb);
-                    using (Graphics g = Graphics.FromImage(fr))
-                    {
-                        g.DrawImage(page, new Rectangle(0, 0, 320, 400), new Rectangle(0, top, 320, 400), GraphicsUnit.Pixel);
-                        g.FillRectangle(Brushes.SteelBlue, 0, 0, 320, 30);      // sticky header bar
-                    }
-                    frames.Add(fr);
-                }
-                using (Bitmap st = ScrollCapture.Stitch(frames))
-                {
-                    bool same = true;
-                    for (int y = 40; y < st.Height && same; y += 13)
-                        for (int x = 0; x < 320; x += 17)
-                            if (st.GetPixel(x, y).ToArgb() != page.GetPixel(x, y).ToArgb()) { same = false; break; }
-                    check("Scrolling capture stitch", st.Width + "x" + st.Height + "|" + same, "320x1180|True");
-                }
-                // the same frames under a see-through window's shading (Notepad's Mica): a soft tint that stays on
-                // the screen and changes strength from frame to frame must not stop the capture
-                int[] tint = { 30, 90, 10, 70 };
-                for (int i = 0; i < frames.Count; i++)
-                    using (Graphics g = Graphics.FromImage(frames[i]))
-                    using (System.Drawing.Drawing2D.LinearGradientBrush lb = new System.Drawing.Drawing2D.LinearGradientBrush(
-                        new Rectangle(0, 0, 320, 400), Color.FromArgb(tint[i], 120, 70, 40), Color.FromArgb(tint[i] / 3, 120, 70, 40), 30f))
-                        g.FillRectangle(lb, 0, 30, 320, 370);
-                using (Bitmap st = ScrollCapture.Stitch(frames))
-                    check("Scrolling capture under a changing tint", st.Width + "x" + st.Height, "320x1180");
-                foreach (Bitmap fr in frames) fr.Dispose();
-            }
-
-            // PDF page import (Windows PDF renderer) – the PDF written by the export check above: 675 × 450 pt
-            string pdfPath = Path.Combine(dir, "export.pdf");
-            if (File.Exists(pdfPath))
-            {
-                string res;
-                try
-                {
-                    PdfImport.Info info = PdfImport.Read(pdfPath);
-                    double dpi = 72;
-                    SizeF mm;
-                    using (Bitmap pg = PdfImport.Render(pdfPath, 0, ref dpi, out mm))
-                    {
-                        // on scaled displays Windows renders larger than asked; Render compensates, which may be
-                        // a pixel off after rounding, so check the size loosely and the reported resolution exactly
-                        bool sizeOk = Math.Abs(pg.Width - 675) <= 2 && Math.Abs(pg.Height - 450) <= 2;
-                        bool dpiOk = Math.Abs(pg.Width * 25.4 / dpi - mm.Width) < 0.05;
-                        res = info.Pages + "|" + (sizeOk ? "675x450" : pg.Width + "x" + pg.Height) + "|" + mm.Width.ToString("F1", inv) + "x" + mm.Height.ToString("F1", inv)
-                            + (dpiOk ? "" : "|dpi " + dpi.ToString("F2", inv));
-                    }
-                }
-                catch (Exception ex) { res = ex.GetType().Name + ": " + ex.Message; }
-                check("PDF page import", res, "1|675x450|238.1x158.8");
-            }
-
-            // OCR (needs a Windows text-recognition language – there is one on every normal install)
-            if (TextRecognition.Available)
-                using (Bitmap tb = new Bitmap(700, 120, PixelFormat.Format32bppArgb))
-                {
-                    using (Graphics g = Graphics.FromImage(tb))
-                    {
-                        g.Clear(Color.White);
-                        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-                        g.DrawString("Blind panel BP-14 RAL 7016", new Font("Segoe UI", 34, FontStyle.Regular, GraphicsUnit.Pixel), Brushes.Black, 20, 30);
-                    }
-                    string t;
-                    int words;
-                    try { TextRecognition.Result r = TextRecognition.Read(tb, null); t = r.Text; words = r.Boxes.Count; }
-                    catch (Exception ex) { t = "error " + ex.Message; words = 0; }
-                    check("OCR reads text", (t.Contains("Blind panel") && t.Contains("7016")) + "|" + (words >= 4), "True|True");
-                }
-            else check("OCR reads text", "no OCR language installed", "no OCR language installed");
-
-            cv.Shapes.Clear();
-            cv.Shapes.AddRange(saved);
-            cv.Selected = null;
-        }
-
-        static string P(PointF p) { return p.X.ToString("F2", CultureInfo.InvariantCulture) + "," + p.Y.ToString("F2", CultureInfo.InvariantCulture); }
-
-        public static void Run(string dir)
-        {
-            Directory.CreateDirectory(dir);
-            log.Clear();     // the shared log: Main writes it to selftest_error.txt if a check throws
-            Action<string, string, string> check = (name, got, want) =>
-                log.AppendLine((got == want ? "PASS  " : "FAIL  ") + name + ": got '" + got + "', expected '" + want + "'");
-            CultureInfo cc = CultureInfo.CurrentCulture;
-
-            Bitmap img = new Bitmap(900, 600, PixelFormat.Format24bppRgb);
-            using (Graphics g = Graphics.FromImage(img))
-            {
-                g.Clear(Color.White);
-                using (Pen grid = new Pen(Color.FromArgb(225, 230, 235)))
-                {
-                    for (int x = 0; x <= 900; x += 50) g.DrawLine(grid, x, 0, x, 600);
-                    for (int y = 0; y <= 600; y += 50) g.DrawLine(grid, 0, y, 900, y);
-                }
-                using (Pen wall = new Pen(Color.Black, 4)) g.DrawRectangle(wall, 100, 100, 400, 250);
-                using (Pen wall = new Pen(Color.Black, 3))
-                    g.DrawPolygon(wall, new Point[] { new Point(600, 150), new Point(850, 150), new Point(850, 300), new Point(750, 300), new Point(750, 450), new Point(600, 450) });
-                g.DrawString("Secret serial: SN-4471-XQ", new Font("Segoe UI", 14), Brushes.DarkBlue, 110, 470);
-                g.DrawString("Important note to highlight", new Font("Segoe UI", 12), Brushes.Black, 110, 520);
-                g.DrawString("Plan view – grid 50 px", new Font("Segoe UI", 11), Brushes.Gray, 610, 520);
-            }
-
-            EditorForm f = new EditorForm(img, "Self test");
-            Canvas cv = f.CanvasControl;
-            cv.Scale.Upp = 0.01; cv.Scale.Unit = "m"; cv.Scale.Decimals = 2;     // 100 px = 1 m
-
-            Shape dh = Mk(cv, Tool.Dimension, 100, 100, 500, 100, 300, 65);      // 4.00 m
-            Shape dv = Mk(cv, Tool.Dimension, 500, 100, 500, 350, 545, 225);     // 2.50 m
-            dv.Text = "H =";
-            Shape a = Mk(cv, Tool.Area, 100, 100, 500, 100, 500, 350, 100, 350); // 10.00 m², P 13.00 m
-            a.Text = "Room 1";
-            Shape poly = Mk(cv, Tool.Polygon, 600, 150, 850, 150, 850, 300, 750, 300, 750, 450, 600, 450);
-            poly.Shadow = true;
-            Shape arrow = Mk(cv, Tool.Arrow, 520, 570, 640, 480); arrow.Shadow = true;
-            Shape m1 = Mk(cv, Tool.Counter, 130, 135);
-            Shape m2 = Mk(cv, Tool.Counter, 470, 135);
-            Shape m3 = Mk(cv, Tool.Counter, 625, 175);
-            m3.Shadow = true;
-            Mk(cv, Tool.Pixelate, 230, 466, 380, 498);
-            Shape hl = Mk(cv, Tool.Highlight, 106, 518, 318, 546); hl.Mode = (int)HighlightMode.Marker;   // text marker (from 1.2 files)
-            Shape mag = Mk(cv, Tool.Highlight, 20, 380, 90, 440); mag.Mode = (int)HighlightMode.Magnify;
-            Shape rr = Mk(cv, Tool.Rect, 220, 180, 380, 260); rr.Angle = 30; rr.FillOpacity = 25; rr.Shadow = true;
-            Shape el = Mk(cv, Tool.Ellipse, 30, 30, 80, 80); el.Fill = Color.Lime; el.FillOpacity = 40;
-            Shape txt = Mk(cv, Tool.Text, 640, 470); txt.Text = "Rotated text\nwith shadow"; txt.Angle = -8; txt.Shadow = true;
-            Shape bub = Mk(cv, Tool.Bubble, 700, 20, 880, 95, 640, 140); bub.Text = "Check this\ncorner!"; bub.Shadow = true;
-
-            // ---- measurements ----
-            check("Horizontal dimension", cv.Scale.Len(Geo.Dist(dh.Pts[0], dh.Pts[1])), (4.0).ToString("N2", cc) + " m");
-            check("Vertical dimension", cv.Scale.Len(Geo.Dist(dv.Pts[0], dv.Pts[1])), (2.5).ToString("N2", cc) + " m");
-            check("Area", cv.Scale.Area(Math.Abs(Geo.SignedArea(a.Pts))), (10.0).ToString("N2", cc) + " m²");
-            check("Perimeter", cv.Scale.Len(Geo.Perimeter(a.Pts, true)), (13.0).ToString("N2", cc) + " m");
-            check("L-polygon area (px2)", Math.Abs(Geo.SignedArea(poly.Pts)).ToString("F0"), (250 * 150 + 150 * 150).ToString());
-            check("Hit inside polygon", ShapeOps.Hit(poly, new PointF(650, 400), 3).ToString(), "True");
-            check("Hit in L-notch (outside)", ShapeOps.Hit(poly, new PointF(800, 400), 3).ToString(), "False");
-
-            // ---- markers renumber + letters ----
-            Func<Shape, string> lab = s => Renderer.Labels(cv.Shapes, cv.Scale)[s];
-            check("Markers 1-2-3", lab(m1) + lab(m2) + lab(m3), "123");
-            cv.Shapes.Remove(m2);
-            check("Renumber after delete", lab(m1) + lab(m3), "12");
-            cv.Shapes.Insert(cv.Shapes.IndexOf(m3), m2);
-            cv.Scale.MarkerStart = 5;
-            check("Start at 5", lab(m1) + lab(m2) + lab(m3), "567");
-            cv.Scale.MarkerStart = 1;
-            // letter markers are a separate series next to the numbers
-            Shape l1 = Mk(cv, Tool.Letter, 300, 300), l2 = Mk(cv, Tool.Letter, 340, 300);
-            check("Two series: numbers + letters", lab(m1) + lab(l1) + lab(m2) + lab(l2) + lab(m3), "1A2B3");
-            cv.Scale.LetterStart = 3;
-            check("Letters from C", lab(l1) + lab(l2), "CD");
-            cv.Scale.LetterStart = 26;
-            check("Letters go on Z-AA", lab(l1) + "," + lab(l2) + "," + ScaleInfo.LetterName(51) + "," + ScaleInfo.LetterName(701) + "," + ScaleInfo.LetterNumber("ab"), "Z,AA,AZ,ZZ,28");
-            cv.Scale.LetterStart = 1;
-            cv.Shapes.Remove(l1); cv.Shapes.Remove(l2);
-
-            // ---- 1.4.2 symbol markers: any character, never counted, styled on their own ----
-            {
-                Shape s1 = Mk(cv, Tool.Symbol, 400, 300), s2 = Mk(cv, Tool.Symbol, 420, 300);
-                s1.Text = "Ø"; s2.Text = "3";
-                int symRows = Measure.Rows(cv.Shapes, cv.Scale, false).FindAll(r => r.Type == "Symbol marker").Count;
-                check("Symbol markers don't count", lab(m1) + "," + lab(s1) + "," + lab(m2) + "," + lab(s2) + "," + lab(m3) + "|" + Measure.Count(cv.Shapes, false) + "|" + symRows + "|" + Canvas.ToolFor(s1),
-                      "1,Ø,2,3,3|3|2|Symbol");
-                Color s1Fill = s1.Fill;
-                Canvas.MatchProps(m1, s2);          // a hand-placed "3" made to look like the counted ③
-                cv.MatchMarkerSeries(s2);           // a symbol marker has no series: s1 keeps its look
-                check("Match properties across markers", (s2.Fill == m1.Fill) + "|" + s2.Text + "|" + s2.Mode + "|" + (s1.Fill == s1Fill) + "|" + (s1.Fill.ToArgb() == Icons.SymbolFill.ToArgb()),
-                      "True|3|2|True|True");
-                Shape mx = Mk(cv, Tool.Counter, 600, 600);
-                Canvas.MatchProps(s1, mx);          // and the other way round: a number marker takes a symbol marker's look
-                check("Match properties symbol → number", (mx.Fill == s1.Fill) + "|" + lab(mx) + "|" + mx.Mode, "True|4|0");
-                cv.Shapes.Remove(s1); cv.Shapes.Remove(s2); cv.Shapes.Remove(mx);
-            }
-
-            // ---- angle (3 points) ----
-            Shape ang = Mk(cv, Tool.Angle, 760, 520, 700, 560, 860, 560);
-            check("Angle 3-point", Geo.AngleAt(ang.Pts[0], ang.Pts[1], ang.Pts[2]).ToString("F1", CultureInfo.InvariantCulture), "33.7");
-            check("Angle label", lab(ang), "∠1");
-            check("Right angle", Geo.AngleAt(new PointF(0, -10), PointF.Empty, new PointF(10, 0)).ToString("F1", CultureInfo.InvariantCulture), "90.0");
-
-            // ---- arrowhead grows with line width ----
-            float hl1, hw1, hl2, hw2;
-            Geo.HeadSize(1.5f, 1000, out hl1, out hw1); Geo.HeadSize(20f, 1000, out hl2, out hw2);
-            check("Arrowhead scales with width", (hl2 / hl1 > 8f).ToString() + "|" + (hw1 / hl1).ToString("F2", CultureInfo.InvariantCulture), "True|0.55");
-
-            // ---- rotation handle + rotated hit test ----
-            PointF rc = ShapeOps.Center(rr);
-            check("Rotated rect centre", P(rc), "300.00,220.00");
-            PointF corner = Geo.Rot(new PointF(380, 260), rc, 30);
-            check("Hit rotated corner", ShapeOps.Hit(rr, corner, 2).ToString(), "True");
-            check("Miss unrotated corner", ShapeOps.Hit(rr, new PointF(379, 259), 1).ToString(), "False");
-            Shape rot = rr.Clone();
-            ShapeOps.DragHandle(rot, rr, new Handle(PointF.Empty, HKind.Rotate, 0), new PointF(rc.X + 100, rc.Y), false);
-            check("Rotate knob to the right = 90°", rot.Angle.ToString("F1", CultureInfo.InvariantCulture), "90.0");
-            Shape cen = el.Clone();
-            ShapeOps.DragHandle(cen, el, new Handle(PointF.Empty, HKind.Center, 0), new PointF(500, 350), false);
-            check("Move circle by centre", P(ShapeOps.Center(cen)), "500.00,350.00");
-
-            // ---- render ----
-            f.Show();
-            Application.DoEvents();
-            using (Bitmap flat = cv.Flatten(null)) flat.Save(Path.Combine(dir, "selftest_render.png"), ImageFormat.Png);
-
-            // ---- project round-trip ----
-            string proj = Path.Combine(dir, "selftest.snapm");
-            ProjectFile.Save(proj, cv.Image, cv.Shapes, cv.Scale);
-            List<Shape> back = new List<Shape>();
-            ScaleInfo sc2 = new ScaleInfo();
-            using (Bitmap img2 = ProjectFile.Load(proj, back, sc2))
-            {
-                check("Project shape count", back.Count.ToString(), cv.Shapes.Count.ToString());
-                check("Project scale", sc2.Len(Geo.Dist(back[0].Pts[0], back[0].Pts[1])), cv.Scale.Len(400));
-                check("Project image size", img2.Width + "x" + img2.Height, "900x600");
-                int ri = cv.Shapes.IndexOf(rr), bi = cv.Shapes.IndexOf(bub);
-                check("Project angle/shadow/bubble", back[ri].Angle + "|" + back[ri].Shadow + "|" + back[bi].Text.Replace("\n", "/") + "|" + back[bi].Pts.Count,
-                      "30|True|Check this/corner!|3");
-            }
-
-            // ---- image rotate / mirror round trips ----
-            string d0 = P(dh.Pts[0]) + " " + P(dh.Pts[1]), r0 = P(ShapeOps.Center(rr));
-            cv.ImageOp("rotcw");
-            check("Rotate right: size", cv.Image.Width + "x" + cv.Image.Height, "600x900");
-            int ir = 0; for (int i = 0; i < cv.Shapes.Count; i++) if (cv.Shapes[i].Kind == ShapeKind.Rect) ir = i;
-            check("Rotate right: shape angle", cv.Shapes[ir].Angle.ToString("F0"), "120");
-            check("Rotate right: dimension length", cv.Scale.Len(Geo.Dist(cv.Shapes[0].Pts[0], cv.Shapes[0].Pts[1])), (4.0).ToString("N2", cc) + " m");
-            using (Bitmap flat = cv.Flatten(null)) flat.Save(Path.Combine(dir, "selftest_rotated.png"), ImageFormat.Png);
-            cv.ImageOp("rotccw");
-            check("Rotate back: dimension points", P(cv.Shapes[0].Pts[0]) + " " + P(cv.Shapes[0].Pts[1]), d0);
-            check("Rotate back: rect centre", P(ShapeOps.Center(cv.Shapes[ir])), r0);
-            cv.ImageOp("fliph"); cv.ImageOp("fliph");
-            check("Mirror twice: unchanged", P(cv.Shapes[0].Pts[0]) + " " + P(ShapeOps.Center(cv.Shapes[ir])) + " " + cv.Shapes[ir].Angle.ToString("F0"),
-                  P(dh.Pts[0]) + " " + r0 + " 30");
-
-            // ---- effects ----
-            cv.ImageOp("border");
-            check("Border adds 4 px each side", cv.Image.Width + "x" + cv.Image.Height, "908x608");
-            check("Border moves annotations", P(cv.Shapes[0].Pts[0]), "104.00,104.00");
-            cv.ImageOp("torn");
-            cv.ImageOp("shadow");
-            check("Drop shadow canvas", cv.Image.Width + "x" + cv.Image.Height, (908 + Effects.ShadowOffset + Effects.ShadowBlur) + "x" + (608 + Effects.ShadowOffset + Effects.ShadowBlur));
-            using (Bitmap flat = cv.Flatten(null)) flat.Save(Path.Combine(dir, "selftest_effects.png"), ImageFormat.Png);
-            cv.Undo(); cv.Undo(); cv.Undo();
-            check("Undo effects", cv.Image.Width + "x" + cv.Image.Height, "900x600");
-
-            // undo / redo over picture changes must never reach a freed (disposed) picture
-            string ur;
-            try
-            {
-                cv.ImageOp("rotcw"); cv.ImageOp("border");
-                cv.Undo(); cv.Undo(); cv.Redo(); cv.Redo();
-                using (Bitmap fl = cv.Flatten(null)) { }
-                string a1 = cv.Image.Width + "x" + cv.Image.Height;
-                cv.Undo(); cv.Undo();
-                cv.ImageOp("gray");                                   // a new step drops the redo pictures
-                cv.Undo();
-                for (int i = 0; i < 305; i++) cv.PushUndo(cv.Snapshot());   // past the 300-step limit
-                for (int i = 0; i < 5; i++) cv.Undo();
-                cv.Redo();
-                using (Bitmap fl = cv.Flatten(null)) { }
-                ur = a1 + "|" + cv.Image.Width + "x" + cv.Image.Height;
-            }
-            catch (Exception ex) { ur = ex.GetType().Name + ": " + ex.Message; }
-            check("Undo / redo after rotate + border", ur, "608x908|900x600");
-
-            // a bubble started near the bottom-right corner is pulled fully inside the image
-            {
-                RectangleF br = new RectangleF(850, 580, 170, 70);
-                PointF bt = Canvas.FitBubble(ref br, new RectangleF(0, 0, 900, 600));
-                bool inside = br.X >= 0 && br.Y >= 0 && br.Right <= 900 && br.Bottom <= 600 && bt.X >= 0 && bt.X <= 900 && bt.Y >= 0 && bt.Y <= 600;
-                check("Bubble kept inside image", inside ? "inside" : (br + " tail " + bt), "inside");
-            }
-
-            // undo keeps the edited shape selected, so the style panel shows its restored values
-            {
-                Shape hs = Mk(cv, Tool.Highlight, 10, 10, 100, 40); hs.Mode = (int)HighlightMode.Marker;
-                cv.Shapes.Add(hs); cv.Selected = hs;
-                cv.PushUndo(cv.Snapshot()); hs.Mode = (int)HighlightMode.Spotlight;
-                cv.Undo();
-                check("Undo keeps selection", cv.Selected != null ? ((HighlightMode)cv.Selected.Mode).ToString() : "none", "Marker");
-                cv.Shapes.Remove(cv.Selected); cv.Selected = null;
-            }
-
-            // ---- multi-select, clipboard-free duplicate, draw order ----
-            {
-                int n0 = cv.Shapes.Count;
-                cv.SelectAll();
-                check("Select all", cv.Sel.Count.ToString(), n0.ToString());
-                // (image operations above replaced the shapes with copies, so pick the current markers)
-                List<Shape> marks = cv.Shapes.FindAll(x => x.Kind == ShapeKind.Counter);
-                cv.Selected = marks[0];
-                cv.Sel.Add(marks[1]);
-                cv.DuplicateSelection();
-                check("Duplicate 2 shapes", (cv.Shapes.Count - n0) + "|" + cv.Sel.Count + "|" + P(cv.Sel[0].Pts[0]), "2|2|" + P(new PointF(marks[0].Pts[0].X + 12, marks[0].Pts[0].Y + 12)));
-                Shape dup = cv.Sel[0];
-                cv.Selected = dup;
-                cv.Order(3);
-                check("Send to back", (cv.Shapes.IndexOf(dup) == 0).ToString(), "True");
-                cv.Order(0);
-                check("Bring to front", (cv.Shapes.IndexOf(dup) == cv.Shapes.Count - 1).ToString(), "True");
-                cv.Undo(); cv.Undo(); cv.Undo();
-                check("Undo duplicate + order", cv.Shapes.Count.ToString(), n0.ToString());
-                string xml = ProjectFile.ShapesToXml(new Shape[] { txt, bub });
-                List<Shape> back2 = ProjectFile.ShapesFromXml(xml);
-                check("Shape XML round-trip", back2.Count + "|" + back2[1].Text.Replace("\n", "/") + "|" + back2[1].Align, "2|Check this/corner!|1");
-                cv.Selected = null;
-            }
-
-            // ---- arrowheads, pasted pictures ----
-            {
-                Shape ln = Mk(cv, Tool.Line, 10, 10, 200, 10);
-                Shape ar = Mk(cv, Tool.Arrow, 10, 40, 200, 40);
-                check("Default heads: line none, arrow = Closed filled at the start, none at the end", ln.Heads + "|" + ar.Heads + "|" + ar.HeadStart + "/" + ar.HeadEnd, "0|2|10/0");
-                ar.Heads = 3;
-                using (Bitmap pic = new Bitmap(40, 20)) { using (Graphics pg = Graphics.FromImage(pic)) pg.Clear(Color.Teal); cv.InsertImage((Bitmap)pic.Clone(), new PointF(450, 300)); }
-                Shape im = cv.Selected;
-                check("Picture inserted", im.Kind + "|" + P(ShapeOps.Center(im)), "Image|450.00,300.00");
-                Shape drag = im.Clone();
-                ShapeOps.DragHandle(drag, im, new Handle(PointF.Empty, HKind.Box, 4), new PointF(530, 400), true);
-                RectangleF rr2 = Geo.Rect(drag.Pts[0], drag.Pts[1]);
-                check("Picture corner + Shift keeps proportions", (rr2.Width / rr2.Height).ToString("F2", CultureInfo.InvariantCulture), "2.00");
-                Shape drag2 = im.Clone();
-                ShapeOps.DragHandle(drag2, im, new Handle(PointF.Empty, HKind.Box, 4), new PointF(530, 400), false);
-                RectangleF rr3 = Geo.Rect(drag2.Pts[0], drag2.Pts[1]);
-                check("Picture corner stretches freely", rr3.Width.ToString("F0", CultureInfo.InvariantCulture) + "x" + rr3.Height.ToString("F0", CultureInfo.InvariantCulture), "100x110");
-                List<Shape> back3 = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { ar, im }));
-                check("Heads + picture round-trip", back3.Count + "|" + back3[0].Heads + "|" + (back3[1].Img != null ? back3[1].Img.Width + "x" + back3[1].Img.Height : "none"), "2|3|40x20");
-                using (Bitmap flat = cv.Flatten(null)) flat.Save(Path.Combine(dir, "selftest_heads.png"), ImageFormat.Png);
-                // a sheet of every offered line end, drawn through the real renderer (for a look by eye)
-                using (Bitmap sheet = new Bitmap(720, 330))
-                using (Graphics sg = Graphics.FromImage(sheet))
-                using (Font sf = new Font("Segoe UI", 11f, GraphicsUnit.Pixel))
-                {
-                    sg.Clear(Color.White);
-                    sg.SmoothingMode = SmoothingMode.AntiAlias;
-                    for (int i = 0; i < Icons.HeadMenu.Length; i++)
-                    {
-                        int cx = 20 + (i % 3) * 235, cy = 28 + (i / 3) * 50;
-                        Shape hs = new Shape(); hs.Kind = ShapeKind.Line; hs.Stroke = Color.Black; hs.Width = 3; hs.StrokeOpacity = 100;
-                        hs.Pts.Add(new PointF(cx, cy)); hs.Pts.Add(new PointF(cx + 120, cy));
-                        hs.HeadStart = 0; hs.HeadEnd = Icons.HeadMenu[i];
-                        Renderer.Draw(sg, hs, null, null, "");
-                        sg.DrawString(Icons.HeadNames[i], sf, Brushes.Black, cx + 135, cy - 7);
-                    }
-                    // the half arrows on a thick line (the line must not poke out past the slant)
-                    int[] thick = { (int)HeadStyle.HalfClosed, (int)HeadStyle.HalfOpen, (int)HeadStyle.ClosedFilled };
-                    for (int i = 0; i < thick.Length; i++)
-                    {
-                        Shape hs = new Shape(); hs.Kind = ShapeKind.Line; hs.Stroke = Color.Black; hs.Width = 12; hs.StrokeOpacity = 100;
-                        hs.Pts.Add(new PointF(20 + i * 235, 290)); hs.Pts.Add(new PointF(200 + i * 235, 290));
-                        hs.HeadStart = 0; hs.HeadEnd = thick[i];
-                        Renderer.Draw(sg, hs, null, null, "");
-                    }
-                    sheet.Save(Path.Combine(dir, "selftest_lineends.png"), ImageFormat.Png);
-                }
-                // every paper type of New blank canvas, side by side
-                using (Bitmap psheet = new Bitmap(4 * 190 + 10, 3 * 130 + 10))
-                using (Graphics pg2 = Graphics.FromImage(psheet))
-                using (Font pf = new Font("Segoe UI", 11f, FontStyle.Bold, GraphicsUnit.Pixel))
-                {
-                    pg2.Clear(Color.FromArgb(120, 120, 120));
-                    for (int i = 0; i < Papers.Names.Length; i++)
-                    {
-                        using (Bitmap pp = Canvas.BlankImage(180, 120, Papers.BackColor(Papers.Names[i])))
-                        {
-                            Papers.Decorate(pp, Papers.Names[i]);
-                            int px = 10 + (i % 4) * 190, py = 10 + (i / 4) * 130;
-                            pg2.DrawImage(pp, px - 5, py - 5);
-                            pg2.DrawString(Papers.Names[i], pf, Brushes.Red, px, py);
-                        }
-                    }
-                    psheet.Save(Path.Combine(dir, "selftest_papers.png"), ImageFormat.Png);
-                }
-                check("Paper types: 12, old choice kept", Papers.Names.Length + "|" + Papers.BackColor("Transparent").A + "|" + Papers.BackColor("Black").R, "12|0|0");
-                cv.Shapes.Remove(ln); cv.Shapes.Remove(ar); cv.Shapes.Remove(im); cv.Selected = null;
-            }
-
-            // ---- 1.3.2: rounding, radius labels, reverse markers, project preview, language table ----
-            {
-                Func<double, string> inv = v => v.ToString("0.######", CultureInfo.InvariantCulture);
-                check("Ceil rounds up", inv(ScaleInfo.RoundTo(1.231, 2, 1)), "1.24");
-                check("Floor rounds down", inv(ScaleInfo.RoundTo(1.239, 2, 2)), "1.23");
-                check("Ceil ignores float noise", inv(ScaleInfo.RoundTo(0.1 * 3, 1, 1)) + "|" + inv(ScaleInfo.RoundTo(2.3, 2, 1)), "0.3|2.3");
-                check("Floor ignores float noise", inv(ScaleInfo.RoundTo(0.7 + 0.1, 1, 2)), "0.8");
-                check("Ceil of a negative, no -0", inv(ScaleInfo.RoundTo(-1.231, 2, 1)) + "|" + inv(ScaleInfo.RoundTo(-0.004, 2, 1)), "-1.23|0");
-                check("Nearest unchanged", inv(ScaleInfo.RoundTo(1.23456, 2, 0)), "1.23456");
-
-                ScaleInfo rs = new ScaleInfo();
-                rs.Unit = "mm"; rs.Upp = 1; rs.Decimals = 1;
-                check("Radius label: diameter", Renderer.RadiusText(2, rs, 10f, 31.4159).Replace("\n", " | "), "Ø = " + (20.0).ToString("N1") + " mm");
-                check("Radius label: diameter + arc", Renderer.RadiusText(3, rs, 10f, 31.4159).Replace("\n", " | "), "Ø = " + (20.0).ToString("N1") + " mm | Arc = " + (31.4).ToString("N1") + " mm");
-                check("Radius label: radius + arc", Renderer.RadiusText(4, rs, 10f, 31.4159).Replace("\n", " | "), "R = " + (10.0).ToString("N1") + " mm | Arc = " + (31.4).ToString("N1") + " mm");
-                check("Radius label: none", Renderer.RadiusText(5, rs, 10f, 31.4159), "");
-                rs.Rounding = 1;
-                check("Radius label rounds up", Renderer.RadiusText(1, rs, 10.01f, 0), "R = " + (10.1).ToString("N1") + " mm");
-
-                ScaleInfo mk = new ScaleInfo();
-                mk.LetterStart = 26; mk.LetterReverse = true;
-                check("Letters count down Z→A, then wrap", mk.MarkerLabel(0, true) + mk.MarkerLabel(1, true) + mk.MarkerLabel(25, true) + mk.MarkerLabel(26, true), "ZYAZ");
-                mk.MarkerStart = 10; mk.MarkerReverse = true;
-                check("Numbers count down 10→1, never below 1", mk.MarkerLabel(0, false) + "," + mk.MarkerLabel(9, false) + "," + mk.MarkerLabel(12, false), "10,1,1");
-                mk.LetterReverse = mk.MarkerReverse = false; mk.LetterStart = 1; mk.MarkerStart = 1;
-                check("Markers count up as before", mk.MarkerLabel(0, true) + mk.MarkerLabel(27, true) + "," + mk.MarkerLabel(4, false), "AAB,5");
-
-                // project keeps the new settings, and stores a preview first in the file
-                string pj = Path.Combine(dir, "selftest_132.snapm");
-                ScaleInfo ps = new ScaleInfo(); ps.Rounding = 2; ps.LetterReverse = true; ps.MarkerReverse = true; ps.LetterStart = 26; ps.MarkerStart = 9;
-                Shape pr = new Shape(); pr.Kind = ShapeKind.Rect; pr.Pts.Add(new PointF(10, 10)); pr.Pts.Add(new PointF(200, 120)); pr.Width = 6;
-                using (Bitmap pimg = new Bitmap(1600, 900, PixelFormat.Format32bppArgb))
-                {
-                    using (Graphics g = Graphics.FromImage(pimg)) g.Clear(Color.SteelBlue);
-                    ProjectFile.Save(pj, pimg, new List<Shape> { pr }, ps);
-                }
-                ScaleInfo back132 = new ScaleInfo();
-                List<Shape> backShapes = new List<Shape>();
-                using (Bitmap bimg = ProjectFile.Load(pj, backShapes, back132)) { }
-                check("Project keeps rounding + reverse", back132.Rounding + "|" + back132.LetterReverse + "|" + back132.MarkerReverse + "|" + back132.LetterStart + "|" + back132.MarkerStart + "|" + backShapes.Count,
-                      "2|True|True|26|9|1");
-                string firstChild = "";
-                using (XmlReader xr = XmlReader.Create(pj))
-                {
-                    xr.ReadToFollowing("snapmeasure");
-                    while (xr.Read()) if (xr.NodeType == XmlNodeType.Element) { firstChild = xr.Name; break; }
-                }
-                check("Preview stored before the picture", firstChild, "preview");
-                using (FileStream fs = File.OpenRead(pj))
-                using (Bitmap pv = ProjectFile.ReadPreview(fs))
-                {
-                    Color mid = pv.GetPixel(pv.Width / 2, pv.Height / 2), edge = pv.GetPixel(Math.Min(pv.Width - 1, (int)(12 * pv.Width / 1600f)), Math.Min(pv.Height - 1, (int)(60 * pv.Height / 900f)));
-                    check("Preview size and markups", pv.Width + "x" + pv.Height + "|" + (mid.B > 100 && mid.R < 120) + "|" + (edge.R > 150 && edge.B < 100),
-                          ProjectFile.PreviewSize + "x" + (ProjectFile.PreviewSize * 900 / 1600) + "|True|True");
-                    pv.Save(Path.Combine(dir, "selftest_preview.png"), ImageFormat.Png);
-                }
-
-                // the Korean table loads and translates, keys in brackets kept; English stays as written
-                string was = SnapMeasure.Settings.Get("Language", "en");
-                SnapMeasure.Settings.Set("Language", "ko");
-                string k1 = Lang.T("Rectangle (R)"), k2 = Lang.T("Save as…"), k3 = Lang.T("no such text"), f1 = Lang.UiFamily;
-                SnapMeasure.Settings.Set("Language", "en");
-                string e1 = Lang.T("Rectangle (R)"), f2 = Lang.UiFamily;
-                SnapMeasure.Settings.Set("Language", was);
-                check("Korean table", k1 + "|" + k2 + "|" + k3 + "|" + f1, "사각형 (R)|다른 이름으로 저장…|no such text|Malgun Gothic");
-                check("English unchanged", e1 + "|" + f2, "Rectangle (R)|Segoe UI");
-                ScaleInfo sa = new ScaleInfo(); sa.Unit = "m"; sa.Upp = 0.01; sa.Decimals = 1;
-                string arcOnly = Renderer.RadiusText(6, sa, 100f, 314.159);
-                sa.Rounding = 1; string angUp = sa.Angle(33.69);
-                sa.Rounding = 2; string angDown = sa.Angle(33.69);
-                sa.Rounding = 0; sa.Decimals = 0; string angNear = sa.Angle(126.7);
-                check("Arc length only + angle decimals/rounding", arcOnly + "|" + angUp + "|" + angDown + "|" + angNear,
-                      "Arc = " + (3.1).ToString("N1") + " m|" + (33.7).ToString("N1") + "°|" + (33.6).ToString("N1") + "°|127°");
-                PointF arm = Canvas.SnapArm(new PointF(0, 0), new PointF(10, 0), new PointF(3.09f, 9.51f), 45);   // 72° → 90°
-                PointF arm2 = Canvas.SnapArm(new PointF(0, 0), new PointF(10, 10), new PointF(10, 1), 45);       // 45° arm, p at 5.7° → 0°
-                check("Angle Shift snaps to 45° steps", Math.Round(Geo.AngleAt(new PointF(10, 0), new PointF(0, 0), arm), 3) + "|" +
-                      Math.Round(Geo.AngleAt(new PointF(10, 10), new PointF(0, 0), arm2), 3) + "|" + Math.Round(Geo.Dist(new PointF(0, 0), arm), 2), "90|45|10");
-                check("CAD apps get the crosshair step", ScreenCapture.IsCadApp("acadlt") + "|" + ScreenCapture.IsCadApp("ACAD") + "|" + ScreenCapture.IsCadApp("chrome") + "|" + ScreenCapture.IsCadApp(null), "True|True|False|False");
-                // pixelate: every block solid and opaque, edges included (the outer blocks used to be half see-through)
-                using (Bitmap pz = new Bitmap(100, 60, PixelFormat.Format32bppArgb))
-                {
-                    using (Graphics g = Graphics.FromImage(pz)) { g.Clear(Color.White); g.FillRectangle(Brushes.Black, 0, 0, 4, 60); g.FillRectangle(Brushes.Black, 96, 0, 4, 60); }
-                    using (Bitmap bl = Renderer.Blocks(pz, new Rectangle(0, 0, 100, 60), 40))
-                    {
-                        Color pa = bl.GetPixel(0, 0), pb = bl.GetPixel(39, 39), pc = bl.GetPixel(99, 59), pd = bl.GetPixel(80, 40);
-                        check("Pixelate edge blocks are solid", pa.A + "|" + (pa == pb) + "|" + pc.A + "|" + (pc == pd) + "|" + pa.R, "255|True|255|True|229");
-                    }
-                }
-                Shape mkS = new Shape(); mkS.Kind = ShapeKind.Counter; mkS.FontSize = 18; mkS.Pts.Add(new PointF(100, 100));
-                Shape mkD = mkS.Clone();
-                ShapeOps.DragHandle(mkD, mkS, new Handle(PointF.Empty, HKind.Box, 4), new PointF(127, 118), false);
-                check("Marker stretches by its corner", ShapeOps.Handles(mkS, 20).Count + "|" + mkD.FontSize.ToString("F0", CultureInfo.InvariantCulture), "4|30");
-                check("Title drops file extension", Output.MakeName("${title}", DateTime.Now, "plan A.snapm", 1) + "|" + Output.MakeName("${title}", DateTime.Now, "photo.JPG", 1) + "|" + Output.MakeName("${title}", DateTime.Now, "Chrome", 1), "plan A|photo|Chrome");
-            }
-
-            // ---- security: hostile project files and clipboard data ----
-            {
-                string evil = Path.Combine(dir, "evil.snapm");
-                string secret = Path.Combine(dir, "secret.txt");
-                File.WriteAllText(secret, "TOPSECRET");
-                File.WriteAllText(evil, "<?xml version=\"1.0\"?><!DOCTYPE s [<!ENTITY x SYSTEM \"file:///" + secret.Replace('\\', '/') + "\">]>" +
-                                        "<snapmeasure unit=\"px\"><image>&x;</image></snapmeasure>");
-                string res;
-                try { ProjectFile.Load(evil, new List<Shape>(), new ScaleInfo()); res = "loaded"; }
-                catch (XmlException) { res = "blocked"; }
-                catch (Exception ex) { res = ex.Message.Contains("TOPSECRET") ? "LEAKED" : "blocked"; }
-                check("XXE / DTD blocked", res, "blocked");
-
-                string bad = "<shapes>" +
-                    "<shape kind=\"Rect\" stroke=\"FFFF0000\" fill=\"FFFFFF00\" width=\"NaN\" font=\"1e30\"><p x=\"1\" y=\"1\"/><p x=\"NaN\" y=\"5\"/></shape>" +   // NaN point -> dropped
-                    "<shape kind=\"Dimension\" stroke=\"FFFF0000\" fill=\"FFFFFF00\"><p x=\"1\" y=\"1\"/></shape>" +                                          // too few points -> dropped
-                    "<shape kind=\"99\" stroke=\"FFFF0000\" fill=\"FFFFFF00\"><p x=\"1\" y=\"1\"/><p x=\"2\" y=\"2\"/></shape>" +                            // unknown kind -> dropped
-                    "<shape kind=\"Rect\" stroke=\"zz\" fill=\"FFFFFF00\"><p x=\"1\" y=\"1\"/><p x=\"2\" y=\"2\"/></shape>" +                                 // bad colour -> dropped
-                    "<shape kind=\"Line\" stroke=\"FFFF0000\" fill=\"FFFFFF00\" width=\"1e9\" heads=\"77\"><p x=\"1e30\" y=\"1\"/><p x=\"2\" y=\"2\"/></shape>" + // clamped
-                    "<shape kind=\"Image\" stroke=\"FFFF0000\" fill=\"FFFFFF00\"><p x=\"1\" y=\"1\"/><p x=\"2\" y=\"2\"/><img>bm90IGFuIGltYWdl</img></shape>" + // not an image -> dropped
-                    "</shapes>";
-                List<Shape> got = ProjectFile.ShapesFromXml(bad);
-                check("Damaged shapes skipped, rest clamped", got.Count + "|" + (got.Count > 0 ? got[0].Width + "|" + got[0].Heads + "|" + got[0].Pts[0].X : ""),
-                      "1|200|1|1000000");
-                string err;
-                try { ProjectFile.CheckImageSize(40000, 10); err = "accepted"; } catch (InvalidDataException) { err = "rejected"; }
-                check("Oversized image rejected", err, "rejected");
-                // drawing a degenerate shape must not throw
-                Shape weird = Mk(cv, Tool.Arrow, 5, 5, 5, 5); weird.Width = 0.01f;
-                Shape weird2 = Mk(cv, Tool.Angle, 5, 5, 5, 5, 5, 5);
-                try { using (Bitmap b2 = cv.Flatten(null)) { } res = "ok"; } catch (Exception ex) { res = ex.GetType().Name; }
-                check("Degenerate shapes draw safely", res, "ok");
-                cv.Shapes.Remove(weird); cv.Shapes.Remove(weird2);
-            }
-
-            // ---- output file names ----
-            {
-                DateTime t0 = new DateTime(2026, 11, 18, 14, 5, 33);
-                check("Name pattern", Output.MakeName("${capturetime:yyyy-MM-dd HH_mm_ss}-${title}", t0, "Region 120×80", 1), "2026-11-18 14_05_33-Region 120×80");
-                check("Name tokens", Output.MakeName("Shot_${date}_${time}_${n}", t0, "", 7), "Shot_2026-11-18_14-05-33_007");
-                check("Name can't leave the folder", Output.MakeName("..\\..\\Windows\\${title}", t0, "a/b:c", 1), "_._Windows_a_b_c");
-                check("Reserved name made safe", Output.MakeName("CON", t0, "", 1), "_CON");
-                check("Empty name falls back", Output.MakeName("   ", t0, "", 1), "SnapMeasure");
-                string od = Path.Combine(dir, "out"); Directory.CreateDirectory(od);
-                File.WriteAllText(Path.Combine(od, "shot.png"), "x");
-                check("No overwrite", Path.GetFileName(Output.UniqueBase(od, "shot", "png", true)), "shot (2)");
-            }
-
-            // ---- window title for file names (like Greenshot) ----
-            {
-                List<Rectangle> ws = new List<Rectangle> { new Rectangle(0, 0, 500, 400), new Rectangle(0, 0, 1920, 1080) };
-                List<string> ts = new List<string> { "SnapMeasure – old", "Autodesk AutoCAD LT 2026 - [QF01012-R00.dwg]" };
-                check("Title of captured app", ScreenCapture.TitleFor(new Rectangle(100, 100, 50, 50), ws, ts, "Slack"), "Autodesk AutoCAD LT 2026 - [QF01012-R00.dwg]");
-                check("Falls back to active app", ScreenCapture.TitleFor(new Rectangle(3000, 100, 50, 50), ws, ts, "Rhino 8 Commercial - [Parallel]"), "Rhino 8 Commercial - [Parallel]");
-                check("Greenshot-style default name",
-                      Output.MakeName(Output.DefaultPattern, new DateTime(2026, 11, 18, 11, 34, 9), "Autodesk AutoCAD LT 2026 - [QF01012-R00.dwg]", 0),
-                      "2026-11-18 11_34_09-Autodesk AutoCAD LT 2026 - [QF01012-R00.dwg]");
-            }
-
-            // ---- extra export formats ----
-            using (Bitmap flat = cv.Flatten(Color.White))
-            {
-                string bx = Path.Combine(dir, "export");
-                Output.SaveGif(flat, bx + ".gif");
-                flat.Save(bx + ".tif", ImageFormat.Tiff);
-                Output.SaveIco(flat, bx + ".ico");
-                Output.SavePdf(flat, bx + ".pdf", 90);
-                string sizes = "";
-                foreach (string e in new string[] { ".gif", ".tif" })
-                    using (Image im = Image.FromFile(bx + e)) sizes += e + "=" + im.Width + "x" + im.Height + " ";
-                byte[] ico = File.ReadAllBytes(bx + ".ico");
-                int entries = ico[4] | ico[5] << 8, last = ico[6 + 16 * (entries - 1)];
-                sizes += ".ico=" + entries + " sizes, largest " + (last == 0 ? 256 : last);
-                check("GIF / TIFF / ICO export", sizes.Trim(), ".gif=900x600 .tif=900x600 .ico=7 sizes, largest 256");
-                using (Bitmap g2 = new Bitmap(bx + ".gif"))
-                {
-                    Color c = g2.GetPixel(475, 25);   // white background (between grid lines) stays white
-                    check("GIF keeps colours (±3)", (c.R >= 252 && c.G >= 252 && c.B >= 252).ToString(), "True");
-                }
-                string pdf = File.ReadAllText(bx + ".pdf", Encoding.ASCII);
-                check("PDF export", (pdf.StartsWith("%PDF-1.4") && pdf.Contains("/MediaBox [0 0 675 450]") && pdf.TrimEnd().EndsWith("%%EOF")).ToString(), "True");
-            }
-
-            V11(cv, dir, check);
-            V12(cv, dir, check);
-            V13(cv, dir, check);
-
-            // ---- adjustable crop ----
-            {
-                cv.CropRect = new Rectangle(100, 100, 400, 250);
-                using (Bitmap flat = cv.Flatten(null))
-                {
-                    check("Crop export size", flat.Width + "x" + flat.Height, "400x250");
-                    flat.Save(Path.Combine(dir, "selftest_crop.png"), ImageFormat.Png);
-                }
-                cv.ImageOp("rotcw");
-                check("Crop follows rotation", cv.CropRect.HasValue ? cv.CropRect.Value.ToString() : "none", new Rectangle(250, 100, 250, 400).ToString());
-                cv.Undo();
-                cv.ImageOp("border");
-                check("Border bakes the crop", cv.Image.Width + "x" + cv.Image.Height + "|" + cv.CropRect.HasValue, "408x258|False");
-                cv.Undo();
-                check("Undo restores crop", cv.Image.Width + "x" + cv.Image.Height + "|" + (cv.CropRect.HasValue ? cv.CropRect.Value.ToString() : "none"),
-                      "900x600|" + new Rectangle(100, 100, 400, 250).ToString());
-                cv.CropRect = null;
-            }
-
-            // spotlight + grayscale highlight render
-            Shape sp = Mk(cv, Tool.Highlight, 90, 90, 510, 360); sp.Mode = (int)HighlightMode.Spotlight; sp.FillOpacity = 55;
-            Shape gr = Mk(cv, Tool.Highlight, 590, 140, 860, 460); gr.Mode = (int)HighlightMode.Grayscale;
-            using (Bitmap flat = cv.Flatten(null)) flat.Save(Path.Combine(dir, "selftest_spotlight.png"), ImageFormat.Png);
-            cv.Shapes.Remove(sp); cv.Shapes.Remove(gr);
-
-            // ---- editor UI snapshot ----
-            cv.CurrentTool = Tool.Select;
-            cv.SelectShape(rr);
-            f.RefreshAll();
-            cv.Fit();
-            Application.DoEvents();
-            using (Bitmap ui = new Bitmap(f.Width, f.Height))
-            {
-                f.DrawToBitmap(ui, new Rectangle(0, 0, f.Width, f.Height));
-                ui.Save(Path.Combine(dir, "selftest_ui.png"), ImageFormat.Png);
-            }
-            f.Hide();
-            f.Dispose();
-
-            // ---- 1.4: what the 100th capture looks like, and the menu after a capture ----
-            try
-            {
-                Usage.DemoCount = 100;
-                using (Bitmap pic = Canvas.BlankImage(900, 500, Color.White))
-                using (EditorForm fn = new EditorForm(pic, "capture 100"))
-                {
-                    fn.Show();
-                    fn.TopMost = true; fn.Activate();
-                    fn.DemoNote();
-                    string dup = fn.DuplicateMenuItems();
-                    check("Top bar menus list each item once", dup == "" ? "ok" : dup, "ok");
-                    Application.DoEvents(); Thread.Sleep(400); Application.DoEvents();
-                    using (Bitmap sn = new Bitmap(fn.Width, fn.Height))
-                    using (Graphics sg = Graphics.FromImage(sn))
-                    {
-                        fn.DrawToBitmap(sn, new Rectangle(0, 0, fn.Width, fn.Height));       // not the screen: another window may be on top
-                        sn.Save(Path.Combine(dir, "selftest_100th_capture.png"), ImageFormat.Png);
-                    }
-                    fn.Hide();
-                }
-                Usage.DemoCount = 0;
-                Bitmap demo = Canvas.BlankImage(640, 360, Color.White);
-                ContextMenuStrip cm = App.ShowCaptureMenu(demo, "demo", null, Point.Empty);
-                Application.DoEvents(); Thread.Sleep(400); Application.DoEvents();
-                Rectangle mb = cm.Bounds;
-                using (Bitmap sn = new Bitmap(mb.Width, mb.Height))
-                using (Graphics sg = Graphics.FromImage(sn))
-                {
-                    sg.CopyFromScreen(mb.Left, mb.Top, 0, 0, mb.Size);
-                    sn.Save(Path.Combine(dir, "selftest_capture_menu.png"), ImageFormat.Png);
-                }
-                int shown = 0; foreach (string mk in App.MenuKeys) if (App.MenuHas(mk)) shown++;
-                bool other = (App.MenuHas("paint") || App.MenuHas("print")) && shown > (App.MenuHas("paint") ? 1 : 0) + (App.MenuHas("print") ? 1 : 0);
-                check("After-capture menu items", cm.Items.Count.ToString(), (shown + 2 + (other ? 1 : 0)).ToString());
-                cm.Close();                  // closed without a choice: keeps nothing
-                Application.DoEvents();
-            }
-            catch (Exception ex) { check("1.4 snapshots", ex.Message, "ok"); }
-            finally { Usage.DemoCount = 0; }
-
-            // ---- dark mode snapshots: the editor and the settings box, drawn dark whatever Windows is set to ----
-            try
-            {
-                Theme.ForceDark = true; Theme.Init();
-                using (Bitmap pic = Canvas.BlankImage(900, 600, Color.White))
-                using (EditorForm fd = new EditorForm(pic, "dark mode"))
-                {
-                    fd.Show();
-                    fd.TopMost = true; fd.Activate();
-                    fd.CanvasControl.CurrentTool = Tool.Arrow;
-                    Application.DoEvents(); Thread.Sleep(400); Application.DoEvents();
-                    using (Bitmap uid = new Bitmap(fd.Width, fd.Height))
-                    using (Graphics ug = Graphics.FromImage(uid))
-                    {
-                        ug.CopyFromScreen(fd.Left, fd.Top, 0, 0, fd.Size);        // what is really on the screen (DrawToBitmap ignores some native colours)
-                        uid.Save(Path.Combine(dir, "selftest_ui_dark.png"), ImageFormat.Png);
-                    }
-                    // nothing to style (Select tool): the switched-off Line / Fill / Shadow / Text must still be readable
-                    fd.CanvasControl.CurrentTool = Tool.Select;
-                    Application.DoEvents(); Thread.Sleep(300); Application.DoEvents();
-                    using (Bitmap uid = new Bitmap(fd.Width, fd.Height))
-                    using (Graphics ug = Graphics.FromImage(uid))
-                    {
-                        ug.CopyFromScreen(fd.Left, fd.Top, 0, 0, fd.Size);
-                        uid.Save(Path.Combine(dir, "selftest_ui_dark_off.png"), ImageFormat.Png);
-                    }
-                    fd.Hide();
-                }
-                System.Windows.Forms.Timer shot = new System.Windows.Forms.Timer();
-                shot.Interval = 700;
-                shot.Tick += (s2, e2) =>
-                {
-                    shot.Stop();
-                    foreach (Form of in Application.OpenForms)
-                        if (of.Text == "SnapMeasure settings")
-                        {
-                            for (int tab = 0; tab < 5; tab++)
-                            {
-                                TabControl tcs = null;
-                                foreach (Control ctl in of.Controls) if (ctl is TabControl) tcs = (TabControl)ctl;
-                                if (tcs == null) break;
-                                tcs.SelectedIndex = tab;
-                                of.TopMost = true; of.Activate();
-                                Application.DoEvents(); Thread.Sleep(300); Application.DoEvents();
-                                using (Bitmap sb = new Bitmap(of.Width, of.Height))
-                                using (Graphics sgx = Graphics.FromImage(sb))
-                                {
-                                    sgx.CopyFromScreen(of.Left, of.Top, 0, 0, of.Size);
-                                    sb.Save(Path.Combine(dir, "selftest_settings_dark_" + tab + ".png"), ImageFormat.Png);
-                                }
-                            }
-                            of.DialogResult = DialogResult.Cancel;
-                            break;
-                        }
-                };
-                shot.Start();
-                Dialogs.ShowSettings(null, 0);
-                shot.Dispose();
-            }
-            catch (Exception ex) { log.AppendLine("dark snapshot: " + ex.Message); }
-            finally { Theme.ForceDark = false; Theme.Init(); }
-            V142Search(check);
-            V142Fill(check);
-            File.WriteAllText(Path.Combine(dir, "selftest.txt"), log.ToString());
         }
     }
 
@@ -2259,9 +391,8 @@ namespace SnapMeasure
             using (SaveFileDialog d = new SaveFileDialog())
             {
                 d.Title = "Save the capture as";
-                d.Filter = "PNG picture (*.png)|*.png|JPEG picture (*.jpg)|*.jpg|Bitmap (*.bmp)|*.bmp|GIF picture (*.gif)|*.gif|TIFF picture (*.tif)|*.tif";
-                string ext = Output.Format;
-                d.FilterIndex = ext == "jpg" ? 2 : ext == "bmp" ? 3 : ext == "gif" ? 4 : ext == "tif" ? 5 : 1;
+                d.Filter = Output.PictureFilter;
+                d.FilterIndex = Array.IndexOf(Output.Formats, Output.Format) + 1;
                 try { d.InitialDirectory = Settings.SaveFolder; } catch (Exception) { }
                 d.FileName = Output.MakeName(Output.Pattern, DateTime.Now, title, 0);
                 d.AddExtension = true;
@@ -2269,6 +400,17 @@ namespace SnapMeasure
                 if (d.ShowDialog() != DialogResult.OK) return null;
                 try { Output.SaveBitmap(b, d.FileName); return d.FileName; }
                 catch (Exception ex) { MessageBox.Show("Could not save the capture: " + ex.Message, "SnapMeasure", MessageBoxButtons.OK, MessageBoxIcon.Error); return null; }
+            }
+        }
+
+        /// <summary>Paint by its full path: a bare "mspaint.exe" is looked for in the current folder first.
+        /// Windows 10 has it in System32, Windows 11 as an app alias.</summary>
+        internal static string PaintPath
+        {
+            get
+            {
+                string p = Path.Combine(Environment.SystemDirectory, "mspaint.exe");
+                return File.Exists(p) ? p : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WindowsApps\mspaint.exe");
             }
         }
 
@@ -2282,7 +424,7 @@ namespace SnapMeasure
             catch (Exception) { }
             string path = Path.Combine(dir, "Paint-" + DateTime.Now.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture) + ".png");
             b.Save(path, ImageFormat.Png);
-            try { System.Diagnostics.Process.Start("mspaint.exe", "\"" + path + "\""); }
+            try { System.Diagnostics.Process.Start(PaintPath, "\"" + path + "\""); }
             catch (Exception ex) { MessageBox.Show(Lang.T("Could not open Paint:") + " " + ex.Message, "SnapMeasure", MessageBoxButtons.OK, MessageBoxIcon.Error); }
         }
 
@@ -2350,7 +492,7 @@ namespace SnapMeasure
             {
                 if (focusSink == null || focusSink.IsDisposed) return;
                 bool ours = Native.GetForegroundWindow() == focusSink.Handle;
-                focusSink.Hide();
+                focusSink.Dispose();      // not just hidden: a second SnapMeasure ends when no window is left
                 if (ours && target != IntPtr.Zero) Native.SetForegroundWindow(target);
             }
             catch (Exception) { }
@@ -2621,6 +763,7 @@ namespace SnapMeasure
                 using (Image tmp = Image.FromStream(fs, false, true))
                 {
                     ProjectFile.CheckImageSize(tmp.Width, tmp.Height);
+                    Canvas.Upright(tmp);
                     b = new Bitmap(tmp);
                 }
                 return new EditorForm(b, Path.GetFileNameWithoutExtension(path));
@@ -2745,6 +888,31 @@ namespace SnapMeasure
         }
     }
 
+    /// <summary>Windows 11 can give Print Screen to Snipping Tool (Settings → Accessibility → Keyboard). SnapMeasure cannot change
+    /// that (and a Store app's registry changes stay private). It only speaks up when Windows really refused the key at start-up,
+    /// and then points the user to the page. State in the ini: none, "seen" (the start-up message was shown), "hidden" (Hide).</summary>
+    internal static class PrtScHint
+    {
+        const string Page = "ms-settings:easeofaccess-keyboard";
+        internal static bool Force;        // self-test only: show the hint whatever Windows says
+
+        /// <summary>'taken' = the plain Print Screen key could not be registered (another app, usually Snipping Tool, has it).</summary>
+        internal static bool Needed(bool taken, string state) { return taken && state != "hidden"; }
+
+        public static bool Check()
+        {
+            return Force || Needed(Array.IndexOf(App.FailedHotkeys.Split(new[] { ", " }, StringSplitOptions.RemoveEmptyEntries), "PrtSc") >= 0,
+                SnapMeasure.Settings.Get("PrtScHint", null));
+        }
+
+        /// <summary>Opens the Windows page and says which switch to turn off.</summary>
+        public static void OpenSetting()
+        {
+            try { Process.Start(Page); } catch (Exception) { return; }
+            if (App.Notify != null) App.Notify("In Windows Settings, turn off “Use the Print screen key to open screen capture”.");
+        }
+    }
+
     /// <summary>A box that records a key combination: click it and press the keys; Delete or Backspace clears it.</summary>
     internal class HotkeyBox : TextBox
     {
@@ -2852,13 +1020,15 @@ namespace SnapMeasure
             Item(menu, "Open save folder", "", OpenFolder, false).Image = Icons.Cmd("folderopen", 16);
             menu.Items.Add(new ToolStripSeparator());
             Item(menu, "About SnapMeasure && shortcuts…", "", ShowAbout, false).Image = Icons.Cmd("help", 16);
-            ToolStripMenuItem support = Item(menu, "Buy me a coffee — keep SnapMeasure free", "", () => App.OpenSupport(), false);
+            ToolStripMenuItem support = Item(menu, "Buy me a coffee", "", () => App.OpenSupport(), false);
             support.Image = Icons.Cmd("coffee", 16);
             support.ToolTipText = "Optional. Nothing in SnapMeasure is locked.";
             Item(menu, "Exit", "", ExitApp, false).Image = Icons.Cmd("exit", 16);
             ni.ContextMenuStrip = menu;
             Lang.Apply(menu.Items);
-            App.Notify = m => { try { ni.ShowBalloonTip(3000, "SnapMeasure", Lang.T(m), ToolTipIcon.Info); } catch { } };
+            App.Notify = m => { try { openOnClick = false; ni.ShowBalloonTip(3000, "SnapMeasure", Lang.T(m), ToolTipIcon.Info); } catch { } };
+            ni.BalloonTipClicked += (s, e) => { if (openOnClick) { openOnClick = false; PrtScHint.OpenSetting(); } };
+            ni.BalloonTipClosed += (s, e) => openOnClick = false;
             // a click on the tray icon takes a region (1.4): it never opens the last file or the clipboard picture
             ni.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) App.CaptureRegion(); };
 
@@ -2880,10 +1050,19 @@ namespace SnapMeasure
                 ? string.Format(Lang.T("Press {0} to capture. Right-click this icon for more."), first.Length > 0 ? first : alt)
                 : string.Format(Lang.T("Ready. These keys are taken by another app (e.g. Windows Snipping Tool or Greenshot): {0}."), string.Join(", ", failedKeys.ToArray())) +
                   "\n" + Lang.T("Pick other keys in Settings → General.");
-            if (!App.QuietStart || failedKeys.Count > 0)
+            if (!App.QuietStart && PrtScHint.Check() && SnapMeasure.Settings.Get("PrtScHint", null) == null)
+            {
+                // once: a click on this message opens the Windows page; the About tab keeps a link
+                SnapMeasure.Settings.Set("PrtScHint", "seen");
+                openOnClick = true;
+                ni.ShowBalloonTip(10000, Lang.T("Print Screen is taken by another app"),
+                    string.Format(Lang.T("SnapMeasure captures with {0}. If it is Snipping Tool, click here to open the Windows setting."), alt.Length > 0 ? alt : Lang.T("a click on this icon")), ToolTipIcon.Info);
+            }
+            else if (!App.QuietStart || failedKeys.Count > 0)
                 ni.ShowBalloonTip(5000, Lang.T("SnapMeasure is running"), msg, failedKeys.Count == 0 ? ToolTipIcon.Info : ToolTipIcon.Warning);
         }
 
+        bool openOnClick;               // the balloon on screen is the Print Screen hint: a click on it opens the Windows page
         ToolStripMenuItem[] keyItems;
         System.Windows.Forms.Timer keyWatch;
         string keySig = "";
@@ -3052,6 +1231,8 @@ namespace SnapMeasure
             sb.AppendLine("Edit");
             row("C", "crop (Delete = remove the crop)");
             row("Ctrl+Plus / Minus", "extend / shrink the added room by 10 px a side");
+            row("Ctrl+Plus + arrow", "extend one side (Ctrl+Minus + arrow: shrink it)");
+            row("Enter", "zoom to the selected item (Home: whole picture)");
             row("Ctrl+I / Ctrl+G", "invert colours / grayscale");
             row("Ctrl+F / Ctrl+H", "find / replace text, labels and tools");
             row("Ctrl+A", "select all");
@@ -3091,6 +1272,8 @@ namespace SnapMeasure
     {
         static readonly Dictionary<string, string> d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public static string FilePath;
+        const string Header = "; SnapMeasure settings";
+        static readonly List<string> kept = new List<string>();      // lines that are not settings (a note typed into the ini)
 
         public static void Load()
         {
@@ -3114,10 +1297,12 @@ namespace SnapMeasure
                 if (FilePath == null || !File.Exists(FilePath)) return;
                 DateTime t = File.GetLastWriteTimeUtc(FilePath);
                 string[] lines = File.ReadAllLines(FilePath);
+                kept.Clear(); d.Clear();
                 foreach (string line in lines)
                 {
                     int i = line.IndexOf('=');
                     if (i > 0 && !line.StartsWith(";")) d[line.Substring(0, i).Trim()] = line.Substring(i + 1).Trim();
+                    else if (line.Trim().Length > 0 && line != Header) kept.Add(line);
                 }
                 readStamp = t;
             }
@@ -3126,10 +1311,16 @@ namespace SnapMeasure
 
         /// <summary>Another SnapMeasure window (e.g. an editor opened from Explorer runs as its own program) may have
         /// changed the settings file: read it again so every window uses the latest settings and none overwrites another's.</summary>
-        static void Refresh()
+        static int lastLook;
+
+        static void Refresh(bool force)
         {
             try
             {
+                // every Lang.T() asks for the language: a file look each time (about 40 us) made windows open slowly
+                int now = Environment.TickCount;
+                if (!force && lastLook != 0 && now - lastLook < 500) return;
+                lastLook = now == 0 ? 1 : now;
                 if (FilePath != null && File.Exists(FilePath) && File.GetLastWriteTimeUtc(FilePath) != readStamp) ReadFile();
             }
             catch (Exception) { }
@@ -3152,7 +1343,8 @@ namespace SnapMeasure
             try
             {
                 List<string> lines = new List<string>();
-                lines.Add("; SnapMeasure settings");
+                lines.Add(Header);
+                lines.AddRange(kept);
                 foreach (KeyValuePair<string, string> kv in d) lines.Add(kv.Key + "=" + kv.Value);
                 // write a temporary file next to it and swap it in, so another SnapMeasure process never reads half a file
                 string tmp = FilePath + "." + Process.GetCurrentProcess().Id + ".tmp";
@@ -3185,11 +1377,11 @@ namespace SnapMeasure
                 }
                 readStamp = File.GetLastWriteTimeUtc(FilePath);
             }
-            catch { }
+            catch (Exception ex) { ErrorLog.Write("settings save", ex); }     // e.g. a read-only ini
         }
 
-        public static string Get(string key, string def) { Refresh(); string v; return d.TryGetValue(key, out v) ? v : def; }
-        public static void Set(string key, string val) { Refresh(); d[key] = val; Save(); }
+        public static string Get(string key, string def) { Refresh(false); string v; return d.TryGetValue(key, out v) ? v : def; }
+        public static void Set(string key, string val) { Refresh(true); d[key] = val; Save(); }
         public static bool GetBool(string key, bool def) { string v = Get(key, null); return v == null ? def : v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase); }
         public static int GetInt(string key, int def) { int v; return int.TryParse(Get(key, ""), NumberStyles.Integer, CultureInfo.InvariantCulture, out v) ? v : def; }
         public static double GetDouble(string key, double def) { double v; return double.TryParse(Get(key, ""), NumberStyles.Float, CultureInfo.InvariantCulture, out v) && v > 0 ? v : def; }
@@ -3513,17 +1705,29 @@ namespace SnapMeasure
             {
                 float nk = (m.WParam.ToInt64() & 0xFFFF) / 96f;
                 Native.RECT r = (Native.RECT)System.Runtime.InteropServices.Marshal.PtrToStructure(m.LParam, typeof(Native.RECT));
-                if (nk >= 0.5f && Math.Abs(nk - k) > 0.01f)
+                if (nk >= 0.5f)
                 {
-                    float f = nk / k;
-                    k = nk;
-                    Rescale(f);
+                    // Windows' suggested size assumes the dialog was made for the screen it was created on; grow or
+                    // shrink only by as much as the contents do (not at all when they already fit the new screen)
+                    float f = Math.Abs(nk - k) > 0.01f ? nk / k : 1f;
+                    Size was = Size;
+                    if (f != 1f) { k = nk; Rescale(f); }
+                    Size size = new Size((int)Math.Round(was.Width * f), (int)Math.Round(was.Height * f));
+                    Bounds = new Rectangle(shown ? new Point(r.Left, r.Top) : Location, size);
                 }
-                Bounds = r.ToRectangle();          // the size Windows suggests for the new monitor
                 m.Result = IntPtr.Zero;
                 return;
             }
             base.WndProc(ref m);
+        }
+
+        bool shown;
+
+        protected override void OnShown(EventArgs e)
+        {
+            if (StartPosition == FormStartPosition.CenterParent && Owner != null) CenterToParent();   // after any change of screen
+            shown = true;
+            base.OnShown(e);
         }
 
         void Rescale(float f)
@@ -3566,6 +1770,13 @@ namespace SnapMeasure
     {
         static float K(IWin32Window owner)
         {
+            // the screen the dialog will be centred on (the owner's), not the one the pointer happens to be on
+            Control c = owner as Control;
+            if (c != null && c.IsHandleCreated && c.Visible)
+            {
+                float s = Native.WindowScale(c.Handle);
+                if (s > 0) return s;
+            }
             return Native.ScaleAt(Cursor.Position);
         }
 
@@ -3632,7 +1843,9 @@ namespace SnapMeasure
                 TextBox t = new TextBox();
                 t.Multiline = multiline;
                 t.ScrollBars = multiline ? ScrollBars.Vertical : ScrollBars.None;
-                t.Text = initial ?? "";
+                t.AcceptsReturn = multiline;
+                if (multiline) t.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter && e.Control) { e.SuppressKeyPress = true; f.DialogResult = DialogResult.OK; } };
+                t.Text = (initial ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n");
                 t.SetBounds((int)(12 * k), (int)(12 * k), f.ClientSize.Width - (int)(24 * k), multiline ? (int)(90 * k) : (int)(26 * k));
                 f.Controls.Add(t);
                 Buttons(f, k);
@@ -3808,349 +2021,426 @@ namespace SnapMeasure
                 f.Controls.Add(tabs);
                 f.FormClosed += (s, e) => { if (Hotkeys.Pause != null) Hotkeys.Pause(false); };   // never leave the keys switched off
 
-                // ---------- General: capture keys and icon size ----------
-                HotkeyBox[,] keyBox = new HotkeyBox[Hotkeys.Ids.Length, 2];
-                ComboBox iconSize = new ComboBox();
-                {
-                    Label intro = new Label(); intro.AutoSize = true; intro.MaximumSize = new Size(S(510), 0); intro.Location = new Point(S(12), S(12));
-                    intro.Text = "Capture keys – click a box and press the keys you want. Delete or Backspace clears it.";
-                    Label hk1 = new Label(); hk1.Text = "Key"; hk1.AutoSize = true; hk1.Location = new Point(S(232), S(40)); hk1.Font = new Font(f.Font, FontStyle.Bold);
-                    Label hk2 = new Label(); hk2.Text = "Also"; hk2.AutoSize = true; hk2.Location = new Point(S(382), S(40)); hk2.Font = new Font(f.Font, FontStyle.Bold);
-                    Label note = new Label(); note.AutoSize = true; note.MaximumSize = new Size(S(510), 0); note.ForeColor = Color.FromArgb(170, 60, 0);
-                    note.Location = new Point(S(12), S(62 + Hotkeys.Ids.Length * KeyRow + 4));
-                    tGen.Controls.AddRange(new Control[] { intro, hk1, hk2, note });
-                    for (int i = 0; i < Hotkeys.Ids.Length; i++)
-                    {
-                        Label l = new Label(); l.Text = Hotkeys.Labels[i]; l.AutoSize = true; l.Location = new Point(S(12), S(64 + i * KeyRow));
-                        tGen.Controls.Add(l);
-                        for (int slot = 0; slot < 2; slot++)
-                        {
-                            HotkeyBox b = new HotkeyBox();
-                            b.SetBounds(S(230 + slot * 150), S(60 + i * KeyRow), S(140), S(24));
-                            b.Value = Hotkeys.Get(i, slot);
-                            b.Note = note;
-                            keyBox[i, slot] = b;
-                            tGen.Controls.Add(b);
-                        }
-                    }
-                    Button reset = new Button(); reset.Text = "Default keys"; reset.SetBounds(S(380), S(62 + Hotkeys.Ids.Length * KeyRow + 26), S(140), S(26));
-                    reset.Click += (s, e) => { for (int i = 0; i < Hotkeys.Ids.Length; i++) for (int slot = 0; slot < 2; slot++) keyBox[i, slot].Value = Hotkeys.Default(i, slot); note.Text = ""; };
-                    Label sepG = new Label(); sepG.BorderStyle = BorderStyle.Fixed3D; sepG.SetBounds(S(12), S(318), S(510), 2);
-                    Label li = new Label(); li.Text = "Tool icon size"; li.AutoSize = true; li.Location = new Point(S(12), S(334));
-                    iconSize.DropDownStyle = ComboBoxStyle.DropDownList;
-                    iconSize.Items.AddRange(new object[] { "Small (16 px)", "Medium (20 px)", "Large (24 px)" });
-                    int curIcon = SnapMeasure.Settings.GetInt("IconSize", 20);
-                    iconSize.SelectedIndex = curIcon <= 16 ? 0 : (curIcon >= 24 ? 2 : 1);
-                    iconSize.SetBounds(S(230), S(330), S(140), S(26));
-                    Label lin = new Label(); lin.Text = "(smaller in short windows)"; lin.MaximumSize = new Size(S(150), 0); lin.AutoSize = true;
-                    lin.ForeColor = Color.FromArgb(90, 90, 90); lin.Location = new Point(S(378), S(334));
-                    CheckBox cLock = new CheckBox(); cLock.Name = "lock"; cLock.AutoSize = true; cLock.Location = new Point(S(12), S(362));
-                    cLock.Text = "Editor: start with \"Keep inside\" locked (Ctrl+L switches it in the editor)";
-                    cLock.Checked = SnapMeasure.Settings.GetBool("LockInside", false);
-                    Label lLang = new Label(); lLang.Text = "Language"; lLang.AutoSize = true; lLang.Location = new Point(S(12), S(392));
-                    ComboBox lang = new ComboBox(); lang.Name = "lang"; lang.DropDownStyle = ComboBoxStyle.DropDownList;
-                    lang.Font = new Font("Malgun Gothic", f.Font.Size, GraphicsUnit.Pixel);     // shows 한국어 in English mode too
-                    lang.Items.AddRange(Lang.Names);
-                    lang.SelectedIndex = Math.Max(0, Array.IndexOf(Lang.Codes, Lang.Code));
-                    lang.SetBounds(S(230), S(388), S(140), S(26));
-                    Label lTheme = new Label(); lTheme.Text = "Appearance"; lTheme.AutoSize = true; lTheme.Location = new Point(S(12), S(420));
-                    ComboBox theme = new ComboBox(); theme.Name = "theme"; theme.DropDownStyle = ComboBoxStyle.DropDownList;
-                    theme.Items.AddRange(new object[] { "Same as Windows", "Light", "Dark" });
-                    theme.SelectedIndex = Theme.Mode == "Light" ? 1 : Theme.Mode == "Dark" ? 2 : 0;
-                    theme.SetBounds(S(230), S(416), S(140), S(26));
-                    // one shared note under both lists (beside them it wrapped into the rows below)
-                    Label lLangN = new Label(); lLangN.Text = "Language and appearance apply to new windows; the tray menu changes after a restart.";
-                    lLangN.AutoSize = true; lLangN.MaximumSize = new Size(S(510), 0);
-                    lLangN.ForeColor = Color.FromArgb(90, 90, 90); lLangN.Location = new Point(S(12), S(446));
-                    CheckBox cCount = new CheckBox(); cCount.Name = "count"; cCount.AutoSize = true; cCount.Location = new Point(S(12), S(466));
-                    cCount.Text = "Show the capture count in the editor's status bar";
-                    cCount.Checked = Usage.ShowCount;
-                    tGen.Controls.AddRange(new Control[] { reset, sepG, li, iconSize, lin, cLock, lLang, lang, lLangN, lTheme, theme, cCount });
-                }
-
-                // ---------- Capture ----------
-                {
-                    Label la = new Label(); la.Text = "After a capture (PrtSc, Ctrl+Shift+1 …, a click on the tray icon):"; la.AutoSize = true; la.Location = new Point(S(12), S(12));
-                    la.Font = new Font(f.Font, FontStyle.Bold);
-                    tCap.Controls.Add(la);
-                    // 1.4: a menu next to the pointer asks what to do (like Greenshot's "select destination dynamically"), or one fixed action
-                    CheckBox cMenu = new CheckBox(); cMenu.Name = "menu"; cMenu.AutoSize = true; cMenu.Location = new Point(S(24), S(36));
-                    cMenu.Text = "Show a menu to choose what to do with each capture"; cMenu.Checked = App.CaptureMenuOn;
-                    tCap.Controls.Add(cMenu);
-                    Label lIn = new Label(); lIn.Text = "In the menu:"; lIn.AutoSize = true; lIn.Location = new Point(S(44), S(62));
-                    tCap.Controls.Add(lIn);
-                    List<CheckBox> menuBoxes = new List<CheckBox>();
-                    for (int i = 0; i < App.MenuKeys.Length; i++)
-                    {
-                        CheckBox mb = new CheckBox(); mb.Name = "menu_" + App.MenuKeys[i]; mb.Text = App.MenuNames[i]; mb.AutoSize = true;
-                        mb.Location = new Point(S(i < 4 ? 140 : 340), S(62 + (i % 4) * 22));
-                        mb.Checked = App.MenuHas(App.MenuKeys[i]);
-                        menuBoxes.Add(mb);
-                        tCap.Controls.Add(mb);
-                    }
-                    Label lOff = new Label(); lOff.Text = "Without the menu:"; lOff.AutoSize = true; lOff.Location = new Point(S(44), S(158));
-                    ComboBox cAfter = new ComboBox(); cAfter.Name = "after"; cAfter.DropDownStyle = ComboBoxStyle.DropDownList;
-                    cAfter.Items.AddRange(new object[] { "Open the editor", "Copy to the clipboard", "Save to the save folder", "Copy and save" });
-                    cAfter.SelectedIndex = Math.Max(0, Math.Min(3, SnapMeasure.Settings.GetInt("AfterCapture", App.DefaultAfter)));
-                    cAfter.SetBounds(S(170), S(154), S(200), S(26));
-                    tCap.Controls.Add(lOff); tCap.Controls.Add(cAfter);
-                    Action menuState = () =>
-                    {
-                        foreach (CheckBox mb in menuBoxes) mb.Enabled = cMenu.Checked;
-                        lIn.Enabled = cMenu.Checked;
-                        cAfter.Enabled = lOff.Enabled = !cMenu.Checked;
-                    };
-                    cMenu.CheckedChanged += (s, e) => menuState();
-                    menuState();
-                    CheckBox cClip = new CheckBox(); cClip.Name = "clip"; cClip.Text = "When the editor opens, also copy the capture to the clipboard";
-                    cClip.AutoSize = true; cClip.Location = new Point(S(24), S(188)); cClip.Checked = SnapMeasure.Settings.GetBool("CopyOnCapture", true);
-                    Label sep = new Label(); sep.BorderStyle = BorderStyle.Fixed3D; sep.SetBounds(S(12), S(216), S(510), 2);
-                    CheckBox cCur = new CheckBox(); cCur.Name = "cursor"; cCur.Text = "Capture the mouse pointer"; cCur.AutoSize = true; cCur.Location = new Point(S(12), S(226));
-                    cCur.Checked = SnapMeasure.Settings.GetBool("CaptureCursor", false);
-                    CheckBox cSnd = new CheckBox(); cSnd.Name = "sound"; cSnd.Text = "Play a camera sound"; cSnd.AutoSize = true; cSnd.Location = new Point(S(12), S(250));
-                    cSnd.Checked = SnapMeasure.Settings.GetBool("CameraSound", false);
-                    CheckBox cNot = new CheckBox(); cNot.Name = "notify"; cNot.Text = "Show a notification when a capture is copied or saved"; cNot.AutoSize = true; cNot.Location = new Point(S(12), S(274));
-                    cNot.Checked = SnapMeasure.Settings.GetBool("Notify", true);
-                    CheckBox cMag = new CheckBox(); cMag.Name = "mag"; cMag.Text = "Show the magnifier while picking an area"; cMag.AutoSize = true; cMag.Location = new Point(S(12), S(298));
-                    cMag.Checked = SnapMeasure.Settings.GetBool("Magnifier", true);
-                    NumericUpDown nd = new NumericUpDown(); nd.Name = "delay"; nd.Minimum = 0; nd.Maximum = 10000; nd.Increment = 100;
-                    nd.Value = Math.Max(0, Math.Min(10000, SnapMeasure.Settings.GetInt("CaptureDelay", 0)));
-                    nd.SetBounds(S(12), S(324), S(80), S(26));
-                    Label ld = new Label(); ld.Text = "milliseconds to wait before capturing (lets menus close)"; ld.AutoSize = true; ld.Location = new Point(S(98), S(327));
-                    Label sep2 = new Label(); sep2.BorderStyle = BorderStyle.Fixed3D; sep2.SetBounds(S(12), S(360), S(510), 2);
-                    CheckBox cMatch = new CheckBox(); cMatch.Name = "match"; cMatch.Text = "Size the editor window to fit the capture";
-                    WrapBox(cMatch, new Rectangle(S(12), S(370), S(510), S(40)));
-                    cMatch.Checked = SnapMeasure.Settings.GetBool("MatchCaptureSize", false);                    foreach (Control c in new Control[] { cClip, sep, cCur, cSnd, cNot, cMag, nd, ld, sep2, cMatch }) tCap.Controls.Add(c);
-                }
-
-                // ---------- Output ----------
-                TabPage tp = tOut;
-                Func<string, int, Label> lab = (t, y) =>
-                {
-                    Label l = new Label(); l.Text = t; l.AutoSize = true; l.Location = new Point(S(12), S(y + 4)); tp.Controls.Add(l); return l;
-                };
-                lab("Save folder", 14); lab("File name", 48); lab("Example", 80); lab("Image format", 112);
-                Label lq = lab("JPEG quality", 146);
-
-                TextBox folder = new TextBox(); folder.Text = Settings.SaveFolder; folder.SetBounds(S(120), S(14), S(340), S(26));
-                Button browse = new Button(); browse.Text = "…"; browse.SetBounds(S(466), S(13), S(40), S(26));
-                browse.Click += (s, e) =>
-                {
-                    using (FolderBrowserDialog d = new FolderBrowserDialog())
-                    {
-                        d.Description = "Where should Save (Ctrl+S) put your pictures?";
-                        try { d.SelectedPath = folder.Text; } catch { }
-                        if (d.ShowDialog(f) == DialogResult.OK) folder.Text = d.SelectedPath;
-                    }
-                };
-                TextBox pattern = new TextBox(); pattern.Text = Output.Pattern; pattern.SetBounds(S(120), S(48), S(340), S(26));
-                Button help = new Button(); help.Text = "?"; help.SetBounds(S(466), S(47), S(40), S(26));
-                help.Click += (s, e) => MessageBox.Show(f,
-                    "Placeholders you can use in the file name:\n\n" +
-                    "${capturetime:yyyy-MM-dd HH_mm_ss}   date and time in any format\n" +
-                    "${date}   e.g. 2026-11-18\n" +
-                    "${time}   e.g. 14-05-33\n" +
-                    "${title}   the window or capture name\n" +
-                    "${n}   running number 001, 002 … (${n:D4} = 0001)\n\n" +
-                    "Characters that aren't allowed in file names become _ .",
-                    "File name pattern", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                // one line, cut with "…" at the tab's edge (a long title ran off the window)
-                Label example = new Label(); example.AutoSize = false; example.AutoEllipsis = true; example.ForeColor = Color.FromArgb(0, 90, 170);
-                example.SetBounds(S(120), S(84), S(400), S(20));
-                ComboBox fmt = new ComboBox(); fmt.DropDownStyle = ComboBoxStyle.DropDownList;
-                fmt.Items.AddRange(Output.FormatNames);
-                fmt.SetBounds(S(120), S(112), S(340), S(26));
-                fmt.SelectedIndex = Array.IndexOf(Output.Formats, Output.Format);
-                TrackBar q = new TrackBar(); q.Minimum = 10; q.Maximum = 100; q.TickStyle = TickStyle.None; q.AutoSize = false;
-                q.SetBounds(S(116), S(144), S(300), S(28)); q.Value = Output.JpegQuality;
-                Label ql = new Label(); ql.AutoSize = true; ql.Location = new Point(S(424), S(150)); ql.Text = q.Value + " %";
-                q.ValueChanged += (s, e) => ql.Text = q.Value + " %";
-                CheckBox proj = new CheckBox(); proj.Text = "Ctrl+S also saves an editable .snapm project next to the picture";
-                proj.AutoSize = true; proj.Location = new Point(S(14), S(186)); proj.Checked = Output.SaveProject;
-                CheckBox copy = new CheckBox(); copy.Text = "Copy the file path to the clipboard after saving";
-                copy.AutoSize = true; copy.Location = new Point(S(14), S(212)); copy.Checked = Output.CopyPath;
-                CheckBox explorer = new CheckBox(); explorer.Text = "Show .snapm projects with their picture in File Explorer (thumbnails and preview pane)";
-                explorer.AutoSize = true; explorer.MaximumSize = new Size(S(510), 0); explorer.Location = new Point(S(14), S(238));
-                explorer.Checked = ShellPreview.Supported && ShellPreview.IsOn; explorer.Enabled = ShellPreview.Supported;
-                if (!ShellPreview.Supported) explorer.Text += " – not in the Store version yet";
-                bool paneWas = ShellPreview.Supported && ShellPreview.PaneIsOn;
-                CheckBox pane = new CheckBox(); pane.Text = "Also in the preview pane (Alt+P), and for projects from other PCs – Windows asks for administrator approval once";
-                WrapBox(pane, new Rectangle(S(34), S(262), S(490), S(40)));
-                pane.Checked = paneWas; pane.Enabled = ShellPreview.Supported;
-
-                Action update = () =>
-                {
-                    string ext = fmt.SelectedIndex >= 0 ? Output.Formats[fmt.SelectedIndex] : "png";
-                    string n = Output.MakeName(pattern.Text, DateTime.Now, "Autodesk AutoCAD LT 2026 - [plan.dwg]", 1);
-                    example.Text = n + "." + ext + (proj.Checked ? "   +   " + n + ".snapm" : "");
-                    q.Enabled = lq.Enabled = ql.Enabled = ext == "jpg" || ext == "pdf";     // the whole row greys out for PNG
-                };
-                pattern.TextChanged += (s, e) => update();
-                fmt.SelectedIndexChanged += (s, e) => update();
-                proj.CheckedChanged += (s, e) => update();
-                update();
-
-                foreach (Control c in new Control[] { folder, browse, pattern, help, example, fmt, q, ql, proj, copy, explorer, pane }) tOut.Controls.Add(c);
-
-                // ---------- Styles (1.4): remember the user's own colours, line ends, text and numbering ----------
-                {
-                    Label lh = new Label(); lh.Text = "Your styles"; lh.AutoSize = true; lh.Location = new Point(S(12), S(12)); lh.Font = new Font(f.Font, FontStyle.Bold);
-                    CheckBox cRem = new CheckBox(); cRem.Name = "remember"; cRem.Checked = StylePrefs.On;
-                    cRem.Text = "Remember my styles: new editors start with the colours, line widths, arrowheads, text and font, and marker numbering I used last";
-                    WrapBox(cRem, new Rectangle(S(12), S(38), S(510), S(40)));
-                    Label lx = new Label(); lx.AutoSize = true; lx.MaximumSize = new Size(S(490), 0); lx.Location = new Point(S(32), S(84));
-                    lx.ForeColor = Color.FromArgb(90, 90, 90);
-                    lx.Text = "They are saved when you close an editor. Off: every editor starts with SnapMeasure's own styles.";
-                    EditorForm ed = owner as EditorForm;
-                    if (ed == null) foreach (Form of in Application.OpenForms) { EditorForm e2 = of as EditorForm; if (e2 != null) ed = e2; }
-                    Label st = new Label(); st.AutoSize = true; st.MaximumSize = new Size(S(490), 0); st.Location = new Point(S(12), S(170));
-                    st.ForeColor = Color.FromArgb(0, 110, 60);
-                    Button bSaveNow = new Button(); bSaveNow.Text = "Save current styles"; bSaveNow.SetBounds(S(12), S(126), S(190), S(30));
-                    bSaveNow.Enabled = ed != null;
-                    if (ed == null) new ToolTip().SetToolTip(bSaveNow, "Open an editor first: its styles are the ones saved");
-                    bSaveNow.Click += (s, e) =>
-                    {
-                        if (ed == null || ed.IsDisposed) return;
-                        bool ok = StylePrefs.Save(ed.CanvasControl);
-                        if (ok) cRem.Checked = true;
-                        st.Text = Lang.T(ok ? "Saved. New editors start with these styles." : "Could not save the styles.");
-                    };
-                    Button bReset = new Button(); bReset.Text = "Reset to SnapMeasure's styles"; bReset.SetBounds(S(212), S(126), S(230), S(30));
-                    bReset.Click += (s, e) =>
-                    {
-                        StylePrefs.Reset();
-                        st.Text = Lang.T("Done. New editors start with SnapMeasure's own styles.");
-                    };
-                    foreach (Control c in new Control[] { lh, cRem, lx, bSaveNow, bReset, st }) tSty.Controls.Add(c);
-                }
-                // ---------- About ----------
-                {
-                    PictureBox logo = new PictureBox(); logo.Image = AppIcon.Render(S(56)); logo.SetBounds(S(14), S(14), S(56), S(56));
-                    f.FormClosed += (s, e) => { Image im = logo.Image; logo.Image = null; if (im != null) im.Dispose(); };
-                    Label name = new Label(); name.Text = AppInfo.Name + "  " + AppInfo.Version; name.Font = Native.UiFont("Segoe UI", 15f, k, FontStyle.Bold);
-                    name.AutoSize = true; name.Location = new Point(S(82), S(12));
-                    Label sub = new Label(); sub.UseMnemonic = false; sub.AutoSize = true; sub.ForeColor = Color.FromArgb(90, 90, 90); sub.Location = new Point(S(84), S(46));
-                    sub.Text = "Portable screenshot, measuring & quantity takeoff tool\nMade by " + AppInfo.Author + "  ·  free and open source (MIT licence)";
-                    LinkLabel repo = new LinkLabel(); repo.Text = AppInfo.RepoUrl.Replace("https://", ""); repo.AutoSize = true; repo.Location = new Point(S(84), S(84));
-                    repo.LinkClicked += (s, e) => AppInfo.OpenUrl(AppInfo.RepoUrl);
-                    LinkLabel store = new LinkLabel(); store.Text = "Microsoft Store"; store.AutoSize = true;
-                    store.Location = new Point(S(84) + TextRenderer.MeasureText(repo.Text, f.Font).Width + S(24), S(84));
-                    store.LinkClicked += (s, e) => AppInfo.OpenUrl(AppInfo.StoreUrl);
-                    new ToolTip().SetToolTip(store, "SnapMeasure in the Microsoft Store: signed, and it updates itself");
-                    LinkLabel upd = new LinkLabel(); upd.Text = "Check for updates"; upd.AutoSize = true; upd.Location = new Point(S(84), S(106));
-                    LinkLabel iss = new LinkLabel(); iss.Text = "Report a problem or ask for a feature"; iss.AutoSize = true; iss.Location = new Point(S(220), S(106));
-                    iss.LinkClicked += (s, e) => AppInfo.OpenUrl(AppInfo.IssuesUrl);
-                    LinkLabel coffee = new LinkLabel(); coffee.Text = "☕ Buy me a coffee — keep SnapMeasure free"; coffee.AutoSize = true; coffee.Location = new Point(S(84), S(128));
-                    coffee.LinkClicked += (s, e) => AppInfo.OpenUrl(AppInfo.SupportUrl);
-                    new ToolTip().SetToolTip(coffee, "Optional. Nothing in SnapMeasure is locked.");
-                    // 1.4.2: the user's own total (kept only on this PC), plain and small: "Captures: 28"
-                    Label thanks = new Label(); thanks.AutoSize = true; thanks.UseMnemonic = false;
-                    thanks.Font = Native.UiFont("Segoe UI", 8f, k);
-                    thanks.ForeColor = Color.FromArgb(120, 120, 120);
-                    thanks.Location = new Point(S(84) + TextRenderer.MeasureText(Lang.T(coffee.Text), f.Font).Width + S(24), S(129));
-                    int nCap = Usage.Captures;
-                    thanks.Text = Lang.T("Captures:") + " " + nCap.ToString("N0", CultureInfo.CurrentCulture);
-                    thanks.Visible = nCap > 0;
-                    new ToolTip().SetToolTip(thanks, Lang.T("Captures on this PC. Never sent anywhere."));
-                    thanks.Name = "thanks";
-                    Label us = new Label(); us.AutoSize = true; us.ForeColor = Color.FromArgb(90, 90, 90); us.Location = new Point(S(84), S(150));
-                    upd.LinkClicked += (s, e) => { us.Text = Lang.T("Checking GitHub…"); UpdateCheck.Start(f, m => us.Text = m); };
-                    if (AppInfo.IsStoreApp)
-                    {
-                        // the Microsoft Store keeps this copy up to date
-                        upd.Visible = false;
-                        us.Text = Lang.T("Installed from the Microsoft Store – updates arrive through the Store.");
-                        iss.Location = upd.Location;
-                    }
-                    TextBox keys = new TextBox(); keys.Multiline = true; keys.ReadOnly = true; keys.ScrollBars = ScrollBars.Vertical;
-                    keys.BackColor = Color.FromArgb(247, 248, 250); keys.Font = Native.UiFont("Consolas", 8.5f, k);
-                    keys.Text = AboutText.Shortcuts(App.FailedHotkeys).Replace("\r\n", "\n").Replace("\n", "\r\n");
-                    keys.SetBounds(S(12), S(176), S(512), S(220));
-                    foreach (Control c in new Control[] { logo, name, sub, repo, store, upd, iss, coffee, thanks, us, keys }) tAbout.Controls.Add(c);
-                }
+                Action saveLook;
+                Func<bool> saveKeys = GeneralTab(f, tGen, S, out saveLook);
+                Action saveCapture = CaptureTab(f, tCap, S);
+                Func<bool> saveOutput = OutputTab(f, tOut, S);
+                Action saveStyles = StylesTab(f, owner, tSty, S);
+                AboutTab(f, tAbout, k, S);
 
                 tabs.SelectedIndex = Math.Max(0, Math.Min(tabs.TabCount - 1, startTab));
                 Buttons(f, k);
                 while (f.ShowDialog(owner) == DialogResult.OK)
                 {
-                    // the same key may not start two different captures
-                    Dictionary<Keys, string> used = new Dictionary<Keys, string>();
-                    string clash = null;
-                    for (int i = 0; i < Hotkeys.Ids.Length && clash == null; i++)
-                        for (int slot = 0; slot < 2; slot++)
-                        {
-                            Keys kk = keyBox[i, slot].Value;
-                            if (kk == Keys.None) continue;
-                            string other;
-                            if (used.TryGetValue(kk, out other) && other != Hotkeys.Labels[i]) { clash = Hotkeys.Text(kk) + " is set for both \"" + other + "\" and \"" + Hotkeys.Labels[i] + "\"."; break; }
-                            used[kk] = Hotkeys.Labels[i];
-                        }
-                    if (clash != null) { tabs.SelectedTab = tGen; MessageBox.Show(f, clash + "\n\nGive each capture its own keys.", "Settings"); continue; }
-                    for (int i = 0; i < Hotkeys.Ids.Length; i++)
-                        for (int slot = 0; slot < 2; slot++) Hotkeys.Set(i, slot, keyBox[i, slot].Value);
-                    int iconWas = SnapMeasure.Settings.GetInt("IconSize", 20), iconNow = iconSize.SelectedIndex == 0 ? 16 : iconSize.SelectedIndex == 2 ? 24 : 20;
-                    SnapMeasure.Settings.Set("IconSize", iconNow.ToString(CultureInfo.InvariantCulture));
-                    if (iconWas != iconNow)
-                    {
-                        // open editors take the new size at once (not only new windows)
-                        List<EditorForm> eds = new List<EditorForm>();
-                        foreach (Form of in Application.OpenForms) { EditorForm ef = of as EditorForm; if (ef != null) eds.Add(ef); }
-                        foreach (EditorForm ef in eds) ef.RebuildBars();
-                    }
-                    CheckBox lockBox = tGen.Controls["lock"] as CheckBox;
-                    if (lockBox != null) SnapMeasure.Settings.Set("LockInside", lockBox.Checked ? "1" : "0");
-                    ComboBox langBox = tGen.Controls["lang"] as ComboBox;
-                    if (langBox != null && langBox.SelectedIndex >= 0) SnapMeasure.Settings.Set("Language", Lang.Codes[langBox.SelectedIndex]);
-
-                    string dir = folder.Text.Trim();
-                    bool okDir = false;
-                    try { okDir = dir.Length > 0 && Path.IsPathRooted(dir); if (okDir) Directory.CreateDirectory(dir); }
-                    catch (Exception) { okDir = false; }
-                    if (!okDir) { tabs.SelectedTab = tOut; MessageBox.Show(f, "Choose a folder that exists or can be created, e.g. C:\\Users\\you\\Pictures\\SnapMeasure", "Settings"); continue; }
-                    SnapMeasure.Settings.Set("SaveFolder", dir);
-                    SnapMeasure.Settings.Set("FilePattern", string.IsNullOrWhiteSpace(pattern.Text) ? Output.DefaultPattern : pattern.Text.Trim());
-                    SnapMeasure.Settings.Set("ImageFormat", Output.Formats[Math.Max(0, fmt.SelectedIndex)]);
-                    SnapMeasure.Settings.Set("JpegQuality", q.Value.ToString(CultureInfo.InvariantCulture));
-                    SnapMeasure.Settings.Set("SaveProjectToo", proj.Checked ? "1" : "0");
-                    SnapMeasure.Settings.Set("CopyPathOnSave", copy.Checked ? "1" : "0");
-                    if (ShellPreview.Supported && explorer.Checked != ShellPreview.IsOn)
-                    {
-                        SnapMeasure.Settings.Set("ExplorerPreview", explorer.Checked ? "1" : "0");
-                        string note = ShellPreview.Set(explorer.Checked);
-                        if (note != null) MessageBox.Show(f, note, "Settings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    }
-                    if (ShellPreview.Supported && pane.Checked != paneWas)
-                    {
-                        string note = ShellPreview.SetPane(f, pane.Checked);
-                        if (note != null) MessageBox.Show(f, note, "Settings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    }
-                    Func<string, bool> chk = n => { CheckBox c = tCap.Controls[n] as CheckBox; return c != null && c.Checked; };
-                    SnapMeasure.Settings.Set("CaptureMenu", chk("menu") ? "1" : "0");
-                    List<string> inMenu = new List<string>();
-                    foreach (string mk in App.MenuKeys) if (chk("menu_" + mk)) inMenu.Add(mk);
-                    SnapMeasure.Settings.Set("CaptureMenuItems", inMenu.Count == 0 ? "none" : string.Join(",", inMenu.ToArray()));
-                    ComboBox afterBox = tCap.Controls["after"] as ComboBox;
-                    if (afterBox != null) SnapMeasure.Settings.Set("AfterCapture", Math.Max(0, afterBox.SelectedIndex).ToString(CultureInfo.InvariantCulture));
-                    SnapMeasure.Settings.Set("CopyOnCapture", chk("clip") ? "1" : "0");
-                    SnapMeasure.Settings.Set("CaptureCursor", chk("cursor") ? "1" : "0");
-                    SnapMeasure.Settings.Set("CameraSound", chk("sound") ? "1" : "0");
-                    SnapMeasure.Settings.Set("Notify", chk("notify") ? "1" : "0");
-                    SnapMeasure.Settings.Set("Magnifier", chk("mag") ? "1" : "0");
-                    SnapMeasure.Settings.Set("MatchCaptureSize", chk("match") ? "1" : "0");
-                    CheckBox cc = tGen.Controls["count"] as CheckBox;
-                    if (cc != null) SnapMeasure.Settings.Set("ShowCaptureCount", cc.Checked ? "1" : "0");
-                    ComboBox thm = tGen.Controls["theme"] as ComboBox;
-                    if (thm != null)
-                    {
-                        string was = Theme.Mode, now = thm.SelectedIndex == 1 ? "Light" : thm.SelectedIndex == 2 ? "Dark" : "Auto";
-                        if (now != was) { SnapMeasure.Settings.Set("Theme", now); Theme.Reset(); }
-                    }
-                    CheckBox remBox = tSty.Controls["remember"] as CheckBox;
-                    if (remBox != null) SnapMeasure.Settings.Set("RememberStyles", remBox.Checked ? "1" : "0");
-                    NumericUpDown dl = tCap.Controls["delay"] as NumericUpDown;
-                    if (dl != null) SnapMeasure.Settings.Set("CaptureDelay", ((int)dl.Value).ToString(CultureInfo.InvariantCulture));
+                    if (!saveKeys() || !saveOutput()) continue;     // a clash or a bad folder: the window stays open
+                    saveCapture();
+                    saveLook();
+                    saveStyles();
                     return;
                 }
+            }
+        }
+
+        static Func<bool> GeneralTab(Form f, TabPage tGen, Func<float, int> S, out Action saveLook)
+        {
+            // ---------- General: capture keys and icon size ----------
+            HotkeyBox[,] keyBox = new HotkeyBox[Hotkeys.Ids.Length, 2];
+            ComboBox iconSize = new ComboBox();
+            {
+                Label intro = new Label(); intro.AutoSize = true; intro.MaximumSize = new Size(S(510), 0); intro.Location = new Point(S(12), S(12));
+                intro.Text = "Capture keys – click a box and press the keys you want. Delete or Backspace clears it.";
+                Label hk1 = new Label(); hk1.Text = "Key"; hk1.AutoSize = true; hk1.Location = new Point(S(232), S(40)); hk1.Font = new Font(f.Font, FontStyle.Bold);
+                Label hk2 = new Label(); hk2.Text = "Also"; hk2.AutoSize = true; hk2.Location = new Point(S(382), S(40)); hk2.Font = new Font(f.Font, FontStyle.Bold);
+                Label note = new Label(); note.AutoSize = true; note.MaximumSize = new Size(S(510), 0); note.ForeColor = Color.FromArgb(170, 60, 0);
+                note.Location = new Point(S(12), S(62 + Hotkeys.Ids.Length * KeyRow + 4));
+                tGen.Controls.AddRange(new Control[] { intro, hk1, hk2, note });
+                for (int i = 0; i < Hotkeys.Ids.Length; i++)
+                {
+                    Label l = new Label(); l.Text = Hotkeys.Labels[i]; l.AutoSize = true; l.Location = new Point(S(12), S(64 + i * KeyRow));
+                    tGen.Controls.Add(l);
+                    for (int slot = 0; slot < 2; slot++)
+                    {
+                        HotkeyBox b = new HotkeyBox();
+                        b.SetBounds(S(230 + slot * 150), S(60 + i * KeyRow), S(140), S(24));
+                        b.Value = Hotkeys.Get(i, slot);
+                        b.Note = note;
+                        keyBox[i, slot] = b;
+                        tGen.Controls.Add(b);
+                    }
+                }
+                Button reset = new Button(); reset.Text = "Default keys"; reset.SetBounds(S(380), S(62 + Hotkeys.Ids.Length * KeyRow + 26), S(140), S(26));
+                reset.Click += (s, e) => { for (int i = 0; i < Hotkeys.Ids.Length; i++) for (int slot = 0; slot < 2; slot++) keyBox[i, slot].Value = Hotkeys.Default(i, slot); note.Text = ""; };
+                Label sepG = new Label(); sepG.BorderStyle = BorderStyle.Fixed3D; sepG.SetBounds(S(12), S(318), S(510), 2);
+                Label li = new Label(); li.Text = "Tool icon size"; li.AutoSize = true; li.Location = new Point(S(12), S(334));
+                iconSize.DropDownStyle = ComboBoxStyle.DropDownList;
+                iconSize.Items.AddRange(new object[] { "Small (16 px)", "Medium (20 px)", "Large (24 px)" });
+                int curIcon = SnapMeasure.Settings.GetInt("IconSize", 20);
+                iconSize.SelectedIndex = curIcon <= 16 ? 0 : (curIcon >= 24 ? 2 : 1);
+                iconSize.SetBounds(S(230), S(330), S(140), S(26));
+                Label lin = new Label(); lin.Text = "(smaller in short windows)"; lin.MaximumSize = new Size(S(150), 0); lin.AutoSize = true;
+                lin.ForeColor = Color.FromArgb(90, 90, 90); lin.Location = new Point(S(378), S(334));
+                CheckBox cLock = new CheckBox(); cLock.Name = "lock"; cLock.AutoSize = true; cLock.Location = new Point(S(12), S(362));
+                cLock.Text = "Editor: start with \"Keep inside\" locked (Ctrl+L switches it in the editor)";
+                cLock.Checked = SnapMeasure.Settings.GetBool("LockInside", false);
+                Label lLang = new Label(); lLang.Text = "Language"; lLang.AutoSize = true; lLang.Location = new Point(S(12), S(392));
+                ComboBox lang = new ComboBox(); lang.Name = "lang"; lang.DropDownStyle = ComboBoxStyle.DropDownList;
+                lang.Font = new Font("Malgun Gothic", f.Font.Size, GraphicsUnit.Pixel);     // shows 한국어 in English mode too
+                lang.Items.AddRange(Lang.Names);
+                lang.SelectedIndex = Math.Max(0, Array.IndexOf(Lang.Codes, Lang.Code));
+                lang.SetBounds(S(230), S(388), S(140), S(26));
+                Label lTheme = new Label(); lTheme.Text = "Appearance"; lTheme.AutoSize = true; lTheme.Location = new Point(S(12), S(420));
+                ComboBox theme = new ComboBox(); theme.Name = "theme"; theme.DropDownStyle = ComboBoxStyle.DropDownList;
+                theme.Items.AddRange(new object[] { "Same as Windows", "Light", "Dark" });
+                theme.SelectedIndex = Theme.Mode == "Light" ? 1 : Theme.Mode == "Dark" ? 2 : 0;
+                theme.SetBounds(S(230), S(416), S(140), S(26));
+                // one shared note under both lists (beside them it wrapped into the rows below)
+                Label lLangN = new Label(); lLangN.Text = "Language and appearance apply to new windows; the tray menu changes after a restart.";
+                lLangN.AutoSize = true; lLangN.MaximumSize = new Size(S(510), 0);
+                lLangN.ForeColor = Color.FromArgb(90, 90, 90); lLangN.Location = new Point(S(12), S(446));
+                CheckBox cCount = new CheckBox(); cCount.Name = "count"; cCount.AutoSize = true; cCount.Location = new Point(S(12), S(466));
+                cCount.Text = "Show the capture count in the editor's status bar";
+                cCount.Checked = Usage.ShowCount;
+                tGen.Controls.AddRange(new Control[] { reset, sepG, li, iconSize, lin, cLock, lLang, lang, lLangN, lTheme, theme, cCount });
+            }
+
+            saveLook = () =>
+            {
+                CheckBox cc = tGen.Controls["count"] as CheckBox;
+                if (cc != null) SnapMeasure.Settings.Set("ShowCaptureCount", cc.Checked ? "1" : "0");
+                ComboBox thm = tGen.Controls["theme"] as ComboBox;
+                if (thm != null)
+                {
+                    string was = Theme.Mode, now = thm.SelectedIndex == 1 ? "Light" : thm.SelectedIndex == 2 ? "Dark" : "Auto";
+                    if (now != was) { SnapMeasure.Settings.Set("Theme", now); Theme.Reset(); }
+                }
+            };
+            return () =>
+            {
+                // the same key may not start two different captures
+                Dictionary<Keys, string> used = new Dictionary<Keys, string>();
+                string clash = null;
+                for (int i = 0; i < Hotkeys.Ids.Length && clash == null; i++)
+                    for (int slot = 0; slot < 2; slot++)
+                    {
+                        Keys kk = keyBox[i, slot].Value;
+                        if (kk == Keys.None) continue;
+                        string other;
+                        if (used.TryGetValue(kk, out other) && other != Hotkeys.Labels[i]) { clash = Hotkeys.Text(kk) + " is set for both \"" + other + "\" and \"" + Hotkeys.Labels[i] + "\"."; break; }
+                        used[kk] = Hotkeys.Labels[i];
+                    }
+                if (clash != null) { ((TabControl)tGen.Parent).SelectedTab = tGen; MessageBox.Show(f, clash + "\n\nGive each capture its own keys.", "Settings"); return false; }
+                for (int i = 0; i < Hotkeys.Ids.Length; i++)
+                    for (int slot = 0; slot < 2; slot++) Hotkeys.Set(i, slot, keyBox[i, slot].Value);
+                int iconWas = SnapMeasure.Settings.GetInt("IconSize", 20), iconNow = iconSize.SelectedIndex == 0 ? 16 : iconSize.SelectedIndex == 2 ? 24 : 20;
+                SnapMeasure.Settings.Set("IconSize", iconNow.ToString(CultureInfo.InvariantCulture));
+                if (iconWas != iconNow)
+                {
+                    // open editors take the new size at once (not only new windows)
+                    List<EditorForm> eds = new List<EditorForm>();
+                    foreach (Form of in Application.OpenForms) { EditorForm ef = of as EditorForm; if (ef != null) eds.Add(ef); }
+                    foreach (EditorForm ef in eds) ef.RebuildBars();
+                }
+                CheckBox lockBox = tGen.Controls["lock"] as CheckBox;
+                if (lockBox != null) SnapMeasure.Settings.Set("LockInside", lockBox.Checked ? "1" : "0");
+                ComboBox langBox = tGen.Controls["lang"] as ComboBox;
+                if (langBox != null && langBox.SelectedIndex >= 0) SnapMeasure.Settings.Set("Language", Lang.Codes[langBox.SelectedIndex]);
+                return true;
+            };
+        }
+
+        static Action CaptureTab(Form f, TabPage tCap, Func<float, int> S)
+        {
+            // ---------- Capture ----------
+            {
+                Label la = new Label(); la.Text = "After a capture (PrtSc, Ctrl+Shift+1 …, a click on the tray icon):"; la.AutoSize = true; la.Location = new Point(S(12), S(12));
+                la.Font = new Font(f.Font, FontStyle.Bold);
+                tCap.Controls.Add(la);
+                // 1.4: a menu next to the pointer asks what to do (like Greenshot's "select destination dynamically"), or one fixed action
+                CheckBox cMenu = new CheckBox(); cMenu.Name = "menu"; cMenu.AutoSize = true; cMenu.Location = new Point(S(24), S(36));
+                cMenu.Text = "Show a menu to choose what to do with each capture"; cMenu.Checked = App.CaptureMenuOn;
+                tCap.Controls.Add(cMenu);
+                Label lIn = new Label(); lIn.Text = "In the menu:"; lIn.AutoSize = true; lIn.Location = new Point(S(44), S(62));
+                tCap.Controls.Add(lIn);
+                List<CheckBox> menuBoxes = new List<CheckBox>();
+                for (int i = 0; i < App.MenuKeys.Length; i++)
+                {
+                    CheckBox mb = new CheckBox(); mb.Name = "menu_" + App.MenuKeys[i]; mb.Text = App.MenuNames[i]; mb.AutoSize = true;
+                    mb.Location = new Point(S(i < 4 ? 140 : 340), S(62 + (i % 4) * 22));
+                    mb.Checked = App.MenuHas(App.MenuKeys[i]);
+                    menuBoxes.Add(mb);
+                    tCap.Controls.Add(mb);
+                }
+                Label lOff = new Label(); lOff.Text = "Without the menu:"; lOff.AutoSize = true; lOff.Location = new Point(S(44), S(158));
+                ComboBox cAfter = new ComboBox(); cAfter.Name = "after"; cAfter.DropDownStyle = ComboBoxStyle.DropDownList;
+                cAfter.Items.AddRange(new object[] { "Open the editor", "Copy to the clipboard", "Save to the save folder", "Copy and save" });
+                cAfter.SelectedIndex = Math.Max(0, Math.Min(3, SnapMeasure.Settings.GetInt("AfterCapture", App.DefaultAfter)));
+                cAfter.SetBounds(S(170), S(154), S(200), S(26));
+                tCap.Controls.Add(lOff); tCap.Controls.Add(cAfter);
+                Action menuState = () =>
+                {
+                    foreach (CheckBox mb in menuBoxes) mb.Enabled = cMenu.Checked;
+                    lIn.Enabled = cMenu.Checked;
+                    cAfter.Enabled = lOff.Enabled = !cMenu.Checked;
+                };
+                cMenu.CheckedChanged += (s, e) => menuState();
+                menuState();
+                CheckBox cClip = new CheckBox(); cClip.Name = "clip"; cClip.Text = "When the editor opens, also copy the capture to the clipboard";
+                cClip.AutoSize = true; cClip.Location = new Point(S(24), S(188)); cClip.Checked = SnapMeasure.Settings.GetBool("CopyOnCapture", true);
+                Label sep = new Label(); sep.BorderStyle = BorderStyle.Fixed3D; sep.SetBounds(S(12), S(216), S(510), 2);
+                CheckBox cCur = new CheckBox(); cCur.Name = "cursor"; cCur.Text = "Capture the mouse pointer"; cCur.AutoSize = true; cCur.Location = new Point(S(12), S(226));
+                cCur.Checked = SnapMeasure.Settings.GetBool("CaptureCursor", false);
+                CheckBox cSnd = new CheckBox(); cSnd.Name = "sound"; cSnd.Text = "Play a camera sound"; cSnd.AutoSize = true; cSnd.Location = new Point(S(12), S(250));
+                cSnd.Checked = SnapMeasure.Settings.GetBool("CameraSound", false);
+                CheckBox cNot = new CheckBox(); cNot.Name = "notify"; cNot.Text = "Show a notification when a capture is copied or saved"; cNot.AutoSize = true; cNot.Location = new Point(S(12), S(274));
+                cNot.Checked = SnapMeasure.Settings.GetBool("Notify", true);
+                CheckBox cMag = new CheckBox(); cMag.Name = "mag"; cMag.Text = "Show the magnifier while picking an area"; cMag.AutoSize = true; cMag.Location = new Point(S(12), S(298));
+                cMag.Checked = SnapMeasure.Settings.GetBool("Magnifier", true);
+                NumericUpDown nd = new NumericUpDown(); nd.Name = "delay"; nd.Minimum = 0; nd.Maximum = 10000; nd.Increment = 100;
+                nd.Value = Math.Max(0, Math.Min(10000, SnapMeasure.Settings.GetInt("CaptureDelay", 0)));
+                nd.SetBounds(S(12), S(324), S(80), S(26));
+                Label ld = new Label(); ld.Text = "milliseconds to wait before capturing (lets menus close)"; ld.AutoSize = true; ld.Location = new Point(S(98), S(327));
+                Label sep2 = new Label(); sep2.BorderStyle = BorderStyle.Fixed3D; sep2.SetBounds(S(12), S(360), S(510), 2);
+                CheckBox cMatch = new CheckBox(); cMatch.Name = "match"; cMatch.Text = "Size the editor window to fit the capture";
+                WrapBox(cMatch, new Rectangle(S(12), S(370), S(510), S(40)));
+                cMatch.Checked = SnapMeasure.Settings.GetBool("MatchCaptureSize", false);                    foreach (Control c in new Control[] { cClip, sep, cCur, cSnd, cNot, cMag, nd, ld, sep2, cMatch }) tCap.Controls.Add(c);
+            }
+
+            return () =>
+            {
+                Func<string, bool> chk = n => { CheckBox c = tCap.Controls[n] as CheckBox; return c != null && c.Checked; };
+                SnapMeasure.Settings.Set("CaptureMenu", chk("menu") ? "1" : "0");
+                List<string> inMenu = new List<string>();
+                foreach (string mk in App.MenuKeys) if (chk("menu_" + mk)) inMenu.Add(mk);
+                SnapMeasure.Settings.Set("CaptureMenuItems", inMenu.Count == 0 ? "none" : string.Join(",", inMenu.ToArray()));
+                ComboBox afterBox = tCap.Controls["after"] as ComboBox;
+                if (afterBox != null) SnapMeasure.Settings.Set("AfterCapture", Math.Max(0, afterBox.SelectedIndex).ToString(CultureInfo.InvariantCulture));
+                SnapMeasure.Settings.Set("CopyOnCapture", chk("clip") ? "1" : "0");
+                SnapMeasure.Settings.Set("CaptureCursor", chk("cursor") ? "1" : "0");
+                SnapMeasure.Settings.Set("CameraSound", chk("sound") ? "1" : "0");
+                SnapMeasure.Settings.Set("Notify", chk("notify") ? "1" : "0");
+                SnapMeasure.Settings.Set("Magnifier", chk("mag") ? "1" : "0");
+                SnapMeasure.Settings.Set("MatchCaptureSize", chk("match") ? "1" : "0");
+                NumericUpDown dl = tCap.Controls["delay"] as NumericUpDown;
+                if (dl != null) SnapMeasure.Settings.Set("CaptureDelay", ((int)dl.Value).ToString(CultureInfo.InvariantCulture));
+            };
+        }
+
+        static Func<bool> OutputTab(Form f, TabPage tOut, Func<float, int> S)
+        {
+            // ---------- Output ----------
+            TabPage tp = tOut;
+            Func<string, int, Label> lab = (t, y) =>
+            {
+                Label l = new Label(); l.Text = t; l.AutoSize = true; l.Location = new Point(S(12), S(y + 4)); tp.Controls.Add(l); return l;
+            };
+            lab("Save folder", 14); lab("File name", 48); lab("Example", 80); lab("Image format", 112);
+            Label lq = lab("JPEG quality", 146);
+
+            TextBox folder = new TextBox(); folder.Text = Settings.SaveFolder; folder.SetBounds(S(120), S(14), S(340), S(26));
+            Button browse = new Button(); browse.Text = "…"; browse.SetBounds(S(466), S(13), S(40), S(26));
+            browse.Click += (s, e) =>
+            {
+                using (FolderBrowserDialog d = new FolderBrowserDialog())
+                {
+                    d.Description = "Where should Save (Ctrl+S) put your pictures?";
+                    try { d.SelectedPath = folder.Text; } catch { }
+                    if (d.ShowDialog(f) == DialogResult.OK) folder.Text = d.SelectedPath;
+                }
+            };
+            TextBox pattern = new TextBox(); pattern.Text = Output.Pattern; pattern.SetBounds(S(120), S(48), S(340), S(26));
+            Button help = new Button(); help.Text = "?"; help.SetBounds(S(466), S(47), S(40), S(26));
+            help.Click += (s, e) => MessageBox.Show(f,
+                "Placeholders you can use in the file name:\n\n" +
+                "${capturetime:yyyy-MM-dd HH_mm_ss}   date and time in any format\n" +
+                "${date}   e.g. 2026-11-18\n" +
+                "${time}   e.g. 14-05-33\n" +
+                "${title}   the window or capture name\n" +
+                "${n}   running number 001, 002 … (${n:D4} = 0001)\n\n" +
+                "Characters that aren't allowed in file names become _ .",
+                "File name pattern", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            // one line, cut with "…" at the tab's edge (a long title ran off the window)
+            Label example = new Label(); example.AutoSize = false; example.AutoEllipsis = true; example.ForeColor = Color.FromArgb(0, 90, 170);
+            example.SetBounds(S(120), S(84), S(400), S(20));
+            ComboBox fmt = new ComboBox(); fmt.DropDownStyle = ComboBoxStyle.DropDownList;
+            fmt.Items.AddRange(Output.FormatNames);
+            fmt.SetBounds(S(120), S(112), S(340), S(26));
+            fmt.SelectedIndex = Array.IndexOf(Output.Formats, Output.Format);
+            TrackBar q = new TrackBar(); q.Minimum = 10; q.Maximum = 100; q.TickStyle = TickStyle.None; q.AutoSize = false;
+            q.SetBounds(S(116), S(144), S(300), S(28)); q.Value = Output.JpegQuality;
+            Label ql = new Label(); ql.AutoSize = true; ql.Location = new Point(S(424), S(150)); ql.Text = q.Value + " %";
+            q.ValueChanged += (s, e) => ql.Text = q.Value + " %";
+            CheckBox proj = new CheckBox(); proj.Text = "Ctrl+S also saves an editable .snapm project next to the picture";
+            proj.AutoSize = true; proj.Location = new Point(S(14), S(186)); proj.Checked = Output.SaveProject;
+            CheckBox copy = new CheckBox(); copy.Text = "Copy the file path to the clipboard after saving";
+            copy.AutoSize = true; copy.Location = new Point(S(14), S(212)); copy.Checked = Output.CopyPath;
+            CheckBox explorer = new CheckBox(); explorer.Text = "Show .snapm projects with their picture in File Explorer (thumbnails and preview pane)";
+            explorer.AutoSize = true; explorer.MaximumSize = new Size(S(510), 0); explorer.Location = new Point(S(14), S(238));
+            explorer.Checked = ShellPreview.Supported && ShellPreview.IsOn; explorer.Enabled = ShellPreview.Supported;
+            if (!ShellPreview.Supported) explorer.Text += " – not in the Store version yet";
+            bool paneWas = ShellPreview.Supported && ShellPreview.PaneIsOn;
+            CheckBox pane = new CheckBox(); pane.Text = "Also in the preview pane (Alt+P), and for projects from other PCs – Windows asks for administrator approval once";
+            WrapBox(pane, new Rectangle(S(34), S(262), S(490), S(40)));
+            pane.Checked = paneWas; pane.Enabled = ShellPreview.Supported;
+            LinkLabel renew = new LinkLabel(); renew.AutoSize = true; renew.MaximumSize = new Size(S(490), 0); renew.Location = new Point(S(52), S(304));
+            renew.Text = Lang.T("The preview pane uses an older copy of SnapMeasure – update it (administrator approval)");
+            renew.Visible = ShellPreview.PaneIsOld;
+            renew.LinkClicked += (s, e) =>
+            {
+                string note = ShellPreview.SetPane(f, true);
+                if (note != null) MessageBox.Show(f, note, "Settings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                else renew.Visible = false;
+            };
+
+            Action update = () =>
+            {
+                string ext = fmt.SelectedIndex >= 0 ? Output.Formats[fmt.SelectedIndex] : "png";
+                string n = Output.MakeName(pattern.Text, DateTime.Now, "Autodesk AutoCAD LT 2026 - [plan.dwg]", 1);
+                example.Text = n + "." + ext + (proj.Checked ? "   +   " + n + ".snapm" : "");
+                q.Enabled = lq.Enabled = ql.Enabled = ext == "jpg" || ext == "pdf";     // the whole row greys out for PNG
+            };
+            pattern.TextChanged += (s, e) => update();
+            fmt.SelectedIndexChanged += (s, e) => update();
+            proj.CheckedChanged += (s, e) => update();
+            update();
+
+            foreach (Control c in new Control[] { folder, browse, pattern, help, example, fmt, q, ql, proj, copy, explorer, pane, renew }) tOut.Controls.Add(c);
+
+            return () =>
+            {
+                string dir = folder.Text.Trim();
+                bool okDir = false;
+                try { okDir = dir.Length > 0 && Path.IsPathRooted(dir); if (okDir) Directory.CreateDirectory(dir); }
+                catch (Exception) { okDir = false; }
+                if (!okDir) { ((TabControl)tOut.Parent).SelectedTab = tOut; MessageBox.Show(f, "Choose a folder that exists or can be created, e.g. C:\\Users\\you\\Pictures\\SnapMeasure", "Settings"); return false; }
+                SnapMeasure.Settings.Set("SaveFolder", dir);
+                SnapMeasure.Settings.Set("FilePattern", string.IsNullOrWhiteSpace(pattern.Text) ? Output.DefaultPattern : pattern.Text.Trim());
+                SnapMeasure.Settings.Set("ImageFormat", Output.Formats[Math.Max(0, fmt.SelectedIndex)]);
+                SnapMeasure.Settings.Set("JpegQuality", q.Value.ToString(CultureInfo.InvariantCulture));
+                SnapMeasure.Settings.Set("SaveProjectToo", proj.Checked ? "1" : "0");
+                SnapMeasure.Settings.Set("CopyPathOnSave", copy.Checked ? "1" : "0");
+                if (ShellPreview.Supported && explorer.Checked != ShellPreview.IsOn)
+                {
+                    SnapMeasure.Settings.Set("ExplorerPreview", explorer.Checked ? "1" : "0");
+                    string note = ShellPreview.Set(explorer.Checked);
+                    if (note != null) MessageBox.Show(f, note, "Settings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                if (ShellPreview.Supported && pane.Checked != paneWas)
+                {
+                    string note = ShellPreview.SetPane(f, pane.Checked);
+                    if (note != null) MessageBox.Show(f, note, "Settings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                return true;
+            };
+        }
+
+        static Action StylesTab(Form f, IWin32Window owner, TabPage tSty, Func<float, int> S)
+        {
+            // ---------- Styles (1.4): remember the user's own colours, line ends, text and numbering ----------
+            {
+                Label lh = new Label(); lh.Text = "Your styles"; lh.AutoSize = true; lh.Location = new Point(S(12), S(12)); lh.Font = new Font(f.Font, FontStyle.Bold);
+                CheckBox cRem = new CheckBox(); cRem.Name = "remember"; cRem.Checked = StylePrefs.On;
+                cRem.Text = "Remember my styles: new editors start with the colours, line widths, arrowheads, text and font, and marker numbering I used last";
+                WrapBox(cRem, new Rectangle(S(12), S(38), S(510), S(40)));
+                Label lx = new Label(); lx.AutoSize = true; lx.MaximumSize = new Size(S(490), 0); lx.Location = new Point(S(32), S(84));
+                lx.ForeColor = Color.FromArgb(90, 90, 90);
+                lx.Text = "They are saved when you close an editor. Off: every editor starts with SnapMeasure's own styles.";
+                EditorForm ed = owner as EditorForm;
+                if (ed == null) foreach (Form of in Application.OpenForms) { EditorForm e2 = of as EditorForm; if (e2 != null) ed = e2; }
+                Label st = new Label(); st.AutoSize = true; st.MaximumSize = new Size(S(490), 0); st.Location = new Point(S(12), S(170));
+                st.ForeColor = Color.FromArgb(0, 110, 60);
+                Button bSaveNow = new Button(); bSaveNow.Text = "Save current styles"; bSaveNow.SetBounds(S(12), S(126), S(190), S(30));
+                bSaveNow.Enabled = ed != null;
+                if (ed == null) new ToolTip().SetToolTip(bSaveNow, "Open an editor first: its styles are the ones saved");
+                bSaveNow.Click += (s, e) =>
+                {
+                    if (ed == null || ed.IsDisposed) return;
+                    bool ok = StylePrefs.Save(ed.CanvasControl);
+                    if (ok) cRem.Checked = true;
+                    st.Text = Lang.T(ok ? "Saved. New editors start with these styles." : "Could not save the styles.");
+                };
+                Button bReset = new Button(); bReset.Text = "Reset to SnapMeasure's styles"; bReset.SetBounds(S(212), S(126), S(230), S(30));
+                bReset.Click += (s, e) =>
+                {
+                    StylePrefs.Reset();
+                    st.Text = Lang.T("Done. New editors start with SnapMeasure's own styles.");
+                };
+                foreach (Control c in new Control[] { lh, cRem, lx, bSaveNow, bReset, st }) tSty.Controls.Add(c);
+            }
+
+            return () =>
+            {
+                CheckBox remBox = tSty.Controls["remember"] as CheckBox;
+                if (remBox != null) SnapMeasure.Settings.Set("RememberStyles", remBox.Checked ? "1" : "0");
+            };
+        }
+
+        static void AboutTab(Form f, TabPage tAbout, float k, Func<float, int> S)
+        {
+            // ---------- About ----------
+            {
+                PictureBox logo = new PictureBox(); logo.Image = AppIcon.Render(S(56)); logo.SetBounds(S(14), S(14), S(56), S(56));
+                f.FormClosed += (s, e) => { Image im = logo.Image; logo.Image = null; if (im != null) im.Dispose(); };
+                // seven clicks, a small card; the count is this window's own. MouseDown: Click skips quick second presses
+                logo.Name = "logo";
+                int taps = 0;
+                logo.MouseDown += (s, e) =>
+                {
+                    if (e.Button != MouseButtons.Left || ++taps < 7) return;
+                    taps = 0;
+                    Control list = tAbout.Controls["keys"];       // where it is now, at whatever scale the window has
+                    new CoffeeCard(tAbout.RectangleToScreen(list.Bounds)).Show(f);       // not modal: OK, Cancel and the close box still work
+                };
+                Label name = new Label(); name.Text = AppInfo.Name + "  " + AppInfo.Version; name.Font = Native.UiFont("Segoe UI", 15f, k, FontStyle.Bold);
+                name.AutoSize = true; name.Location = new Point(S(82), S(12));
+                Label sub = new Label(); sub.UseMnemonic = false; sub.AutoSize = true; sub.ForeColor = Color.FromArgb(90, 90, 90); sub.Location = new Point(S(84), S(46));
+                sub.Text = "Portable screenshot, measuring & quantity takeoff tool\nMade by " + AppInfo.Author + "  ·  free and open source (MIT licence)";
+                LinkLabel repo = new LinkLabel(); repo.Text = AppInfo.RepoUrl.Replace("https://", ""); repo.AutoSize = true; repo.Location = new Point(S(84), S(84));
+                repo.LinkClicked += (s, e) => AppInfo.OpenUrl(AppInfo.RepoUrl);
+                LinkLabel store = new LinkLabel(); store.Text = "Microsoft Store"; store.AutoSize = true;
+                store.Location = new Point(S(84) + TextRenderer.MeasureText(repo.Text, f.Font).Width + S(24), S(84));
+                store.LinkClicked += (s, e) => AppInfo.OpenUrl(AppInfo.StoreUrl);
+                new ToolTip().SetToolTip(store, "SnapMeasure in the Microsoft Store: signed, and it updates itself");
+                LinkLabel upd = new LinkLabel(); upd.Text = "Check for updates"; upd.AutoSize = true; upd.Location = new Point(S(84), S(106));
+                LinkLabel iss = new LinkLabel(); iss.Text = "Report a problem or ask for a feature"; iss.AutoSize = true; iss.Location = new Point(S(220), S(106));
+                iss.LinkClicked += (s, e) => AppInfo.OpenUrl(AppInfo.IssuesUrl);
+                LinkLabel coffee = new LinkLabel(); coffee.Text = "☕ Buy me a coffee — keep SnapMeasure free"; coffee.AutoSize = true; coffee.Location = new Point(S(84), S(128));
+                coffee.LinkClicked += (s, e) => AppInfo.OpenUrl(AppInfo.SupportUrl);
+                new ToolTip().SetToolTip(coffee, "Optional. Nothing in SnapMeasure is locked.");
+                // 1.4.2: the user's own total (kept only on this PC), plain and small: "Captures: 28"
+                Label thanks = new Label(); thanks.AutoSize = true; thanks.UseMnemonic = false;
+                thanks.Font = Native.UiFont("Segoe UI", 8f, k);
+                thanks.ForeColor = Color.FromArgb(120, 120, 120);
+                thanks.Location = new Point(S(84) + TextRenderer.MeasureText(Lang.T(coffee.Text), f.Font).Width + S(24), S(129));
+                int nCap = Usage.Captures;
+                thanks.Text = Lang.T("Captures:") + " " + nCap.ToString("N0", CultureInfo.CurrentCulture);
+                thanks.Visible = nCap > 0;
+                new ToolTip().SetToolTip(thanks, Lang.T("Captures on this PC. Never sent anywhere."));
+                thanks.Name = "thanks";
+                Label us = new Label(); us.AutoSize = true; us.ForeColor = Color.FromArgb(90, 90, 90); us.Location = new Point(S(84), S(150));
+                upd.LinkClicked += (s, e) => { us.Text = Lang.T("Checking GitHub…"); UpdateCheck.Start(f, m => us.Text = m); };
+                if (AppInfo.IsStoreApp)
+                {
+                    // the Microsoft Store keeps this copy up to date
+                    upd.Visible = false;
+                    us.Text = Lang.T("Installed from the Microsoft Store – updates arrive through the Store.");
+                    iss.Location = upd.Location;
+                }
+                TextBox keys = new TextBox(); keys.Name = "keys"; keys.Multiline = true; keys.ReadOnly = true; keys.ScrollBars = ScrollBars.Vertical;
+                keys.BackColor = Color.FromArgb(247, 248, 250); keys.Font = Native.UiFont("Consolas", 8.5f, k);
+                keys.Text = AboutText.Shortcuts(App.FailedHotkeys).Replace("\r\n", "\n").Replace("\n", "\r\n");
+                keys.SetBounds(S(12), S(176), S(512), S(220));
+                // Windows 11 gives Print Screen to Snipping Tool: one line with a link to the Windows page, and Hide
+                LinkLabel prt = new LinkLabel(), hide = new LinkLabel();
+                prt.Name = "prtsc"; prt.AutoSize = true; prt.Visible = hide.Visible = PrtScHint.Check();
+                prt.Text = Lang.T("Print Screen is taken by another app. Snipping Tool? Click here.");
+                prt.Location = new Point(S(12), S(174));
+                prt.LinkClicked += (s, e) => PrtScHint.OpenSetting();
+                new ToolTip().SetToolTip(prt, string.Format(Lang.T("Opens Windows Settings. Turn off “Use the Print screen key to open screen capture”. SnapMeasure also captures with {0}."), Hotkeys.Text(Hotkeys.Get(0, 1))));
+                hide.Name = "prthide"; hide.Text = Lang.T("Hide"); hide.AutoSize = true;
+                hide.Location = new Point(prt.Left + TextRenderer.MeasureText(prt.Text, f.Font).Width + S(24), S(174));
+                hide.LinkClicked += (s, e) => { SnapMeasure.Settings.Set("PrtScHint", "hidden"); prt.Visible = hide.Visible = false; keys.SetBounds(S(12), S(176), S(512), S(220)); };
+                if (prt.Visible) keys.SetBounds(S(12), S(200), S(512), S(196));
+                foreach (Control c in new Control[] { logo, name, sub, repo, store, upd, iss, coffee, thanks, us, prt, hide, keys }) tAbout.Controls.Add(c);
             }
         }
 
@@ -4207,7 +2497,7 @@ namespace SnapMeasure
             using (Form f = Base("Calibrate from a known length", k, 440, 150))
             {
                 Label l = new Label();
-                l.Text = (what ?? "The line you drew") + " is " + px.ToString("N1") + " pixels long.\nWhat is its real length?";
+                l.Text = string.Format(Lang.T("{0} is {1} pixels long.\nWhat is its real length?"), Lang.T(what ?? "The line you drew"), px.ToString("N1"));
                 l.AutoSize = true;
                 l.MaximumSize = new Size((int)(416 * k), 0);
                 l.Location = new Point((int)(12 * k), (int)(12 * k));
@@ -4934,10 +3224,15 @@ namespace SnapMeasure
                             g.FillRectangle(bb, 5, 5, 6, 6);
                             break;
                         case "match":
-                            // paint brush: handle, ferrule and a blue tip
-                            using (Pen hp = new Pen(ink, 2.2f)) { hp.StartCap = hp.EndCap = LineCap.Round; g.DrawLine(hp, 14f, 2f, 9.5f, 6.5f); }
-                            g.FillPolygon(bi, new PointF[] { new PointF(9.6f, 4.6f), new PointF(11.4f, 6.4f), new PointF(8.6f, 9.2f), new PointF(6.8f, 7.4f) });
-                            g.FillPolygon(bb, new PointF[] { new PointF(6.6f, 7.6f), new PointF(8.4f, 9.4f), new PointF(5f, 14.5f), new PointF(1.5f, 14.5f), new PointF(1.5f, 11f) });
+                            // a paint roller: it passes the look on to the next shape
+                            g.FillRectangle(bb, 1.5f, 1.5f, 10f, 4.5f);
+                            g.DrawRectangle(p, 1.5f, 1.5f, 10f, 4.5f);
+                            using (Pen rp = new Pen(ink, 1.4f))
+                            {
+                                rp.LineJoin = LineJoin.Round; rp.StartCap = rp.EndCap = LineCap.Round;
+                                g.DrawLines(rp, new PointF[] { new PointF(11.5f, 3.75f), new PointF(14f, 3.75f), new PointF(14f, 8.5f), new PointF(8f, 8.5f) });
+                            }
+                            using (SolidBrush hb = new SolidBrush(ink)) g.FillRectangle(hb, 6.5f, 8.5f, 3f, 6.5f);
                             break;
                         case "zoomarea":
                             // dashed box with a magnifier on its corner

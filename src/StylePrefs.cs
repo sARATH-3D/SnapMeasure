@@ -46,16 +46,13 @@ namespace SnapMeasure
                 foreach (KeyValuePair<Tool, Shape> kv in cv.Styles)
                 {
                     Shape s = kv.Value.Clone();
-                    s.Pts.Clear(); s.Pts.Add(new PointF(0, 0)); s.Pts.Add(new PointF(10, 10));     // a shape needs points to be valid
+                    s.Pts.Clear(); s.Pts.Add(new PointF(0, 0)); s.Pts.Add(new PointF(10, 0)); s.Pts.Add(new PointF(10, 10));   // areas and angles need 3 to be valid
                     s.Text = ""; s.Holes = null; s.Img = null;
                     lines.Add(kv.Key + "=" + ProjectFile.ShapesToXml(new Shape[] { s }));
                 }
                 string path = FilePath;
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
-                string tmp = path + ".tmp";
-                File.WriteAllLines(tmp, lines.ToArray());
-                if (File.Exists(path)) File.Delete(path);
-                File.Move(tmp, path);
+                Output.WriteSafely(path, tmp => File.WriteAllLines(tmp, lines.ToArray()));
                 return true;
             }
             catch (Exception ex) { ErrorLog.Write("save styles", ex); return false; }
@@ -79,12 +76,12 @@ namespace SnapMeasure
                     if (key == "numbering")
                     {
                         string[] p = val.Split(',');
-                        int ls, ms;
-                        if (p.Length == 4 && int.TryParse(p[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out ls) &&
-                            int.TryParse(p[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out ms))
+                        int ls;
+                        if (p.Length == 4 && int.TryParse(p[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out ls))
                         {
+                            // the number start (p[3]) is not brought back: a new editor always counts from 1
                             cv.Scale.LetterReverse = p[0] == "1"; cv.Scale.MarkerReverse = p[1] == "1";
-                            cv.Scale.LetterStart = Math.Max(1, Math.Min(26, ls)); cv.Scale.MarkerStart = Math.Max(1, Math.Min(99999, ms));
+                            cv.Scale.LetterStart = Math.Max(1, Math.Min(18278, ls));
                         }
                         continue;
                     }
@@ -98,7 +95,6 @@ namespace SnapMeasure
                     // each marker tool keeps its own kind (the Symbol style has no character of its own)
                     if (s.Kind == ShapeKind.Counter) s.Mode = t == Tool.Symbol ? 2 : t == Tool.Letter ? 1 : 0;
                     if (t == Tool.Fill) s.Form = 1;
-                    if (t == Tool.Polygon && s.Mode == 0) s.HeadStart = s.HeadEnd = 0;     // styles saved before 1.4.2 hid a head
                     cv.Styles[t] = s;
                 }
             }

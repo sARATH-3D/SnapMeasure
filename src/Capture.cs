@@ -36,6 +36,9 @@ namespace SnapMeasure
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool GetIconInfo(IntPtr h, out ICONINFO ii);
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool DrawIconEx(IntPtr hdc, int x, int y, IntPtr h, int w, int hh, int step, IntPtr brush, int flags);
         [System.Runtime.InteropServices.DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr h);
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        struct BITMAP { public int bmType, bmWidth, bmHeight, bmWidthBytes; public short bmPlanes, bmBitsPixel; public IntPtr bmBits; }
+        [System.Runtime.InteropServices.DllImport("gdi32.dll")] static extern int GetObject(IntPtr h, int cb, out BITMAP bm);
 
         public static Bitmap Grab(Rectangle r)
         {
@@ -70,14 +73,18 @@ namespace SnapMeasure
                 ci.cbSize = System.Runtime.InteropServices.Marshal.SizeOf(typeof(CURSORINFO));
                 if (!GetCursorInfo(ref ci) || ci.flags == 0 || ci.hCursor == IntPtr.Zero) return null;
                 ICONINFO ii;
-                int hx = 0, hy = 0;
+                int hx = 0, hy = 0, size = 0;       // size: the pointer's real size; Windows' "pointer size" setting makes it far bigger than 32
                 if (GetIconInfo(ci.hCursor, out ii))
                 {
                     hx = ii.xHotspot; hy = ii.yHotspot;
+                    BITMAP bm;
+                    int cb = System.Runtime.InteropServices.Marshal.SizeOf(typeof(BITMAP));
+                    if (ii.hbmColor != IntPtr.Zero && GetObject(ii.hbmColor, cb, out bm) != 0) size = Math.Max(bm.bmWidth, bm.bmHeight);
+                    else if (ii.hbmMask != IntPtr.Zero && GetObject(ii.hbmMask, cb, out bm) != 0) size = Math.Max(bm.bmWidth, bm.bmHeight / 2);      // black and white pointer: the mask holds two pictures
                     if (ii.hbmMask != IntPtr.Zero) DeleteObject(ii.hbmMask);
                     if (ii.hbmColor != IntPtr.Zero) DeleteObject(ii.hbmColor);
                 }
-                const int N = 128;
+                int N = size > 0 ? Math.Max(32, Math.Min(512, size + 2)) : 128;
                 using (Bitmap onBlack = new Bitmap(N, N, PixelFormat.Format24bppRgb))
                 using (Bitmap onWhite = new Bitmap(N, N, PixelFormat.Format24bppRgb))
                 {

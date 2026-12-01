@@ -15,8 +15,14 @@ Backup/
 # Ready-to-share copies (rebuilt from source)
 Share/
 
+# Self-test output
+test/
+
 # Editor / OS clutter
 .vs/
 *.user
 Thumbs.db
 desktop.ini
+
+# Local code-graph output (rebuilt on demand)
+graphify-out/

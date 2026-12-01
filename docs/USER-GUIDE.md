@@ -1,6 +1,6 @@
 # SnapMeasure — Quick User Guide
 
-For SnapMeasure 1.4.2 · [Trailer video (40 s)](SnapMeasure-trailer.mp4) · [Full feature list](../README.md)
+For SnapMeasure 1.4.3 · [Trailer video (40 s)](SnapMeasure-trailer.mp4) · [Full feature list](../README.md)
 
 ## What SnapMeasure does
 
@@ -29,7 +29,7 @@ Install it once, then press `PrtSc` whenever you want to measure something.
 1. **Install** from the [Microsoft Store](https://apps.microsoft.com/detail/9pgk12tn6wqj?mode=direct) (search "SnapMeasure"; it updates itself). Or download `SnapMeasure.exe` from [GitHub Releases](https://github.com/sARATH-3D/SnapMeasure/releases) and double-click it: no installer, no admin rights.
 2. **Find the tray icon** at the bottom right of the taskbar: a dark square with white corners and an amber arrow. SnapMeasure waits there.
 3. **Start with Windows** (optional): right-click the tray icon and tick *Start with Windows*.
-4. **If `PrtSc` opens the Windows Snipping Tool**, use `Ctrl+Shift+1` instead, or turn off *Windows Settings → Accessibility → Keyboard → Use the Print screen key to open screen capture*.
+4. **If `PrtSc` opens the Windows Snipping Tool**, use `Ctrl+Shift+1` instead, or turn off *Windows Settings → Accessibility → Keyboard → Use the Print screen key to open screen capture*. The link in SnapMeasure's *About* tab opens that page.
 
 ## Step 1 — Snap a picture
 
@@ -93,7 +93,7 @@ Add notes for colleagues on the same picture; they are saved with it.
 | Mark approval | Stamp: Approved, Checked, For construction and 18 more, with the date | `Shift+Z` |
 | Colour in an area | Fill (click inside a closed outline) | `Shift+F` |
 | Highlight text | Highlighter pen | `Shift+H` |
-| Hide private details | Pixelate | `B` |
+| Hide private details (share the picture, **not** the `.snapm`) | Pixelate | `B` |
 | Leave a note only you see | Note (never printed or saved in the picture) | `O` |
 | Copy text out of the picture | Copy text (OCR) | `Shift+T` |
 | Keep only part of the picture | Crop (adjustable, `Enter` to apply) | `C` |
@@ -105,7 +105,7 @@ The style bar above the picture sets colour, line width, fill, text size and arr
 One click copies every value; `Ctrl+S` keeps the work.
 
 1. **To Excel:** click *Copy measurements (for Excel)* under the list on the right, then click a cell in Excel and press `Ctrl+V`. You get one row per item with Name, Type, Value, Unit, Perimeter, Gross, Cut-outs, Label, X and Y, plus the counts and notes.
-2. **Save:** `Ctrl+S` saves the picture **and** an editable `.snapm` project to *Pictures\SnapMeasure*. Open the `.snapm` later to change any measurement.
+2. **Save:** `Ctrl+S` saves the picture **and** an editable `.snapm` project to *Pictures\SnapMeasure*. Open the `.snapm` later to change any measurement. It keeps the original picture, also under pixelated areas: if you hid something, send only the picture.
 3. **Save as another format:** `Ctrl+Shift+S` for PNG, JPG, PDF, TIFF, BMP, GIF or ICO.
 4. **Share quickly:** with nothing selected, `Ctrl+C` copies the whole picture, ready to paste into an email or Teams.
 5. **Keep it in view:** `Ctrl+P` pins the picture on top of other windows while you work.
@@ -118,6 +118,7 @@ One click copies every value; `Ctrl+S` keeps the work.
 | `Ctrl+Z` / `Ctrl+Y` | Undo / redo |
 | `Backspace` while drawing | Remove the last point |
 | `Shift` while drawing | Snap to level, plumb or 45° |
+| `Shift` while dragging a corner of a polygon or area | Keep an edge level or plumb |
 | `Home` or `0` | Fit the picture to the window |
 | `Ctrl` + mouse wheel | Zoom |
 | `Space` + drag | Pan |
@@ -129,7 +130,7 @@ One click copies every value; `Ctrl+S` keeps the work.
 | `Ctrl+R` | Show or hide the rulers (drag from a ruler for a guide) |
 | `Ctrl+A`, `Ctrl+D` | Select all, duplicate |
 | `Delete` | Delete the selection |
-| `Ctrl+C` / `Ctrl+V` | Copy / paste shapes, even into another editor |
+| `Ctrl+C` / `Ctrl+V` | Copy / paste shapes, even into another editor; `Ctrl+V` also pastes copied text or a picture |
 | `Ctrl+S` / `Ctrl+Shift+S` | Save / save as |
 | `Ctrl+P` | Pin the picture on top |
 

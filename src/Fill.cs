@@ -68,6 +68,11 @@ namespace SnapMeasure
             if (segs.Count > 150000) { why = TooComplex; return null; }
             foreach (Seg s in segs)
                 if (Geo.SegDist(seed, s.A, s.B) <= Math.Max(1.5f, s.Width) / 2f) { why = OnLine; return null; }
+            // every open end is compared with every piece, so a huge pile of open lines would hang the editor
+            // shortcut: a plain limit, not a faster search (a grid over the pieces would lift it)
+            long ends = 0;
+            foreach (KeyValuePair<List<PointF>, float> l in lines) if (l.Key.Count >= 2 && !IsClosed(l.Key)) ends += 2;
+            if (ends * segs.Count > 30000000L) { why = TooComplex; return null; }
             segs.AddRange(Bridges(lines, segs, gap));
             if (!Cut(segs)) { why = TooComplex; return null; }
 

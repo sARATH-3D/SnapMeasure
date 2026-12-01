@@ -20,8 +20,8 @@ namespace SnapMeasure
     ///    itself (from a copy of the exe in %LOCALAPPDATA%), and every project SnapMeasure saves gets its thumbnail
     ///    made at once and put in Windows' thumbnail cache, where Explorer finds it (WarmThumbnail);
     ///  - with one administrator approval (Settings → Output): thumbnail and preview pane are registered for the
-    ///    machine and run in Windows' helpers from a copy that is refreshed when SnapMeasure is updated – then
-    ///    every .snapm shows, also projects from other PCs.</summary>
+    ///    machine and run in Windows' helpers from a copy in Program Files (only an administrator can change it) –
+    ///    then every .snapm shows, also projects from other PCs. Refreshing that copy needs approval again.</summary>
     internal static class ShellPreview
     {
         public const string ThumbClsid = "{727caae8-5343-4ae5-a6e8-feb1876f0b2e}";
@@ -54,9 +54,12 @@ namespace SnapMeasure
             }
         }
 
-        /// <summary>The preview pane's copy: one fixed place (the machine registration points here), replaced when
-        /// a newer SnapMeasure starts and the preview host doesn't have it open.</summary>
-        static string PaneCopy { get { return Path.Combine(CopyRoot, @"pane\SnapMeasure.exe"); } }
+        /// <summary>The preview pane's copy: the machine registration points here, so it must be somewhere only an
+        /// administrator can write.</summary>
+        internal static string PaneCopy { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"SnapMeasure\Explorer\SnapMeasure.exe"); } }
+
+        /// <summary>Where 1.4.2 and earlier kept it: the user's own folder, which any program could change.</summary>
+        static string OldPaneCopy { get { return Path.Combine(CopyRoot, @"pane\SnapMeasure.exe"); } }
 
         /// <summary>The form regasm writes: file:/// and forward slashes, spaces left as they are (%20 is not found).</summary>
         static string CodeBase(string path) { return "file:///" + path.Replace('\\', '/'); }
@@ -71,10 +74,28 @@ namespace SnapMeasure
                 return k != null && (k.GetValue("CodeBase") as string) == CodeBase(path) && File.Exists(path);
         }
 
-        /// <summary>Is the preview pane registered for this machine (and pointing at this user's copy)?</summary>
+        /// <summary>Is the preview pane registered for this machine (the protected copy, or this user's old one)?</summary>
         public static bool PaneIsOn
         {
-            get { try { return Registered(Registry.LocalMachine, PreviewClsid, PaneCopy); } catch (Exception) { return false; } }
+            get { try { return Registered(Registry.LocalMachine, PreviewClsid, PaneCopy) || Registered(Registry.LocalMachine, PreviewClsid, OldPaneCopy); } catch (Exception) { return false; } }
+        }
+
+        /// <summary>On, but from the old unprotected folder, or older than this SnapMeasure: Settings offers to renew it.</summary>
+        public static bool PaneIsOld
+        {
+            get { try { return Supported && PaneIsOn && (!Registered(Registry.LocalMachine, PreviewClsid, PaneCopy) || OlderThanThis(PaneCopy)); } catch (Exception) { return false; } }
+        }
+
+        internal static bool OlderThanThis(string copy)
+        {
+            System.Diagnostics.FileVersionInfo v = System.Diagnostics.FileVersionInfo.GetVersionInfo(copy);
+            return new Version(v.FileMajorPart, v.FileMinorPart, v.FileBuildPart, v.FilePrivatePart) < typeof(ShellPreview).Assembly.GetName().Version;
+        }
+
+        static bool SameBuild(string copy)
+        {
+            FileInfo src = new FileInfo(ExePath), dst = new FileInfo(copy);
+            return dst.Exists && dst.Length == src.Length && dst.LastWriteTimeUtc == src.LastWriteTimeUtc;
         }
 
         /// <summary>At start: keep the registrations pointing at this build when the setting is on.</summary>
@@ -83,7 +104,20 @@ namespace SnapMeasure
             if (!Supported) return;
             try
             {
-                if (PaneIsOn) { UpdateCopy(PaneCopy); RemoveUserThumb(); }       // the machine registration does it all
+                if (PaneIsOn)
+                {
+                    // set up by 1.4.2: keep it working as before, and say once how to move it somewhere protected
+                    if (Registered(Registry.LocalMachine, PreviewClsid, OldPaneCopy))
+                    {
+                        UpdateCopy(OldPaneCopy);
+                        if (!Settings.GetBool("PaneNoticeShown", false) && App.Notify != null)
+                        {
+                            App.Notify("Preview pane: open Settings → Output and click the update link to make it safer.");
+                            Settings.Set("PaneNoticeShown", "1");
+                        }
+                    }
+                    RemoveUserThumb();       // the machine registration does it all
+                }
                 else if (IsOn && !Registered(Registry.CurrentUser, ThumbClsid, ThumbCopy)) Set(true);
             }
             catch (Exception ex) { ErrorLog.Write("explorer previews", ex); }
@@ -92,24 +126,39 @@ namespace SnapMeasure
         /// <summary>Puts this exe at 'copy' unless the same build is already there. False if the old one is in use.</summary>
         static bool UpdateCopy(string copy)
         {
-            FileInfo src = new FileInfo(ExePath), dst = new FileInfo(copy);
-            if (dst.Exists && dst.Length == src.Length && dst.LastWriteTimeUtc == src.LastWriteTimeUtc) return true;
+            if (SameBuild(copy)) return true;
             try
             {
-                Directory.CreateDirectory(dst.DirectoryName);
+                Directory.CreateDirectory(Path.GetDirectoryName(copy));
                 File.Copy(ExePath, copy + ".tmp", true);
-                if (dst.Exists) File.Delete(copy);
+                if (File.Exists(copy)) File.Delete(copy);
                 File.Move(copy + ".tmp", copy);
                 return true;
             }
-            catch (Exception) { try { File.Delete(copy + ".tmp"); } catch (Exception) { } return false; }
+            catch (Exception ex)
+            {
+                try { File.Delete(copy + ".tmp"); } catch (Exception) { }
+                ErrorLog.Write("explorer preview copy", ex);
+                copyInUse = InUse(ex);
+                return false;
+            }
+        }
+
+        static bool copyInUse;
+
+        /// <summary>Another program has the file open (sharing or lock violation), or Windows won't delete a loaded one.</summary>
+        internal static bool InUse(Exception ex)
+        {
+            int code = Marshal.GetHRForException(ex) & 0xFFFF;
+            return code == 32 || code == 33 || ex is UnauthorizedAccessException;
         }
 
         /// <summary>Copies the exe for Explorer's thumbnails and removes copies of older builds nothing has open.</summary>
         static string MakeThumbCopy()
         {
             string copy = ThumbCopy;
-            UpdateCopy(copy);
+            // no copy: stop here, so the old registration and its copy stay
+            if (!UpdateCopy(copy) && !File.Exists(copy)) throw new IOException("Windows couldn't copy SnapMeasure.");
             foreach (string d in Directory.GetDirectories(CopyRoot))
             {
                 string name = Path.GetFileName(d);
@@ -156,24 +205,24 @@ namespace SnapMeasure
             if (!Supported) return "The Microsoft Store version can't add a File Explorer preview yet.";
             try
             {
-                if (on && !UpdateCopy(PaneCopy)) return "The preview pane copy is in use – close File Explorer's preview pane and try again.";
-                System.Diagnostics.ProcessStartInfo si = new System.Diagnostics.ProcessStartInfo(ExePath,
-                    ElevatedArg + " " + (on ? "on" : "off") + " \"" + PaneCopy + "\"");
+                System.Diagnostics.ProcessStartInfo si = new System.Diagnostics.ProcessStartInfo(ExePath, ElevatedArg + " " + (on ? "on" : "off"));
                 si.Verb = "runas";
                 si.UseShellExecute = true;
                 si.ErrorDialog = true;
                 if (owner != null) si.ErrorDialogParentHandle = owner.Handle;
                 using (System.Diagnostics.Process p = System.Diagnostics.Process.Start(si))
                 {
-                    p.WaitForExit();
+                    Control oc = owner as Control;
+                    if (oc != null) oc.Enabled = false;                 // no second click while Windows asks
+                    try { while (!p.WaitForExit(50)) Application.DoEvents(); }
+                    finally { if (oc != null) oc.Enabled = true; }
+                    if (p.ExitCode == 3) return "The preview pane copy is in use – close File Explorer's preview pane and try again.";
+                    if (p.ExitCode == 4) return "Windows couldn't copy SnapMeasure into Program Files (a full disk or a company rule, for example).";
                     if (p.ExitCode != 0) return "Windows couldn't register the preview pane (code " + p.ExitCode + "). Details: " + ErrorLog.FilePath;
                 }
+                try { Directory.Delete(Path.GetDirectoryName(OldPaneCopy), true); } catch (Exception) { }   // the old copy goes
                 if (on) RemoveUserThumb();        // a per-user entry would hide the machine one from Explorer
-                else
-                {
-                    try { Directory.Delete(Path.GetDirectoryName(PaneCopy), true); } catch (Exception) { }
-                    if (IsOn) Set(true);
-                }
+                else if (IsOn) Set(true);
                 SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
                 return null;
             }
@@ -190,7 +239,8 @@ namespace SnapMeasure
             }
         }
 
-        /// <summary>SnapMeasure.exe --explorer-preview-pane on|off "copy": the elevated half of SetPane.</summary>
+        /// <summary>SnapMeasure.exe --explorer-preview-pane on|off: the elevated half of SetPane. It copies itself and
+        /// takes no path from the command line, so nothing else can be registered through it.</summary>
         public static int MachineRegister(string[] args)
         {
             try
@@ -199,8 +249,8 @@ namespace SnapMeasure
                 RegistryKey lm = Registry.LocalMachine;
                 if (on)
                 {
-                    string path = args.Length > 2 ? args[2] : "";
-                    if (!File.Exists(path) || !string.Equals(Path.GetFileName(path), "SnapMeasure.exe", StringComparison.OrdinalIgnoreCase)) return 2;
+                    string path = PaneCopy;
+                    if (!UpdateCopy(path)) return copyInUse ? 3 : 4;
                     // registered for the machine, both run in Windows' own isolated helpers (dllhost / prevhost)
                     Server(lm, ThumbClsid, "SnapMeasure project thumbnail", typeof(SnapmThumbnail), path, null, false);
                     using (RegistryKey k = lm.CreateSubKey(Assoc + ThumbIid)) k.SetValue("", ThumbClsid);
@@ -216,6 +266,9 @@ namespace SnapMeasure
                     lm.DeleteSubKeyTree(Assoc + PreviewIid, false);
                     using (RegistryKey k = lm.OpenSubKey(Handlers, true))
                         if (k != null) k.DeleteValue(PreviewClsid, false);
+                    string dir = Path.GetDirectoryName(PaneCopy);
+                    try { Directory.Delete(dir, true); } catch (Exception) { }                          // still open: it stays, unused
+                    try { Directory.Delete(Path.GetDirectoryName(dir)); } catch (Exception) { }         // only if nothing else is in it
                 }
                 SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
                 return 0;

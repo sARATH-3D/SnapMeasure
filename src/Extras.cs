@@ -231,6 +231,8 @@ namespace SnapMeasure
             catch (Exception) { }
         }
         public const int MaxHeight = 30000;
+        /// <summary>All the screens kept for joining; the join and the finished picture need room on top.</summary>
+        const long MaxFrameBytes = 1L << 30;
         /// <summary>Steps in a row without movement before the page counts as finished (each retry waits longer; about 5 s at the real end).</summary>
         const int MaxStill = 4;
 
@@ -343,17 +345,6 @@ namespace SnapMeasure
         /// How far the content moved up between two frames of the same size. header/footer = rows that stayed
         /// put (sticky bars). Returns 0 if nothing moved, -1 if the frames don't line up.
         /// </summary>
-        public static string LastDiag = "";
-
-        public static int FindShift(float[][] prev, float[][] cur, out int header, out int footer)
-        {
-            double be, st;
-            int bd;
-            int r = FindShift(prev, cur, out header, out footer, out bd, out be, out st);
-            LastDiag = "best " + bd + " err " + be.ToString("F2") + " still " + st.ToString("F2");
-            return r;
-        }
-
         /// <summary>A row that stayed put: nearly all of it unchanged. A sticky bar may still show something that changes
         /// (the pointer position, a page number), so up to ~8 % of the row may differ.</summary>
         static bool RowStill(float[] a, float[] b)
@@ -363,9 +354,8 @@ namespace SnapMeasure
             return true;
         }
 
-        static int FindShift(float[][] prev, float[][] cur, out int header, out int footer, out int bestD, out double bestE, out double stillE)
+        public static int FindShift(float[][] prev, float[][] cur, out int header, out int footer)
         {
-            bestD = -1; bestE = 0; stillE = 0;
             int h = Math.Min(prev.Length, cur.Length);
             // fixed bars at the top and bottom (at most a third of the height each)
             header = 0;
@@ -393,7 +383,6 @@ namespace SnapMeasure
             int c2 = 0;
             for (int i = header; i < h - footer; i += 2) { still += RowDiff(cur[i], prev[i], use); c2++; }
             still /= Math.Max(1, c2);
-            bestD = best; bestE = bestErr; stillE = still;
             if (still < 0.2) return 0;                                // nothing moved (end of the page)
             // a near-perfect match is always good; otherwise it must clearly beat "nothing moved"
             return bestErr < 0.8 || (bestErr < 3.0 && bestErr < still * 0.6) ? best : -1;
@@ -402,20 +391,31 @@ namespace SnapMeasure
         /// <summary>Stitches frames (all the same size). Used by the capture and by the self-test.</summary>
         public static Bitmap Stitch(List<Bitmap> frames)
         {
-            if (frames.Count == 0) return null;
-            int w = frames[0].Width, h = frames[0].Height;
             List<float[][]> hashes = frames.ConvertAll(RowHashes);
-            // the shifts first; the fixed bars are what stayed put in every step (content that only looks still for
-            // one step – a long vertical line, say – moves in another one)
-            List<int> shifts = new List<int>();
-            int header = h, footer = h;
+            List<int[]> steps = new List<int[]>();      // shift, fixed top bar, fixed bottom bar
             for (int i = 1; i < frames.Count; i++)
             {
                 int hd, ft;
                 int d = FindShift(hashes[i - 1], hashes[i], out hd, out ft);
                 if (d <= 0) break;
-                shifts.Add(d);
-                header = Math.Min(header, hd); footer = Math.Min(footer, ft);
+                steps.Add(new int[] { d, hd, ft });
+            }
+            return Stitch(frames, steps);
+        }
+
+        /// <summary>The capture has compared each screen with the one before already: it hands the results over.</summary>
+        static Bitmap Stitch(List<Bitmap> frames, List<int[]> steps)
+        {
+            if (frames.Count == 0) return null;
+            int w = frames[0].Width, h = frames[0].Height;
+            // the shifts first; the fixed bars are what stayed put in every step (content that only looks still for
+            // one step – a long vertical line, say – moves in another one)
+            List<int> shifts = new List<int>();
+            int header = h, footer = h;
+            foreach (int[] s in steps)
+            {
+                shifts.Add(s[0]);
+                header = Math.Min(header, s[1]); footer = Math.Min(footer, s[2]);
             }
             // pieces: (frame index, first row, row count)
             List<int[]> pieces = new List<int[]>();
@@ -538,6 +538,7 @@ namespace SnapMeasure
                 frames.Add(ScreenCapture.Grab(r));
                 float[][] prevHash = RowHashes(frames[0]);
                 int height = r.Height, still = 0;
+                List<int[]> steps = new List<int[]>();
                 Point home = new Point(r.X + r.Width / 2, r.Y + r.Height / 2);
                 for (int step = 0; step < 200 && height < MaxHeight; step++)
                 {
@@ -572,20 +573,20 @@ namespace SnapMeasure
                     float[][] hsh = RowHashes(f);
                     int hd, ft;
                     int d = FindShift(prevHash, hsh, out hd, out ft);
-                    string dbg = Environment.GetEnvironmentVariable("SNAPMEASURE_SCROLLDEBUG");
-                    if (!string.IsNullOrEmpty(dbg) && Directory.Exists(dbg))
-                    {
-                        f.Save(Path.Combine(dbg, "frame" + step.ToString("D2") + ".png"), ImageFormat.Png);
-                        File.AppendAllText(Path.Combine(dbg, "log.txt"), step + ": shift " + d + " header " + hd + " footer " + ft + "  " + LastDiag + Environment.NewLine);
-                    }
                     if (d == 0) { f.Dispose(); if (++still >= MaxStill) break; continue; }    // bottom reached
                     if (d < 0) { f.Dispose(); break; }                                    // can't line up: stop here
                     still = 0;
                     frames.Add(f);
+                    steps.Add(new int[] { d, hd, ft });
                     prevHash = hsh;
                     height += d;
+                    if ((frames.Count + 1L) * r.Width * r.Height * 3 > MaxFrameBytes)
+                    {
+                        if (App.Notify != null) App.Notify("Scrolling capture stopped here to save memory.");
+                        break;
+                    }
                 }
-                return Stitch(frames);
+                return Stitch(frames, steps);
             }
             finally
             {
@@ -595,6 +596,175 @@ namespace SnapMeasure
                 if (!stopped) SetCursorPos(oldCursor.X, oldCursor.Y);
                 busy = false;
             }
+        }
+    }
+
+    /// <summary>The card behind seven clicks on the logo in About: sARATH and YOU move together while the distance
+    /// between them counts down, then a cup of coffee and the Ko-fi link appear. It covers the shortcut list;
+    /// a click or Esc closes it.</summary>
+    internal class CoffeeCard : Form
+    {
+        const int MoveMs = 1800, SteamMs = 5000;      // the steam stops after a while: no endless movement
+        readonly float k;                             // the layout below is for a 512 x 220 card
+        readonly Font me, you, number, ask, small;
+        readonly LinkLabel link;
+        readonly string youText = Lang.T("YOU"), question = Lang.T("Close enough for a coffee?");
+        readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 15 };
+        readonly System.Diagnostics.Stopwatch clock = new System.Diagnostics.Stopwatch();
+        float drawn, steam;
+        internal Action Open = () => AppInfo.OpenUrl(AppInfo.SupportUrl);     // the self-test counts instead
+
+        /// <summary>How far the two have come together, 0 to 1.</summary>
+        internal float Drawn
+        {
+            get { return drawn; }
+            set { drawn = value; link.Visible = value >= 1f; Invalidate(); }
+        }
+
+        /// <summary>'area' is where the card goes, in screen pixels.</summary>
+        public CoffeeCard(Rectangle area)
+        {
+            k = area.Width / 512f;
+            me = Native.UiFont("Segoe UI", 22.5f, k, FontStyle.Bold);
+            you = Native.UiFont("Segoe UI", 33f, k, FontStyle.Bold);
+            number = Native.UiFont("Segoe UI", 12f, k);
+            ask = Native.UiFont("Segoe UI", 12.75f, k);
+            small = Native.UiFont("Segoe UI", 8.25f, k);
+            Text = question;
+            AccessibleDescription = AppInfo.Author + ", " + youText + ". " + Lang.T("Rev") + " " + AppInfo.Version;
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.Manual;
+            ShowInTaskbar = false;
+            AutoScaleMode = AutoScaleMode.None;
+            KeyPreview = true;
+            DoubleBuffered = true;
+            Bounds = new Rectangle(area.X, area.Y, area.Width, (int)Math.Round(220 * k));      // its own height: the list under it may be shorter
+            BackColor = Theme.MapBack(Color.White);
+
+            link = new LinkLabel { Text = Lang.T("Yes, on Ko-fi"), Font = Native.UiFont("Segoe UI", 10f, k), AutoSize = false, Visible = false };
+            link.TextAlign = ContentAlignment.MiddleCenter;
+            link.LinkColor = link.ActiveLinkColor = link.VisitedLinkColor = Theme.Link;
+            // only a Yes: there is no "No" to click (Esc, a right click or clicking elsewhere closes the card)
+            Size ls = TextRenderer.MeasureText(link.Text, link.Font);
+            link.SetBounds((Width - ls.Width - (int)(8 * k)) / 2, (int)(148 * k), ls.Width + (int)(8 * k), (int)(20 * k));
+            link.LinkClicked += (s, e) => { Open(); Close(); };
+            Controls.Add(link);
+
+            timer.Tick += (s, e) =>
+            {
+                long ms = clock.ElapsedMilliseconds;
+                if (drawn < 1f) Drawn = Math.Min(1f, ms / (float)MoveMs);
+                else { steam = -(ms % 1200) / 1200f; Invalidate(); }
+                if (ms >= MoveMs + SteamMs) timer.Stop();
+            };
+        }
+
+        protected override void OnShown(EventArgs e) { base.OnShown(e); clock.Start(); timer.Start(); }
+
+        /// <summary>The dimension line's two ends, in card pixels: always the same distance either side of the middle.</summary>
+        internal void LineEnds(float p, out float left, out float right)
+        {
+            float ease = 1f - (float)Math.Pow(1 - p, 3);
+            float widest = Math.Max(WidthOf(AppInfo.Author, me), WidthOf(youText, you));
+            float from = Math.Max(130 * k, ClientSize.Width - 2 * (widest + 24 * k)), to = 112 * k;
+            float gap = from + (to - from) * ease;
+            left = ClientSize.Width / 2f - gap / 2 + 12 * k;
+            right = ClientSize.Width / 2f + gap / 2 - 12 * k;
+        }
+
+        static int WidthOf(string t, Font f) { return TextRenderer.MeasureText(t, f, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width; }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            float p = drawn, mid = ClientSize.Width / 2f, left, right;
+            LineEnds(p, out left, out right);
+            Color ink = Theme.MapFore(Color.FromArgb(28, 28, 30)), soft = Theme.MapFore(Color.FromArgb(110, 110, 115));
+            Color edge = Theme.Dark ? Color.FromArgb(110, 110, 115) : Color.FromArgb(150, 150, 155);
+            const TextFormatFlags One = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter;
+            Func<float, float, Rectangle> row = (y, h) => new Rectangle(0, (int)(y * k), ClientSize.Width, (int)(h * k));
+
+            // the names, each just outside its end of the line
+            int end = (int)Math.Round(left - 12 * k), start = (int)Math.Round(right + 12 * k);
+            TextRenderer.DrawText(g, AppInfo.Author, me, new Rectangle(0, (int)(50 * k), end, (int)(60 * k)), ink, One | TextFormatFlags.Right);
+            TextRenderer.DrawText(g, youText, you, new Rectangle(start, (int)(50 * k), ClientSize.Width - start, (int)(60 * k)), Theme.Link, One);
+
+            // the line runs between the names, and drops below the cup once they have arrived
+            float drop = Math.Max(0f, Math.Min(1f, (p - 0.6f) / 0.4f));
+            float y0 = (80 + 26 * drop * drop * (3 - 2 * drop)) * k, t = 8 * k;       // slides down smoothly over the last part of the move
+            using (Pen pen = new Pen(Theme.Link, Math.Max(1f, k)))
+            {
+                g.DrawLine(pen, left, y0, right, y0);
+                g.DrawLine(pen, left, y0 - t, left, y0 + t);
+                g.DrawLine(pen, right, y0 - t, right, y0 + t);
+            }
+
+            if (p < 1f)
+            {
+                int km = (int)Math.Round(8000 * Math.Pow(1 - p, 3));      // an invented distance, counting down
+                TextRenderer.DrawText(g, string.Format(Lang.T("{0} km"), km.ToString("N0", CultureInfo.CurrentCulture)), number, row(48, 24), Theme.Link,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            }
+            else
+            {
+                DrawCup(g, mid, ink, soft);
+                TextRenderer.DrawText(g, question, ask, row(112, 28), ink, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            }
+            TextRenderer.DrawText(g, Lang.T("Rev") + " " + AppInfo.Version, small, row(184, 18), soft,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            using (Pen pen = new Pen(edge, Math.Max(1f, k)))
+            {
+                g.DrawRectangle(pen, 14 * k, 14 * k, ClientSize.Width - 28 * k, ClientSize.Height - 28 * k);
+                g.DrawRectangle(pen, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
+            }
+        }
+
+        /// <summary>A mug with its handle, centred as a whole on 'mid', and three wisps of steam over it.</summary>
+        void DrawCup(Graphics g, float mid, Color ink, Color soft)
+        {
+            System.Drawing.Drawing2D.GraphicsState state = g.Save();
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            g.TranslateTransform(mid - 16.5f * k, -24 * k);
+            g.ScaleTransform(k, k);                       // from here in card units, x = 0 at the mug's left side
+            using (Pen pen = new Pen(ink, 2f))
+            using (System.Drawing.Drawing2D.GraphicsPath body = new System.Drawing.Drawing2D.GraphicsPath())
+            {
+                pen.LineJoin = System.Drawing.Drawing2D.LineJoin.Round;
+                body.AddLine(0, 97, 26, 97);
+                body.AddArc(8, 102, 18, 18, 0, 90);
+                body.AddArc(0, 102, 18, 18, 90, 90);
+                body.CloseFigure();
+                g.DrawPath(pen, body);
+                g.DrawArc(pen, 20, 100, 13, 12, -90, 180);
+            }
+            using (Pen pen = new Pen(soft, 1.5f))
+            {
+                pen.StartCap = pen.EndCap = System.Drawing.Drawing2D.LineCap.Round;
+                pen.DashPattern = new float[] { 4, 3 };
+                pen.DashOffset = steam * 7;
+                for (int i = 0; i < 3; i++)
+                {
+                    float sx = 6 + i * 7;
+                    g.DrawBezier(pen, sx, 92, sx - 4, 87, sx + 4, 85, sx, 79);
+                }
+            }
+            g.Restore(state);
+        }
+
+        // a left click on the card does nothing (the animation keeps going); right or middle click, No, Esc, or clicking elsewhere closes it
+        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); if (e.Button != MouseButtons.Left) Close(); }
+        protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); if (!IsDisposed && !Disposing) Close(); }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.Escape) { Close(); return true; }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) { timer.Dispose(); me.Dispose(); you.Dispose(); number.Dispose(); ask.Dispose(); small.Dispose(); link.Font.Dispose(); }
+            base.Dispose(disposing);
         }
     }
 }

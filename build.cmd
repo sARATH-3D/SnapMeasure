@@ -17,6 +17,8 @@ set REFS=%REFS% /r:"%FW%\System.Runtime.dll" /r:"%FW%\System.Runtime.WindowsRunt
 set REFS=%REFS% /r:"%WM%\Windows.Foundation.winmd" /r:"%WM%\Windows.Data.winmd" /r:"%WM%\Windows.Storage.winmd"
 set REFS=%REFS% /r:"%WM%\Windows.Graphics.winmd" /r:"%WM%\Windows.Media.winmd" /r:"%WM%\Windows.Globalization.winmd" /r:"%WM%\Windows.ApplicationModel.winmd"
 set OPTS=/nologo /target:winexe /optimize+ /highentropyva+ /platform:anycpu /codepage:65001 /win32manifest:app.manifest
+rem "build.cmd test" also builds in the self-test (SnapMeasure.exe --selftest <folder>); the normal build leaves it out
+if /i "%~1"=="test" set OPTS=%OPTS% /define:SELFTEST
 rem user-interface translations (lang\<code>.txt)
 set OPTS=%OPTS% /resource:lang\ko.txt,SnapMeasure.ko.txt
 

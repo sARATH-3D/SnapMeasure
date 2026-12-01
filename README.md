@@ -1,6 +1,6 @@
 <img src="docs/icon.png" alt="SnapMeasure icon: a capture frame with an amber measuring arrow" width="96" align="right">
 
-# SnapMeasure 1.4.2
+# SnapMeasure 1.4.3
 
 Portable screenshot and **quantity takeoff** tool: **dimensions, areas with cut-outs, path lengths, perimeters, angles, counts,
 drawing scales**, mark-up (clouds, stamps, text markup, notes), **PDF pages**, **OCR** and **scrolling capture**,
@@ -25,6 +25,40 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
   for the quick check, the markup for a colleague, and the takeoff from a screenshot.
 
 **See it in 40 seconds:** [the trailer](docs/SnapMeasure-trailer.mp4) · **New to SnapMeasure?** Read the [Quick user guide](docs/USER-GUIDE.md).
+
+**What's new in 1.4.3:**
+
+* **Note on hiding details:** a `.snapm` project keeps the original picture, also under pixelated or blurred areas. To
+  hide something, share only the PNG, JPG or PDF. If a focus effect cannot be drawn, the picture is not saved or copied,
+  and a project saved then shows a plain grey thumbnail.
+* **Canvas:** `Ctrl+Plus` / `Ctrl+Minus` plus an arrow key add or remove room on one side only (plain `Ctrl+Plus` / `Ctrl+Minus` still do all four).
+  `Enter` zooms to the selected shape (also in the Texts and counts lists); `Home` shows the whole picture again.
+* **Texts and notes:** a note takes several lines (`Enter` or `Shift+Enter`; `Ctrl+Enter` = OK) and is called "Not printed". Symbol markers are
+  listed under Texts, where you can edit them. `Ctrl+V` pastes text copied in other programs as a text box.
+* **Coordinate points** can show name + value, name only or value only, and have a text size.
+* **Opacity:** click the % to type a value; double-click the slider for 100 %. Match properties has a paint-roller icon.
+* A bubble can be drawn outside the picture (with the lock on it is hidden there).
+* `Shift` while dragging a corner of a polygon, area or line chain keeps an edge level or upright.
+* If Windows really refuses `PrtSc` (Snipping Tool has it), SnapMeasure says so once, and the *About* tab keeps a link that
+  opens the Windows setting. SnapMeasure cannot change that setting itself; `Ctrl+Shift+1` always works.
+* *Open in Paint* now always starts Windows Paint. Several files given to a running SnapMeasure all open.
+* *Start with Windows* stays with the copy you set it on while that file exists. To move it to another copy, tick it
+  again in that copy.
+* Mouse pointers of any size (Windows *Mouse pointer size*) are captured whole. The fill tool refuses a drawing with thousands of open lines
+  instead of hanging. A note typed into `SnapMeasure.ini` stays when SnapMeasure saves its settings.
+* Windows open faster (the settings file is no longer checked for every text), and Find on many shapes is much quicker.
+* Hiding the rulers hides the guides too. Maximizing or restoring the window centres a picture that was shown whole.
+* Guides can be undone, and moving one counts as unsaved work. Saving an opened project as a picture still asks to save the project.
+* After *Save as* to a project, `Ctrl+S` saves to that new project, and *Save as* on a project suggests `.snapm`.
+* A very long scrolling capture stops before it runs out of memory, and says so.
+* **Safer saving:** text with unusual characters no longer stops a project from saving; a project with unreadable items is not saved over;
+  closing or shutting down Windows after only a crop or rotate now asks to save, and so does closing after *Copy to clipboard*.
+* The "Save before closing?" box and other dialogs size themselves for the screen they open on.
+* Pasted pictures keep transparency; phone photos open the right way up; *Remember my styles* also keeps areas and angles.
+* Fixed: right-click *Paste here* after a browser's *Copy image*; letter markers beyond Z with *Remember my styles*;
+  labels starting with `=` in Excel; the ruler and protractor in Korean.
+* **Preview pane** (GitHub download): its copy now lives in Program Files. If you had the preview pane on, open
+  *Settings → Output* and click the update link (and again after later updates; Windows asks for approval).
 
 **What's new in 1.4.2:**
 
@@ -267,7 +301,7 @@ Open them from the tray menu or **Add-ons ▾ → On-screen ruler / On-screen pr
 | Find and replace | `Ctrl+F`, `Ctrl+H` | `Ctrl+F` finds, `Ctrl+H` opens with Replace unfolded. Tick **Match case**, **Whole words** or **Picture text** (words inside the picture, by OCR); matches are on two tabs, *Texts* (picture words included) and *Measurements & counts*; `<` `>` step through them; *More options* has accents, and labels and values. **Replace all** is one undo step. |
 | Note | `O` | A sticky note shown in the editor only – **left out of saved, copied and pinned pictures** (listed in the Excel export) |
 | Copy text (OCR) | `Shift+T` | Drag over text to copy it; a click copies all the text. The **Copy text** button copies the whole picture. |
-| Pixelate | `B` | Hide sensitive information |
+| Pixelate | `B` | Hide sensitive information (the `.snapm` keeps the original: share only the picture) |
 | Crop | `C` | **Adjustable crop** (see below) |
 
 **Line ends:** right-click a line, arrow or dimension → *Start head* / *End head* (with pictures), or *Swap start / end heads*.
@@ -293,7 +327,7 @@ In the palette, click a colour for the line and right-click it for the fill.
 * `Alt+1`…`Alt+9` = line colour from the palette (red, orange, yellow, green, blue, purple, black, white, grey).
 * `Alt+Shift+1`…`9` = the same colours for the fill. `Alt+Shift+0` = no fill.
 
-**Pictures:** `Ctrl+V` pastes a copied picture (or a copied image file) onto the canvas. You can also drag image files onto the editor.
+**Text and pictures:** `Ctrl+V` pastes text copied in another program as a text box, or a copied picture (or image file) onto the canvas. Holding `Shift` while dragging a corner of a polygon, area or line chain keeps an edge level or upright. You can also drag image files onto the editor.
 Drag it to move it, drag a corner to scale it (proportions are kept; `Shift` = free), or use the green knob to rotate it.
 *Fill opacity* sets how see-through the picture is.
 
@@ -368,7 +402,8 @@ Not included (yet): upload plugins.
 ## Build from source
 Run `build.cmd`. It uses `csc.exe` from `C:\Windows\Microsoft.NET\Framework64\v4.0.30319` and the Windows metadata in
 `C:\Windows\System32\WinMetadata`, so nothing needs installing.
-`SnapMeasure.exe --selftest <folder>` runs the 218 built-in checks.
+`build.cmd test` builds a copy that also holds the self-test; `SnapMeasure.exe --selftest <folder>` then runs the 304 built-in checks.
+The normal `build.cmd` leaves the test code out of the exe.
 The icon is drawn in code (`AppIcon.Render` in `src/App.cs`). After changing it, delete `app.ico` and run `build.cmd`:
 it writes a new multi-size `app.ico` (16–256 px) and builds it into the exe. `docs/icon.png` is the 256 px picture used above.
 
