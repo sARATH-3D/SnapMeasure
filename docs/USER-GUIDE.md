@@ -1,12 +1,12 @@
 # SnapMeasure — Quick User Guide
 
-For SnapMeasure 1.4.3 · [Trailer video (40 s)](SnapMeasure-trailer.mp4) · [Full feature list](../README.md)
+For SnapMeasure 1.5.0 · [Trailer video (40 s)](SnapMeasure-trailer.mp4) · [Full feature list](../README.md)
 
 ## What SnapMeasure does
 
 SnapMeasure turns anything on your screen into a measured take-off in three steps: **Snap** a picture, **Measure** it in real units, **Send** every value to Excel. It works on a PDF in any viewer, a drawing in AutoCAD or Revit, a web map or a photo, with no import or file conversion.
 
-It is free, needs no account and sends nothing anywhere. Your pictures stay on your PC. It runs on Windows 10 and 11, in English or Korean (한국어).
+It is free, needs no account and sends nothing anywhere. Your pictures stay on your PC. It runs on Windows 10 and 11, in English, Korean (한국어), Japanese (日本語) or Spanish (Español).
 
 ## The editor at a glance
 
@@ -57,6 +57,8 @@ Set the scale before you measure, so every value comes out in real units (mm, m,
 - **From the drawing scale:** click *Drawing scales…* and choose 1:N with the sheet size (for example 1:50 on A1) or with the resolution (1:100 at 300 dpi). For a PDF page, *PDF page (exact)* uses the true paper size. Save scales you use often by name.
 - **Type it:** choose the unit and enter *1 pixel = …*.
 
+**Check it:** draw a dimension over a second length you know, right-click it → *Check calibration…* and type the real length. You see the difference in %.
+
 Tick *Keep this scale for new captures* when you take several pictures of the same drawing at the same zoom.
 
 ## Step 3 — Measure
@@ -67,16 +69,26 @@ Pick a tool from the column on the left (or press its key), click the points, an
 | --- | --- | --- | --- |
 | Dimension | `D` | Click the two ends; drag the yellow handle to move the line off the drawing | D1 = 12.00 m |
 | Area | `M` | Click each corner; double-click (or `Enter`) to finish | A1 with area and perimeter |
-| Cut-out | `X` | Click the corners of an opening inside an area | Gross, cut-outs and **net** area |
+| Cut-out | `X` | Click the corners of an opening inside an area | Gross, cut-outs and **net** area (a cut-out must stay inside and not overlap another). Right-click a corner or side to remove or add a node |
 | Length | `W` | Click along a run (sealant, gasket, coping); double-click to finish | L1 total length |
 | Perimeter | `Q` | Click the corners, like an area | P1 perimeter |
 | Angle | `G` | Click arm end, corner, other arm end | ∠1 in degrees |
 | Radius | `Shift+R` | Click 3 points on a curve | R, Ø and arc length |
 | Count | `N` | Click each item; letters with `Shift+N` | Σ1 = 14 nr |
-| Coordinates | `I` | First click = origin 0,0 (double-click it to give it other values); then click points | X / Y, Y up like CAD |
+| Coordinates | `I` | First click = origin 0,0 (double-click it to give it other values); then click points. On an elevation: right-click the origin → *Show Z only* | X / Y, Y up like CAD; or Z only |
 | Symbol | `Shift+M` | Click, then type or pick a symbol or short text | A mark such as Ø or "Type B-3"; it does not count up |
 
-**Name what you measure:** double-click a measurement or a marker and type a label, for example *Spandrel L01* or *Blind panel*. Labels go to Excel with the values.
+**Snap to your own lines:** while you draw, a green marker and its name show an endpoint, midpoint, intersection, perpendicular or nearest point on a line you drew earlier. Hold `Alt` to switch it off.
+
+**Type an exact length:** after the first click, type `1200` (length), `1200<45` (length and angle) or `<45` (angle only) and press `Enter`. The length is in your scale's unit; the angle runs counter-clockwise from the right, as in CAD.
+
+**Tidy markers:** select two or more, right-click one → *Align markers level* or *upright*; with three or more, *Space markers evenly*. Markers also snap to guides.
+
+**Name what you measure:** double-click the value box (or a dimension, angle, radius or marker) and type a label, for example *Spandrel L01* or *Blind panel*. Your label takes the place of *A1*, *L1* … on the picture; the list keeps both. *Show → Text only* (area, radius, length) shows just your label. Labels go to Excel with the values.
+
+**Add a node:** double-click a side of a length, perimeter, area or cut-out.
+
+**Full circle:** drag one end of an arc or radius onto the other. To draw one: click the start, the opposite side, then the start again. `Ctrl+Z` opens it again.
 
 **Fix a point:** press `Esc` to return to Select, then drag any point. `Ctrl+Z` undoes.
 
@@ -107,8 +119,9 @@ One click copies every value; `Ctrl+S` keeps the work.
 1. **To Excel:** click *Copy measurements (for Excel)* under the list on the right, then click a cell in Excel and press `Ctrl+V`. You get one row per item with Name, Type, Value, Unit, Perimeter, Gross, Cut-outs, Label, X and Y, plus the counts and notes.
 2. **Save:** `Ctrl+S` saves the picture **and** an editable `.snapm` project to *Pictures\SnapMeasure*. Open the `.snapm` later to change any measurement. It keeps the original picture, also under pixelated areas: if you hid something, send only the picture.
 3. **Save as another format:** `Ctrl+Shift+S` for PNG, JPG, PDF, TIFF, BMP, GIF or ICO.
-4. **Share quickly:** with nothing selected, `Ctrl+C` copies the whole picture, ready to paste into an email or Teams.
-5. **Keep it in view:** `Ctrl+P` pins the picture on top of other windows while you work.
+4. **Get a drawing back:** the tray menu has *Recent files* and *Reopen closed drawing* (the last 5 not saved as a `.snapm` project, even after *Don't save*). Recent files are also under the `▾` beside *Open*.
+5. **Share quickly:** with nothing selected, `Ctrl+C` copies the whole picture, ready to paste into an email or Teams.
+6. **Keep it in view:** `Ctrl+P` pins the picture on top of other windows while you work.
 
 ## Keyboard shortcuts in the editor
 
@@ -117,7 +130,11 @@ One click copies every value; `Ctrl+S` keeps the work.
 | `Esc` | Drop the selection, back to Select |
 | `Ctrl+Z` / `Ctrl+Y` | Undo / redo |
 | `Backspace` while drawing | Remove the last point |
-| `Shift` while drawing | Snap to level, plumb or 45° |
+| `F3` | SNAP on or off (button in the status bar) |
+| `F8` | ORTHO on or off: lines stay level or upright |
+| `Shift` while drawing | Hold a 15° angle (45° for the angle tool); with ORTHO on, draw freely |
+| `Alt` while drawing | No snapping |
+| Digits and `<`, then `Enter`, while drawing | Exact length and angle |
 | `Shift` while dragging a corner of a polygon or area | Keep an edge level or plumb |
 | `Home` or `0` | Fit the picture to the window |
 | `Ctrl` + mouse wheel | Zoom |
@@ -139,6 +156,6 @@ One click copies every value; `Ctrl+S` keeps the work.
 - **Check the scale first.** Measure one dimension you already know; if it is off, recalibrate with `K` before taking off quantities.
 - **Zoom in before you capture.** A sharper picture gives more exact clicks; for PDFs choose 200–300 dpi.
 - **Measure over any app without capturing:** the on-screen ruler and protractor (tray menu, or *Add-ons* in the editor) float over PDFs, CAD and browsers. Right-click the ruler → *Calibrate* to read real units.
-- **Settings** (gear button, or right-click the tray icon): capture keys, what `PrtSc` does (open the editor, copy, save), save folder and file names, light or dark theme, English or Korean.
-- **Privacy:** no account, no ads, no tracking. Pictures stay on your PC. SnapMeasure goes online only when you click *Check for updates*.
+- **Settings** (gear button, or right-click the tray icon): capture keys, what `PrtSc` does (open the editor, copy, save), save folder and file names, light or dark theme, language (English, Korean, Japanese, Spanish), and under *Output*: ask for a name when saving, and remember recent files and closed drawings.
+- **Privacy:** no account, no ads, no tracking. Pictures stay on your PC. Copies of the last 5 closed drawings not saved as `.snapm` are kept there too, with the original picture even under pixelated areas; switch this off or clear it in *Settings → Output*. SnapMeasure goes online only when you click *Check for updates*.
 - **Help and updates:** [github.com/sARATH-3D/SnapMeasure](https://github.com/sARATH-3D/SnapMeasure). Free and open source under the MIT licence.

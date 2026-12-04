@@ -7,7 +7,7 @@
 # ---- tray menu ----
 Capture region / window	영역 / 창 캡처
 Capture active window	활성 창 캡처
-Capture screen under mouse	마우스 아래 화면 캡처
+Capture screen under mouse	마우스 위치 화면 캡처
 Capture all screens	모든 화면 캡처
 Capture last region again	마지막 영역 다시 캡처
 Capture region in 3 seconds	3초 후 영역 캡처
@@ -136,10 +136,10 @@ zoom to the selected item (Home: whole picture)	선택한 항목으로 확대 (H
 Value only	값만
 Note – shown here only, not printed (O)	메모 – 여기에만 표시, 인쇄되지 않음 (O)
 Note: click where it goes (never printed).	메모: 놓을 위치를 클릭하세요 (인쇄되지 않음).
-Stamp	스탬프
-Stamp: Approved / Revise / Draft / For construction … (Shift+Z)	스탬프: 승인 / 수정 / 초안 / 시공용 … (Shift+Z)
-Stamp: click where it goes.	스탬프: 놓을 위치를 클릭하세요.
-Stamp type – sets the word and colour (double-click a stamp to edit its text)	스탬프 종류 – 문구와 색을 정합니다 (스탬프를 두 번 클릭하면 문구 편집)
+Stamp	도장
+Stamp: Approved / Revise / Draft / For construction … (Shift+Z)	도장: 승인 / 수정 / 초안 / 시공용 … (Shift+Z)
+Stamp: click where it goes.	도장: 놓을 위치를 클릭하세요.
+Stamp type – sets the word and colour (double-click a stamp to edit its text)	도장 종류 – 문구와 색을 정합니다 (도장을 두 번 클릭하면 문구 편집)
 Revision cloud	수정 구름
 Revision cloud, with or without a callout (U)	수정 구름, 콜아웃 포함 또는 없이 (U)
 Cloud	구름
@@ -172,9 +172,9 @@ Area: click the corners, double-click to finish.	면적: 꼭짓점을 클릭하�
 Area + perimeter	면적 + 둘레
 Area only	면적만
 Perimeter only	둘레만
-Cut-out (uses the area's or polygon's style)	잘라내기 (면적 또는 다각형의 스타일 사용)
-Cut-out: subtract an opening from an area, or make a hollow in a polygon (X)	잘라내기: 면적에서 개구부를 빼거나 다각형에 구멍을 만듭니다 (X)
-Cut-out: click the corners of the opening inside an area, or of the hollow inside a polygon.	잘라내기: 면적 안 개구부 또는 다각형 안 구멍의 꼭짓점을 클릭하세요.
+Cut-out (uses the area's or polygon's style)	제외 영역 (면적 또는 다각형의 스타일 사용)
+Cut-out: subtract an opening from an area, or make a hollow in a polygon (X)	제외 영역: 면적에서 개구부를 빼거나 다각형에 중공을 만듭니다 (X)
+Cut-out: click the corners of the opening inside an area, or of the hollow inside a polygon.	제외 영역: 면적 안 개구부 또는 다각형 안 중공의 꼭짓점을 클릭하세요.
 Length (open)	길이 (열림)
 Length: path along a run; tick Closed for a closed perimeter (W)	길이: 경로를 따라 측정, 닫힌 둘레는 '닫힘' 선택 (W)
 Length: click along the run, double-click to finish.	길이: 경로를 따라 클릭하고, 두 번 클릭하여 마칩니다.
@@ -198,8 +198,8 @@ Numbers: click each item to count it.	숫자: 세려는 항목을 하나씩 클�
 Letter marker	문자 마커
 Letter marker A, B, C … – counts (Shift+N)	문자 마커 A, B, C … – 개수 세기 (Shift+N)
 Letters: click each item to count it.	문자: 세려는 항목을 하나씩 클릭하세요.
-Calibrate from a known length	알려진 길이로 보정
-Calibrate scale from a known length (K)	알려진 길이로 축척 보정 (K)
+Calibrate from a known length	기준 길이로 축척 보정
+Calibrate scale from a known length (K)	기준 길이로 축척 보정 (K)
 Calibrate: press at the start point.	보정: 시작점에서 누르세요.
 Match properties: select a shape, then click the shapes to give its look (Ctrl+Shift+M; Esc or right-click ends)	속성 일치: 도형을 선택한 뒤 같은 모양을 줄 도형을 클릭 (Ctrl+Shift+M, Esc 또는 오른쪽 클릭으로 종료)
 Click a shape to select it. Drag a box to select several.	도형을 클릭하여 선택합니다. 상자를 드래그하면 여러 개를 선택합니다.
@@ -259,13 +259,13 @@ Shape	모양
 Shape of the focus · Perimeter = click its corners like an area (double-click or right-click to finish)	포커스 모양 · 둘레 = 면적처럼 꼭짓점을 클릭 (더블클릭 또는 오른쪽 클릭으로 완료)
 Perimeter	둘레
 Mode	모드
-Highlight = see-through box in the fill colour · Spotlight, Grayscale, Magnify, Pixelate · Cut-out tool (X) cuts holes in a focus	하이라이트 = 채우기 색의 반투명 상자 · 스포트라이트, 흑백, 확대경, 모자이크 · 잘라내기 도구(X)로 포커스에 구멍을 냅니다
+Highlight = see-through box in the fill colour · Spotlight, Grayscale, Magnify, Pixelate · Cut-out tool (X) cuts holes in a focus	하이라이트 = 채우기 색의 반투명 상자 · 스포트라이트, 흑백, 확대경, 모자이크 · 제외 영역 도구(X)로 포커스에 구멍을 냅니다
 Inside	안쪽
 Outside	바깥쪽
 Gray or pixelate the marked area itself (inside) or everything around it (outside)	표시한 영역 자체(안쪽) 또는 그 주변 전체(바깥쪽)를 흑백 또는 모자이크로
-Draw the cut-out inside an area (M), a polygon (P) or a focus (H)	면적(M), 다각형(P) 또는 포커스(H) 안에 잘라내기를 그리세요
-Cut out of the focus (right-click → Remove cut-outs to undo all)	포커스에서 잘라냈습니다 (오른쪽 클릭 → 잘라내기 제거로 모두 되돌리기)
-Add a cut-out	잘라내기 추가
+Draw the cut-out inside an area (M), a polygon (P) or a focus (H)	면적(M), 다각형(P) 또는 포커스(H) 안에 제외 영역을 그리세요
+Cut out of the focus (right-click → Remove cut-outs to undo all)	포커스에서 제외했습니다 (오른쪽 클릭 → 제외 영역 제거로 모두 되돌리기)
+Add a cut-out	제외 영역 추가
 Strength	강도
 Strength: how much to magnify, or how big the pixel blocks are	강도: 확대 배율 또는 모자이크 블록 크기
 Show	표시
@@ -284,7 +284,7 @@ Reverse (10→1)	역순 (10→1)
 Count down: Z, Y, X … A for letters, 10, 9, 8 … 1 for numbers	거꾸로 세기: 문자는 Z, Y, X … A, 숫자는 10, 9, 8 … 1
 Date	날짜
 No date	날짜 없음
-Date line on the stamp (keeps the stamp's own date, just changes how it is written)	스탬프의 날짜 줄 (스탬프의 날짜는 그대로, 표시 형식만 바뀝니다)
+Date line on the stamp (keeps the stamp's own date, just changes how it is written)	도장의 날짜 줄 (도장의 날짜는 그대로, 표시 형식만 바뀝니다)
 Custom	사용자 지정
 Start	시작
 End	끝
@@ -304,7 +304,7 @@ Keep this scale for new captures	새 캡처에도 이 축척 유지
 Drawing scale (1:50 on A1 …) / saved scales	도면 축척 (A1에서 1:50 …) / 저장된 축척
 Scale: not set (pixels)	축척: 설정 안 됨 (픽셀)
 Value	값
-Label / extra	라벨 / 추가
+Label / extra	라벨 / 비고
 Count	개수
 Drag to make the panel wider or narrower · double-click = normal width	드래그하여 패널 너비 조정 · 두 번 클릭 = 기본 너비
 
@@ -323,7 +323,7 @@ Small (16 px)	작게 (16 px)
 Medium (20 px)	보통 (20 px)
 Large (24 px)	크게 (24 px)
 (new editor windows)	(새 편집기 창)
-(smaller when the window is too short)	(창이 낮으면 더 작게 표시)
+(smaller when the window is too short)	(창이 작으면 축소)
 Editor: start with "Keep inside" locked (Ctrl+L switches it in the editor)	편집기: "안쪽 유지"를 켠 상태로 시작 (편집기에서 Ctrl+L로 전환)
 Language	언어
 (new windows; restart for the tray menu)	(새 창에 적용, 트레이 메뉴는 다시 시작 후)
@@ -351,7 +351,7 @@ GIF – 256 colours	GIF – 256색
 TIFF – lossless, for print / archives	TIFF – 무손실, 인쇄 / 보관용
 PDF – one page, for documents	PDF – 한 페이지, 문서용
 ICO – Windows icon (max 256 px)	ICO – Windows 아이콘 (최대 256 px)
-Ctrl+S also saves an editable .snapm project next to the picture	Ctrl+S로 그림 옆에 편집 가능한 .snapm 프로젝트도 저장
+Ctrl+S also saves an editable .snapm project next to the picture	Ctrl+S 저장 시 편집 가능한 .snapm 프로젝트 파일도 함께 저장
 Copy the file path to the clipboard after saving	저장 후 파일 경로를 클립보드에 복사
 Show .snapm projects with their picture in File Explorer (thumbnails and preview pane)	파일 탐색기에서 .snapm 프로젝트를 그림으로 표시 (미리 보기 아이콘 및 미리 보기 창)
 Also in the preview pane (Alt+P), and for projects from other PCs – Windows asks for administrator approval once	미리 보기 창(Alt+P) 및 다른 PC의 프로젝트에도 표시 – Windows에서 관리자 승인을 한 번 요청합니다
@@ -400,7 +400,7 @@ Save to the save folder	저장 폴더에 저장
 Styles	스타일
 Your styles	내 스타일
 Remember my styles: new editors start with the colours, line widths, arrowheads, text and font, and marker numbering I used last	내 스타일 기억: 새 편집기를 열 때 마지막으로 쓴 색, 선 두께, 화살촉, 텍스트와 글꼴, 마커 번호 매기기로 시작
-They are saved when you close an editor. Off: every editor starts with SnapMeasure's own styles.	편집기를 닫을 때 저장됩니다. 끄면 모든 편집기가 SnapMeasure 기본 스타일로 시작합니다.
+They are saved when you close an editor. Off: every editor starts with SnapMeasure's own styles.	편집기를 닫을 때 저장됩니다. 끄면 SnapMeasure 기본 스타일로 시작합니다.
 Save current styles	현재 스타일 저장
 Reset to SnapMeasure's styles	SnapMeasure 기본 스타일로 초기화
 Saved. New editors start with these styles.	저장했습니다. 새 편집기는 이 스타일로 시작합니다.
@@ -415,7 +415,7 @@ Buy me a coffee	커피 한 잔 후원하기
 ☕ Buy me a coffee — keep SnapMeasure free	☕ 커피 한 잔 후원하기 — SnapMeasure를 계속 무료로
 Captures:	캡처:
 Closed filled	닫힘 채움
-Closed blank	닫힘 빈칸
+Closed blank	닫힘 (비움)
 Half closed	반쪽 닫힘
 Half open	반쪽 열림
 Open 30	열림 30
@@ -461,7 +461,7 @@ Extend canvas…	캔버스 확장…
 Ctrl+Plus = 10 px more room · Ctrl+Minus = 10 px less (never cuts the picture)	Ctrl+Plus = 여백 10 px 추가 · Ctrl+Minus = 10 px 줄이기 (그림은 자르지 않음)
 No added room left – Ctrl+Minus stops at the picture's own edge.	추가한 여백이 없습니다 – Ctrl+Minus는 그림 가장자리에서 멈춥니다.
 Colours inverted (Ctrl+Z undoes it)	색 반전됨 (Ctrl+Z로 되돌리기)
-Grayscale (Ctrl+Z undoes it)	회색조 (Ctrl+Z로 되돌리기)
+Grayscale (Ctrl+Z undoes it)	흑백 (Ctrl+Z로 되돌리기)
 Save as…	다른 이름으로 저장…
 Crop – drag the part to keep	자르기 – 남길 부분을 드래그
 Mirror left ↔ right	좌우 반전
@@ -476,7 +476,7 @@ Case sensitive	대/소문자 구분
 Whole words	단어 단위로
 More search options	추가 검색 옵션
 Ignore accents	악센트 무시
-Include labels and values	레이블 및 값 포함
+Include labels and values	라벨 및 값 포함
 Include the picture's text (OCR)	그림 속 텍스트 포함 (OCR)
 Nothing found	찾을 수 없음
 No more matches for	더 이상 일치 항목 없음:
@@ -490,7 +490,7 @@ or pick a symbol:	또는 기호 선택:
 Add space around the picture (pixels):	그림 둘레에 여백 추가 (픽셀):
 Background	배경
 Enter a positive number, for example 1200	양수를 입력하세요 (예: 1200)
-(smaller in short windows)	(창이 낮으면 더 작게 표시)
+(smaller in short windows)	(창이 작으면 축소)
 Language and appearance apply to new windows; the tray menu changes after a restart.	언어와 모양은 새 창에 적용되며, 트레이 메뉴는 다시 시작한 후 바뀝니다.
 Same as Windows	Windows와 같게
 Fill colour changed – Ctrl+Z to undo	채우기 색을 바꿨습니다 – Ctrl+Z로 되돌리기
@@ -547,11 +547,11 @@ Picture	그림
 Select	선택
 Calibrate scale	축척 보정
 Length / perimeter	길이 / 둘레
-Cut-out	개구부 빼기
+Cut-out	제외 영역
 Coordinates	좌표
 Symbol marker	기호 마커
 Polyline	폴리라인
-Focus	강조
+Focus	포커스
 Note	메모
 Copy text from an area	영역의 글자 복사
 Match properties	속성 일치
@@ -565,7 +565,7 @@ Align bottom	아래쪽 맞춤
 Click inside a closed outline	닫힌 윤곽선 안을 클릭하세요
 Fill, the paint bucket: click inside an outline drawn with your shapes and lines to fill it – small gaps are closed; lines in the picture don't count (Shift+F)	채우기: 도형과 선으로 그린 윤곽선 안을 클릭하면 채워집니다 – 작은 틈은 메워지며, 그림 속의 선은 경계가 되지 않습니다 (Shift+F)
 Fill: click inside a closed outline to fill it.	채우기: 닫힌 윤곽선 안을 클릭하면 채워집니다.
-Rounding	반올림
+Rounding	끝수 처리
 Drag an area or click a window  ·  Esc = cancel	영역을 드래그하거나 창을 클릭  ·  Esc = 취소
 Picked colour	선택한 색
 {0} item(s) in this project could not be read and are not shown.	이 프로젝트의 항목 {0}개를 읽을 수 없어 표시하지 않았습니다.
@@ -593,24 +593,24 @@ Length 1600 px	길이 1600 px
 New protractor	새 각도기
 New ruler	새 눈금자
 Close  (Esc)	닫기  (Esc)
-Reset arms (0° / 45°)	팔 초기화 (0° / 45°)
-Base arm horizontal	기준 팔 가로로
-Swap arms	팔 바꾸기
+Reset arms (0° / 45°)	측정선 초기화 (0° / 45°)
+Base arm horizontal	기준선 가로로
+Swap arms	기준선/측정선 바꾸기
 Small	작게
 Medium	보통
 Large	크게
 Calibrate ruler	눈금자 보정
 Drag the red marker to the other end of a known length first.	먼저 빨간 표시를 알고 있는 길이의 다른 쪽 끝으로 끌어다 놓으세요.
 The line you drew	그린 선
-The distance from the red circle to the red marker	빨간 원에서 빨간 표시까지의 거리
-{0} is {1} pixels long.\nWhat is its real length?	{0}: {1} 픽셀입니다.\n실제 길이는 얼마입니까?
+The distance from the red circle to the red marker	빨간 원에서 빨간 표시까지
+{0} is {1} pixels long.\nWhat is its real length?	{0}의 길이는 {1} 픽셀입니다.\n실제 길이는 얼마인가요?
 1 screen pixel = how many {0}?  (e.g. 0.5)	화면 1 픽셀 = 몇 {0}?  (예: 0.5)
 Ruler angle in degrees (counter-clockwise from horizontal)	눈금자 각도(도, 가로에서 시계 반대 방향)
 inside	안쪽
 other side	바깥쪽
 Close enough for a coffee?	커피 한 잔 할 만큼 가까워졌네요?
 Yes, on Ko-fi	네, Ko-fi에서
-YOU	당신
+YOU	나
 {0} km	{0} km
 Rev	개정
 Print Screen is taken by another app	Print Screen 키를 다른 앱이 사용 중입니다
@@ -620,4 +620,283 @@ In Windows Settings, turn off “Use the Print screen key to open screen capture
 Print Screen is taken by another app. Snipping Tool? Click here.	Print Screen 키를 다른 앱이 사용 중입니다. 캡처 도구? 여기를 누르세요.
 Opens Windows Settings. Turn off “Use the Print screen key to open screen capture”. SnapMeasure also captures with {0}.	Windows 설정이 열립니다. “Print Screen 키를 사용하여 화면 캡처 열기”를 끄세요. SnapMeasure는 {0} 키로도 캡처합니다.
 Hide	숨기기
-A pixelate or other focus effect could not be drawn, so the picture was not saved or copied.	모자이크 등의 강조 효과를 그릴 수 없어 그림을 저장하거나 복사하지 않았습니다.
+A pixelate or other focus effect could not be drawn, so the picture was not saved or copied.	모자이크 등의 포커스 효과를 그릴 수 없어 그림을 저장하거나 복사하지 않았습니다.
+
+# ---- 1.4.4: Korean review ----
+1 pixel =	1 px =
+nr	개
+Scale:	축척:
+{0} capture	캡처: {0}
+{0} captures	캡처: {0}
+(none)	(없음)
+Show the capture count in the editor's status bar	편집기 상태 표시줄에 캡처 횟수 표시
+Made by {0}  ·  free and open source (MIT licence)	제작: {0}  ·  무료 오픈 소스 (MIT 라이선스)
+
+# right-click menus
+Paste here	여기에 붙여넣기
+Paste picture here	여기에 그림 붙여넣기
+Duplicate	복제
+Delete	삭제
+Bring to front	맨 앞으로 가져오기
+Bring forward	앞으로 가져오기
+Send backward	뒤로 보내기
+Send to back	맨 뒤로 보내기
+Start head	시작 화살촉
+End head	끝 화살촉
+Swap start / end heads	시작/끝 화살촉 바꾸기
+Label…	라벨…
+Edit note…	메모 편집…
+Edit stamp text…	도장 문구 편집…
+double-click	더블클릭
+Make this point the origin (0,0)	이 점을 원점 (0,0)으로
+Add a cut-out (opening)	제외 영역(개구부) 추가
+Add a cut-out (hollow section)	제외 영역(중공) 추가
+Remove cut-outs	제외 영역 제거
+Remove crop	자르기 해제
+Clear guides	안내선 지우기
+Clear all guides	모든 안내선 지우기
+Hide rulers	눈금자 숨기기
+
+# drawing scales, new canvas
+Drawing scale   1 :	도면 축척   1 :
+Units	단위
+PDF page (exact – SnapMeasure knows the paper size)	PDF 페이지 (정확함 – 용지 크기를 자동으로 인식)
+Picture resolution	이미지 해상도
+The picture shows the whole sheet width of	도면 전체 너비 기준 용지 크기
+landscape	가로
+portrait	세로
+1:{0}  →  1 pixel = {1} {2}   (picture width = {3} {2})	1:{0}  →  1 px = {1} {2}   (이미지 너비 = {3} {2})
+Saved scales	저장된 축척
+Use	적용
+Save current scale as…	현재 축척 저장…
+Size	크기
+Width × height	너비 × 높이
+Screen size	화면 크기
+A4 portrait	A4 세로
+A4 landscape	A4 가로
+Cream	크림색
+Light gray	밝은 회색
+Grid paper	모눈종이
+Graph paper (green)	그래프 용지 (녹색)
+Dot grid	점 격자
+Isometric grid	등각 격자
+Lined paper	줄 노트
+Blueprint	청사진
+Dark grid	어두운 격자
+
+# status bar guide
+{0} shapes selected. Drag to move, Del to delete.	도형 {0}개 선택됨 · 드래그하여 이동 · Del로 삭제
+drag from corner to corner.	모서리에서 모서리로 드래그하세요.
+release to finish.	놓으면 완료됩니다.
+press at the start point.	시작점에서 누르세요.
+release at the end point.	끝점에서 놓으세요.
+Then type the real length.	그다음 실제 길이를 입력하세요.
+click the first point.	첫 번째 점을 클릭하세요.
+click the next point. Double-click to finish.	다음 점을 클릭하고, 더블클릭하여 마칩니다.
+click the start.	시작점을 클릭하세요.
+click a point on the curve.	곡선 위의 점을 클릭하세요.
+click the end.	끝점을 클릭하세요.
+drag a point to change it. Right-click for line ends.	점을 드래그하여 수정 · 오른쪽 클릭으로 선 끝 모양
+drag the yellow knob to move the line. Double-click to label.	노란 손잡이로 선 이동 · 더블클릭하여 라벨 입력
+drag a point to change it. Double-click to label.	점을 드래그하여 수정 · 더블클릭하여 라벨 입력
+double-click to edit. Handles resize the box.	더블클릭하여 편집 · 핸들로 상자 크기 조절
+double-click to edit the text.	더블클릭하여 문구 편집
+drag the yellow knob to move the callout.	노란 손잡이로 콜아웃 이동
+handles resize it.	핸들로 크기 조절
+drag the point. Right-click to make it the origin.	점 드래그 · 오른쪽 클릭으로 원점 지정
+drag it: every coordinate updates. Double-click to give it other coordinates.	드래그하면 모든 좌표 갱신 · 더블클릭하여 다른 좌표 지정
+double-click to change its character.	더블클릭하여 글자 변경
+double-click to name what this series counts.	더블클릭하여 개수 대상 이름 지정
+drag to move it, or press Delete to remove it.	드래그하여 이동 · Delete로 삭제
+drag a corner to stretch it, hold Shift to keep its proportions.	모서리를 드래그하여 늘리기 · Shift = 비율 유지
+drag to move it. Del to delete.	드래그하여 이동 · Del로 삭제
+Typing. Esc or click outside = done.	입력 중 · Esc 또는 바깥 클릭 = 완료
+Match properties: click shapes to give them the look. Esc or right-click = done.	속성 일치: 모양을 적용할 도형을 클릭 · Esc 또는 오른쪽 클릭 = 완료
+Zoom to area: drag a box. Esc = cancel.	영역 확대: 상자를 드래그 · Esc = 취소
+Line: drag from start to end. Shift = 15° steps.	선: 시작에서 끝까지 드래그. Shift = 15° 단위.
+Arrow: drag from start to end. Shift = 15° steps.	화살표: 시작에서 끝까지 드래그. Shift = 15° 단위.
+Dimension: drag from one point to the other.	치수: 한 점에서 다른 점으로 드래그하세요.
+Calibrate: draw over a known length, then type its size.	축척 보정: 길이를 아는 선을 그린 뒤 실제 길이를 입력하세요.
+Angle: click arm, corner, arm.	각도: 변, 꼭짓점, 변 순서로 클릭하세요.
+Arc: click start, a point on the arc, end.	호: 시작점, 호 위의 점, 끝점을 클릭하세요.
+Radius: click 3 points on the curve.	반지름: 곡선 위의 점 3개를 클릭하세요.
+Coordinates: click the origin first, then the points.	좌표: 원점을 먼저 클릭한 뒤 점을 클릭하세요.
+Coordinates: click a point.	좌표: 점을 클릭하세요.
+Freehand: release to finish.	자유곡선: 놓으면 완료됩니다.
+Highlighter: release to finish.	형광펜: 놓으면 완료됩니다.
+Text: release, then type.	텍스트: 놓은 뒤 입력하세요.
+Copy text	글자 복사
+
+# About: shortcuts
+Capture – your keys, set in Settings → General	캡처 – 설정 → 일반에서 지정한 키
+(no key)	(키 없음)
+finish a scrolling capture	스크롤 캡처 마치기
+Not available (used by another app):	사용 불가 (다른 앱이 사용 중):
+Edit	편집
+View and save	보기 및 저장
+calibrate the scale	축척 보정
+dimension	치수
+path length  /  perimeter	경로 길이  /  둘레
+area	면적
+cut-out: an opening, or a hollow in a polygon	제외 영역(개구부) 또는 다각형의 중공
+angle (Shift = 45° steps)	각도 (Shift = 45° 단위)
+radius / diameter / arc length	반지름 / 지름 / 호 길이
+coordinates	좌표
+Double-click	더블클릭
+number markers  /  letter markers	숫자 마커  /  문자 마커
+symbol marker (any character, doesn't count up)	기호 마커 (원하는 글자, 번호 안 늘어남)
+arrow  /  line	화살표  /  선
+polyline	폴리라인
+arc	호
+freehand	자유곡선
+rectangle  /  ellipse	사각형  /  타원
+polygon	다각형
+revision cloud	수정 구름
+focus: highlight, spotlight, gray, magnify	포커스: 하이라이트·스포트라이트·흑백·확대
+pixelate	모자이크
+highlighter pen	형광펜
+text	텍스트
+speech bubble	말풍선
+stamp	도장
+fill a closed area (paint bucket)	닫힌 영역 채우기
+note (not printed)	메모 (인쇄 안 됨)
+copy text from an area (OCR)	영역의 글자 복사 (OCR)
+crop (Delete = remove the crop)	자르기 (Delete = 자르기 해제)
+extend / shrink the added room by 10 px a side	여백 10 px씩 늘리기 / 줄이기
+invert colours / grayscale	색 반전 / 흑백
+find / replace text, labels and tools	글자·라벨·도구 찾기 / 바꾸기
+select all	모두 선택
+copy, cut, paste shapes	도형 복사, 잘라내기, 붙여넣기
+duplicate	복제
+forward / backward (+Shift = front / back)	앞 / 뒤로 (+Shift = 맨 앞 / 맨 뒤)
+match properties	속성 일치
+line colour (Alt+Shift = fill colour)	선 색 (Alt+Shift = 채우기 색)
+line / fill colour picker	선 / 채우기 색 선택
+pick a colour from the screen	화면에서 색 가져오기
+fit and centre	창에 맞춤
+zoom to area (drag a box)	영역 확대 (상자 드래그)
+zoom	확대/축소
+pan (or the middle mouse button)	화면 이동 (또는 가운데 버튼)
+15° steps, squares and circles	15° 단위, 정사각형·원
+no snapping	스냅 끄기
+rulers	눈금자
+scale panel	축척 패널
+keep inside the picture (lock)	그림 안쪽 유지 (잠금)
+save the picture (and the .snapm)	그림 및 .snapm 저장
+save as	다른 이름으로 저장
+pin to the screen	화면에 고정
+in a pin: rotate, mirror, flip, crop	고정 창: 회전, 반전, 뒤집기, 자르기
+Settings file:	설정 파일:
+
+# tooltips the review run found still in English
+Don't show this again	다시 표시하지 않기
+Optional. Nothing in SnapMeasure is locked.	선택 사항입니다. SnapMeasure의 모든 기능은 잠겨 있지 않습니다.
+Highlight = see-through box in the fill colour · Spotlight, Grayscale, Magnify, Pixelate, Blur · Cut-out tool (X) cuts holes in a focus	하이라이트 = 채우기 색의 반투명 상자 · 스포트라이트, 흑백, 확대경, 모자이크, 흐림 · 제외 영역 도구(X)로 포커스에 구멍을 냅니다
+About SnapMeasure – https://github.com/sARATH-3D/SnapMeasure	SnapMeasure 정보 – https://github.com/sARATH-3D/SnapMeasure
+# status-bar names that have no other line
+Calibrate	축척 보정
+Counter	숫자
+Letter	문자
+Coord	좌표
+Symbol	기호
+Text markup (drag over a line of text)	텍스트 마크업 (텍스트 줄 위로 드래그)
+Perimeter (closed)	둘레 (닫힘)
+Area with cut-outs	면적 (제외 영역 있음)
+Origin 0,0	원점 0,0
+# ---- 1.4.4: snapping, markers, calibration check ----
+Endpoint	끝점
+Midpoint	중간점
+Nearest	근처점
+Perpendicular	직교
+Intersection	교차점
+To the line:	선과의 각도:
+Align markers level	마커 수평 맞춤
+Align markers upright	마커 수직 맞춤
+Space markers evenly	마커 간격 균등
+Check calibration…	축척 확인…
+Real length of this line ({0})	이 선의 실제 길이 ({0})
+Calibration check	축척 확인
+# ---- 1.4.4: recent files, closed drawings, names ----
+Recent files	최근 파일
+Reopen closed drawing	닫은 도면 다시 열기
+Open an image, PDF page or .snapm project (Ctrl+O) · ▾ = recent files	그림, PDF 페이지, .snapm 프로젝트 열기 (Ctrl+O) · ▾ = 최근 파일
+The file is no longer there:	파일이 더 이상 없습니다:
+Could not open the drawing:	도면을 열 수 없습니다:
+A newer, unfinished save of {0} was found ({1}). Which one do you want to open?	{0}의 저장이 끝나지 않은 더 새로운 사본이 있습니다 ({1}). 어느 것을 열까요?
+Newer copy	새 사본
+Saved file	저장된 파일
+The unfinished copy could not be read, so the saved file is opened.	끝나지 않은 사본을 읽을 수 없어 저장된 파일을 엽니다.
+Name for this drawing	이 도면의 이름
+Ask for a name when saving a drawing the first time (Ctrl+S)	도면을 처음 저장할 때 이름 묻기 (Ctrl+S)
+Remember recent files and keep the last 5 closed drawings	최근 파일 기억 및 닫은 도면 5개 보관
+Clear recent files and closed drawings	최근 파일과 닫은 도면 지우기
+Forget the recent files and delete the kept copies of closed drawings?	최근 파일 목록을 지우고 보관한 닫은 도면 사본을 삭제할까요?
+SnapMeasure hit an unexpected problem and has to close:	SnapMeasure에 예기치 않은 문제가 생겨 종료해야 합니다:
+Details:	자세한 내용:
+Something went wrong, but your work is still open:	문제가 생겼지만 작업은 아직 열려 있습니다:
+Save your work (Ctrl+S). Details were written to:	작업을 저장하세요(Ctrl+S). 자세한 내용은 여기에 기록되었습니다:
+SnapMeasure – unexpected error	SnapMeasure – 예기치 않은 오류
+SnapMeasure is already running.	SnapMeasure가 이미 실행 중입니다.
+Look for its icon in the system tray (bottom-right, maybe under the ^ arrow), or press Print Screen.	시스템 트레이(오른쪽 아래, ^ 화살표 안에 있을 수 있음)에서 아이콘을 찾거나 Print Screen을 누르세요.
+Capture failed:	캡처하지 못했습니다:
+Could not read the clipboard:	클립보드를 읽을 수 없습니다:
+Could not open {0}:	{0} 파일을 열 수 없습니다:
+The clipboard is busy (another program has it open). Try again.	클립보드를 다른 프로그램이 사용 중입니다. 다시 시도하세요.
+{0} is set for both "{1}" and "{2}".	{0} 키가 "{1}"와(과) "{2}" 둘 다에 지정되어 있습니다.
+Give each capture its own keys.	캡처마다 서로 다른 키를 지정하세요.
+Placeholders you can use in the file name:	파일 이름에 쓸 수 있는 자리 표시자:
+${capturetime:yyyy-MM-dd HH_mm_ss}   date and time in any format	${capturetime:yyyy-MM-dd HH_mm_ss}   원하는 형식의 날짜와 시간
+${date}   e.g. 2026-11-18	${date}   예: 2026-11-18
+${time}   e.g. 14-05-33	${time}   예: 14-05-33
+${title}   the window or capture name	${title}   창 또는 캡처 이름
+${n}   running number 001, 002 … (${n:D4} = 0001)	${n}   일련번호 001, 002 … (${n:D4} = 0001)
+Characters that aren't allowed in file names become _ .	파일 이름에 쓸 수 없는 문자는 _ 로 바뀝니다.
+File name pattern	파일 이름 형식
+Choose a folder that exists or can be created.	있는 폴더나 새로 만들 수 있는 폴더를 선택하세요.
+Type the scale, e.g. 50 for 1:50	축척을 입력하세요. 예: 1:50이면 50
+Set a scale first (calibrate, or pick a drawing scale above and press OK).	먼저 축척을 설정하세요(보정하거나 위에서 도면 축척을 고른 뒤 확인).
+Origin moved – all coordinates now count from this point	원점을 옮겼습니다 – 이제 모든 좌표를 이 점에서 셉니다
+Origin 0,0 placed – now click the points you want coordinates for (Y counts upwards, like CAD)	원점 0,0을 놓았습니다 – 좌표가 필요한 점을 클릭하세요(CAD처럼 Y는 위로 증가)
+Can't read that number – type it like 1200 or 12.5	숫자를 읽을 수 없습니다 – 1200 또는 12.5처럼 입력하세요
+Could not read the picture's text:	이미지의 글자를 읽을 수 없습니다:
+Add one in Settings → Time & language → Language & region (e.g. English with “Optical character recognition”).	설정 → 시간 및 언어 → 언어 및 지역에서 추가하세요(예: “광학 문자 인식”이 포함된 영어).
+Could not save:	저장할 수 없습니다:
+Open the download page?	다운로드 페이지를 열까요?
+Couldn't open the browser:	브라우저를 열 수 없습니다:
+SnapMeasure {0} is available.	SnapMeasure {0} 버전이 나왔습니다.
+Couldn't read the latest version from GitHub.	GitHub에서 최신 버전을 읽을 수 없습니다.
+You have the latest version ({0}).	최신 버전({0})을 사용 중입니다.
+Couldn't reach GitHub:	GitHub에 연결할 수 없습니다:
+The cut-out must stay inside the area – it was not added	제외 영역은 면적 안에 있어야 합니다 – 추가하지 않았습니다
+The cut-out overlaps another one – it was not added	제외 영역이 다른 제외 영역과 겹칩니다 – 추가하지 않았습니다
+check cut-outs	제외 영역 확인
+Snap to points and lines (F3)	점과 선에 스냅 (F3)
+Ortho: level or upright lines, Shift flips it (F8)	직교: 선을 수평 또는 수직으로 유지 (F8). Shift를 누르면 반대가 됩니다.
+Snap on (F3)	스냅 켜짐 (F3)
+Snap off (F3)	스냅 꺼짐 (F3)
+Ortho on (F8)	직교 켜짐 (F8)
+Ortho off (F8)	직교 꺼짐 (F8)
+snap on / off	스냅 켜기 / 끄기
+ortho on / off	직교 켜기 / 끄기
+Add node here	여기에 점 추가
+Remove node	점 삭제
+Measured:	측정값:
+Real:	실제값:
+Difference:	차이:
+drag a corner. Right-click a corner or edge to remove or add one. Double-click to label.	꼭짓점을 끌어 옮깁니다. 꼭짓점이나 변을 오른쪽 클릭하여 삭제하거나 추가합니다. 두 번 클릭하면 라벨을 답니다.
+drag a corner. Right-click a corner or edge to remove or add one.	꼭짓점을 끌어 옮깁니다. 꼭짓점이나 변을 오른쪽 클릭하여 삭제하거나 추가합니다.
+click = window	클릭 = 창
+# ---- 1.5.0: elevation ----
+Show Z only (elevation)	Z만 표시(입면)
+Show X and Y	X와 Y 표시
+Z value of the origin…	원점의 Z 값…
+Z value of the origin in	원점의 Z 값, 단위
+Type one number	숫자 하나를 입력하세요
+Level is now Z	레벨 설정: Z
+Level	레벨
+Elevation: points show Z only. Double-click the origin to set its Z value.	입면: 점에 Z만 표시합니다. 원점을 두 번 클릭해 Z 값을 입력하세요.
+Points show X and Y again	점에 다시 X와 Y를 표시합니다
+Select similar	유사한 항목 선택
+Text only	텍스트만
+drag a corner. Double-click a side to add one, the value box to label. Right-click to remove one.	꼭짓점을 끌어 옮깁니다. 변을 두 번 클릭하면 꼭짓점 추가, 값 상자를 두 번 클릭하면 라벨 입력. 오른쪽 클릭으로 삭제.
+value box: label  ·  side: add a node	값 상자: 라벨  ·  변: 꼭짓점 추가

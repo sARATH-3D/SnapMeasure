@@ -99,6 +99,7 @@ namespace SnapMeasure
         public string FontFamilyName { get { return string.IsNullOrEmpty(FontName) ? Renderer.DefaultFont : FontName; } }
         public PointF LabelOffset;          // Area: where its label sits, from the middle of the area (1.3)
         public RectangleF LabelRect;        // Area: the label box as last drawn (for its handles; not saved)
+        public int LabelShow;               // 0 as Mode says, 1 value only (lengths), 2 text only, 3 no label; the list is not changed
         public int Align;            // 0 left, 1 centre, 2 right (Text, speech bubble)
         public int LabelAt;          // 1.4.2 Dimension: 0 value on the line, 1 above, 2 below (not Align: that is text alignment)
         public int VAlign;           // 1.4.2: 0 top, 1 middle, 2 bottom – where the text sits in a taller text box
@@ -295,13 +296,15 @@ namespace SnapMeasure
         /// <summary>Coordinates of p from the origin o, Y up (like CAD).</summary>
         public string Coord(PointF p, PointF o) { return "X " + Fmt(CoordX(p, o)) + "   Y " + Fmt(CoordY(p, o)) + (Unit == "px" ? " px" : " " + Unit); }
         /// <summary>Real X / Y of p: from the origin o (Y up, like CAD), plus the origin's own coordinates.</summary>
+        /// <summary>Elevation: only the height from the origin (the origin's second number is its own level).</summary>
+        public string Level(PointF p, PointF o) { return "Z " + Fmt(CoordY(p, o)) + (Unit == "px" ? " px" : " " + Unit); }
         public double CoordX(PointF p, PointF o) { return (p.X - o.X) * Upp + OriginX; }
         public double CoordY(PointF p, PointF o) { return (o.Y - p.Y) * Upp + OriginY; }
         public string Area(double px2) { return Fmt(px2 * Upp * Upp) + " " + Unit + "²"; }
         public string Describe()
         {
-            if (!Calibrated) return "Scale: not set (pixels)";
-            return "Scale: 1 px = " + PixelSize();
+            if (!Calibrated) return Lang.T("Scale: not set (pixels)");
+            return Lang.T("Scale:") + " 1 px = " + PixelSize();
         }
 
         /// <summary>One pixel's size, readable: in the next smaller unit when tiny (0.00996667 m → 9.97 mm),
@@ -374,6 +377,8 @@ namespace SnapMeasure
         /// <summary>The circle through three points. False when they lie (almost) on one line.</summary>
         public static bool Circle3(PointF a, PointF b, PointF c, out PointF centre, out float radius)
         {
+            // end on the start = a closed circle: the middle point is then opposite the start
+            if (Dist(a, c) < 0.01f && Dist(a, b) > 0.01f) { centre = Mid(a, b); radius = Dist(a, b) / 2f; return true; }
             double d = 2.0 * (a.X * (b.Y - c.Y) + b.X * (c.Y - a.Y) + c.X * (a.Y - b.Y));
             centre = PointF.Empty; radius = 0;
             double scale = Math.Max(1.0, Math.Max(Dist(a, b), Math.Max(Dist(b, c), Dist(a, c))));
@@ -390,6 +395,7 @@ namespace SnapMeasure
         static void ArcAngles(PointF a, PointF b, PointF c, PointF centre, out double start, out double sweep)
         {
             start = Math.Atan2(a.Y - centre.Y, a.X - centre.X);
+            if (Dist(a, c) < 0.01f) { sweep = 2 * Math.PI; return; }
             double tb = Math.Atan2(b.Y - centre.Y, b.X - centre.X), tc = Math.Atan2(c.Y - centre.Y, c.X - centre.X);
             Func<double, double> norm = v => { while (v < 0) v += 2 * Math.PI; while (v >= 2 * Math.PI) v -= 2 * Math.PI; return v; };
             double toC = norm(tc - start), toB = norm(tb - start);
@@ -466,6 +472,18 @@ namespace SnapMeasure
             }
             r.Add(PointAlong(p, true, b));
             return r;
+        }
+
+        /// <summary>A number typed by the user, in this PC's format or with a point. "1.200" where the point separates
+        /// thousands could be 1200 or 1.2: refused, never guessed.</summary>
+        public static bool TryNumber(string s, out double v)
+        {
+            v = 0;
+            s = (s ?? "").Trim();
+            CultureInfo c = CultureInfo.CurrentCulture;
+            if (c.NumberFormat.NumberGroupSeparator == "." && System.Text.RegularExpressions.Regex.IsMatch(s, @"^[+-]?[1-9]\d{0,2}(\.\d{3})+$")) return false;
+            return (double.TryParse(s, NumberStyles.Float, c, out v) || double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) &&
+                   !double.IsNaN(v) && !double.IsInfinity(v);
         }
 
         public static float SegDist(PointF p, PointF a, PointF b) { return Dist(p, Project(p, a, b)); }
@@ -628,6 +646,69 @@ namespace SnapMeasure
             return a;
         }
 
+        static float EdgeDist(PointF p, IList<PointF> poly)
+        {
+            float best = float.MaxValue;
+            for (int i = 0; i < poly.Count; i++) best = Math.Min(best, Geo.SegDist(p, poly[i], poly[(i + 1) % poly.Count]));
+            return best;
+        }
+
+        // corners, edge middles and (when it lies inside) the centre
+        static List<PointF> Samples(IList<PointF> p)
+        {
+            List<PointF> r = new List<PointF>(p);
+            for (int i = 0; i < p.Count; i++) r.Add(new PointF((p[i].X + p[(i + 1) % p.Count].X) / 2f, (p[i].Y + p[(i + 1) % p.Count].Y) / 2f));
+            PointF c = Geo.Centroid(p);
+            if (Geo.InPolygon(c, p)) r.Add(c);
+            return r;
+        }
+
+        // which side of the line a–b: 0 = on it (within the tolerance)
+        static int Side(PointF a, PointF b, PointF p, float tol)
+        {
+            float len = Geo.Dist(a, b);
+            if (len < 1e-3f) return 0;
+            float d = ((b.X - a.X) * (p.Y - a.Y) - (b.Y - a.Y) * (p.X - a.X)) / len;
+            return d > tol ? 1 : d < -tol ? -1 : 0;
+        }
+
+        static bool EdgesCross(IList<PointF> x, IList<PointF> y, float tol)
+        {
+            for (int i = 0; i < x.Count; i++)
+                for (int j = 0; j < y.Count; j++)
+                {
+                    PointF a = x[i], b = x[(i + 1) % x.Count], c = y[j], d = y[(j + 1) % y.Count];
+                    if (Side(a, b, c, tol) * Side(a, b, d, tol) < 0 && Side(c, d, a, tol) * Side(c, d, b, tol) < 0) return true;
+                }
+            return false;
+        }
+
+        /// <summary>Null when the opening lies inside the area and clear of the other openings; else what is wrong.</summary>
+        public static string CutoutProblem(IList<PointF> outline, IList<List<PointF>> others, IList<PointF> cut)
+        {
+            // how far an opening may stray (a door drawn by eye on the floor line): grows with the area
+            float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
+            foreach (PointF p in outline) { minX = Math.Min(minX, p.X); minY = Math.Min(minY, p.Y); maxX = Math.Max(maxX, p.X); maxY = Math.Max(maxY, p.Y); }
+            float tol = Math.Max(1.5f, 0.002f * Geo.Dist(new PointF(minX, minY), new PointF(maxX, maxY)));
+            List<PointF> mine = Samples(cut);
+            if (mine.Exists(p => !Geo.InPolygon(p, outline) && EdgeDist(p, outline) > tol) || EdgesCross(cut, outline, tol))
+                return "The cut-out must stay inside the area – it was not added";
+            foreach (List<PointF> h in others)
+                if (EdgesCross(cut, h, tol) || mine.Exists(p => Geo.InPolygon(p, h) && EdgeDist(p, h) > tol) ||
+                    Samples(h).Exists(p => Geo.InPolygon(p, cut) && EdgeDist(p, cut) > tol))
+                    return "The cut-out overlaps another one – it was not added";
+            return null;
+        }
+
+        /// <summary>True when an area's openings no longer fit it (a corner moved, an older file): the net area is then wrong.</summary>
+        public static bool CutoutsBad(Shape s)
+        {
+            if (s.Holes == null || s.Holes.Count > 100) return false;      // shortcut: not checked past 100 openings (quadratic)
+            for (int i = 0; i < s.Holes.Count; i++)
+                if (CutoutProblem(s.Pts, s.Holes.GetRange(0, i), s.Holes[i]) != null) return true;
+            return false;
+        }
+
         public static double GrossArea(Shape s) { return Math.Abs(Geo.SignedArea(s.Pts)); }
         public static double NetArea(Shape s) { return Math.Max(0, GrossArea(s) - HolesArea(s)); }
 
@@ -727,7 +808,7 @@ namespace SnapMeasure
                             {
                                 r.Gross = GrossArea(s) * u * u;
                                 r.Cutouts = holes * u * u;
-                                r.Type = "Area (net)";
+                                r.Type = CutoutsBad(s) ? "Area (net, check cut-outs)" : "Area (net)";
                                 r.Extra = "gross " + sc.Area(GrossArea(s));
                             }
                             break;
@@ -737,6 +818,12 @@ namespace SnapMeasure
                             r.Type = "Point"; r.Unit = sc.Unit;
                             if (origin == null) { r.Display = "no origin"; break; }
                             PointF p = s.Pts[0], o = origin.Pts[0];
+                            if (origin.Mode == 1)
+                            {
+                                r.Type = "Level"; r.Value = sc.CoordY(p, o);
+                                r.Display = "Z " + sc.Fmt(r.Value);
+                                break;
+                            }
                             r.X = sc.CoordX(p, o); r.Y = sc.CoordY(p, o);
                             r.Display = sc.Fmt(r.X.Value) + " ; " + sc.Fmt(r.Y.Value);
                             r.Extra = "X ; Y";
@@ -762,7 +849,7 @@ namespace SnapMeasure
                 r.Name = letters ? "Letters" : "Numbers";
                 r.Type = "Count"; r.Unit = "nr";
                 r.Value = c;
-                r.Display = c + " nr";
+                r.Display = c + " " + Lang.T("nr");
                 r.Label = letters ? sc.LetterLabel : sc.NumberLabel;
                 r.Extra = letters ? sc.MarkerLabel(0, true) + "–" + sc.MarkerLabel(c - 1, true)
                                   : sc.MarkerLabel(0, false) + "–" + sc.MarkerLabel(c - 1, false);
@@ -784,7 +871,7 @@ namespace SnapMeasure
                 r.Name = k;
                 r.Type = "Symbol marker"; r.Unit = "nr";
                 r.Value = sym[k];
-                r.Display = sym[k] + " nr";
+                r.Display = sym[k] + " " + Lang.T("nr");
                 r.Label = "";
                 rows.Add(r);
             }
@@ -1205,11 +1292,27 @@ namespace SnapMeasure
             return d;
         }
 
-        /// <summary>A coordinate point's label. Mode: 0 = name and value, 1 = name only, 2 = value only.</summary>
+        /// <summary>First line of a measurement's label: what was typed, else the automatic name (A1, L2 …). The list keeps both.</summary>
+        internal static string LabelHead(string name, Shape s)
+        {
+            return string.IsNullOrEmpty(name) ? "" : (string.IsNullOrEmpty(s.Text) ? name : s.Text) + "\n";
+        }
+
+        /// <summary>The label as Show asks: everything, the value only, the first line only, or nothing.</summary>
+        internal static string LabelText(Shape s, string name, string value)
+        {
+            if (s.LabelShow == 3) return "";
+            if (s.LabelShow == 2) return LabelHead(name, s).TrimEnd('\n');
+            return s.LabelShow == 1 ? value : LabelHead(name, s) + value;
+        }
+
+        /// <summary>A coordinate point's label. Mode: 0 = name and value, 1 = name only, 2 = value only.
+        /// A typed label takes the place of the automatic name (C1) on the picture; the list keeps the name.
+        /// The origin's Mode 1 = elevation: the value is Z only.</summary>
         internal static string CoordLabel(Shape s, string name, ScaleInfo sc, Shape origin)
         {
-            string head = (name ?? "") + (string.IsNullOrEmpty(s.Text) ? "" : "  " + s.Text);
-            string val = origin != null ? sc.Coord(s.Pts[0], origin.Pts[0]) : "no origin – place one with the coordinate tool";
+            string head = string.IsNullOrEmpty(s.Text) ? name ?? "" : s.Text;
+            string val = origin == null ? "no origin – place one with the coordinate tool" : origin.Mode == 1 ? sc.Level(s.Pts[0], origin.Pts[0]) : sc.Coord(s.Pts[0], origin.Pts[0]);
             return s.Mode == 1 ? head : (s.Mode == 2 ? val : head + "\n" + val);
         }
 
@@ -1584,17 +1687,16 @@ namespace SnapMeasure
                                         foreach (List<PointF> h in s.Holes) if (h.Count >= 3) g.DrawPolygon(hp, h.ToArray());
                                     }
                             }
-                        if (s.Kind == ShapeKind.Area && s.Mode == 3) s.LabelRect = RectangleF.Empty;     // Show: None – no label on the picture
+                        if (s.Kind == ShapeKind.Area && (s.Mode == 3 || s.LabelShow == 3)) s.LabelRect = RectangleF.Empty;     // Show: None – no label on the picture
                         else if (s.Kind == ShapeKind.Area && pts.Length >= 3)
                         {
                             double per = Geo.Perimeter(s.Pts, true);
-                            string head = string.IsNullOrEmpty(name) ? "" : name + (string.IsNullOrEmpty(s.Text) ? "" : "  " + s.Text) + "\n";
-                            // Mode: 0 = area and perimeter, 1 = area only, 2 = perimeter only, 3 = no label (still listed as an area)
+                            // Mode: 0 = area and perimeter, 1 = area only, 2 = perimeter only, 3 = no label (older files)
                             string at = !s.ShowsArea ? "" : holes
                                 ? "Gross " + sc.Area(Measure.GrossArea(s)) + "\nCut-outs −" + sc.Area(Measure.HolesArea(s)) + "\nNet A = " + sc.Area(Measure.NetArea(s))
                                 : "A = " + sc.Area(Measure.GrossArea(s));
                             string pt = s.ShowsPerimeter ? "P = " + sc.Len(per) : "";
-                            string t = head + at + (at.Length > 0 && pt.Length > 0 ? "\n" : "") + pt;
+                            string t = LabelText(s, name, at + (at.Length > 0 && pt.Length > 0 ? "\n" : "") + pt);
                             // the label can be dragged away from the middle (LabelOffset) and resized (text size); a thin line joins it back
                             PointF mid = Geo.Centroid(s.Pts);
                             PointF lc = new PointF(mid.X + s.LabelOffset.X, mid.Y + s.LabelOffset.Y);
@@ -1620,7 +1722,8 @@ namespace SnapMeasure
                             }
                         if (s.Pts.Count >= 3)
                         {
-                            string t = (string.IsNullOrEmpty(name) ? "" : name + (string.IsNullOrEmpty(s.Text) ? "" : "  " + s.Text) + "\n") + "P = " + sc.Len(Geo.Perimeter(s.Pts, true));
+                            string t = LabelText(s, name, "P = " + sc.Len(Geo.Perimeter(s.Pts, true)));
+                            if (t.Length == 0) { s.LabelRect = RectangleF.Empty; break; }
                             PointF mid = Geo.Centroid(s.Pts);
                             PointF lc = new PointF(mid.X + s.LabelOffset.X, mid.Y + s.LabelOffset.Y);
                             if (Geo.Dist(mid, lc) > s.FontSize * 1.5f)
@@ -1651,20 +1754,22 @@ namespace SnapMeasure
                             g.DrawLine(p, c.X - r * 1.6f, c.Y, c.X + r * 1.6f, c.Y);
                             g.DrawLine(p, c.X, c.Y - r * 1.6f, c.X, c.Y + r * 1.6f);
                         }
+                        bool zOnly = s.Mode == 1;       // elevation: one upward Z arrow
                         // small X / Y arrows, Y pointing up like CAD
                         using (SolidBrush b = new SolidBrush(sCol))
                         {
-                            g.FillPolygon(b, Head(new PointF(c.X + r * 2.4f, c.Y), new PointF(1, 0), r * 0.8f, r * 0.4f));
+                            if (!zOnly) g.FillPolygon(b, Head(new PointF(c.X + r * 2.4f, c.Y), new PointF(1, 0), r * 0.8f, r * 0.4f));
                             g.FillPolygon(b, Head(new PointF(c.X, c.Y - r * 2.4f), new PointF(0, -1), r * 0.8f, r * 0.4f));
                             using (Pen p = new Pen(sCol, Math.Max(1f, w * 0.7f)))
                             {
-                                g.DrawLine(p, c.X + r * 1.6f, c.Y, c.X + r * 1.7f, c.Y);
+                                if (!zOnly) g.DrawLine(p, c.X + r * 1.6f, c.Y, c.X + r * 1.7f, c.Y);
                                 g.DrawLine(p, c.X, c.Y - r * 1.6f, c.X, c.Y - r * 1.7f);
                             }
                             Font f = GetFont(Math.Max(6f, s.FontSize * 0.8f), true);
-                            g.DrawString("X", f, b, c.X + r * 2.5f, c.Y - f.Height * 0.55f);
-                            g.DrawString("Y", f, b, c.X + r * 0.3f, c.Y - r * 2.6f - f.Height * 0.6f);
-                            string ot = sc != null && (sc.OriginX != 0 || sc.OriginY != 0) ? sc.Fmt(sc.OriginX) + " ; " + sc.Fmt(sc.OriginY) : "0,0";
+                            if (!zOnly) g.DrawString("X", f, b, c.X + r * 2.5f, c.Y - f.Height * 0.55f);
+                            g.DrawString(zOnly ? "Z" : "Y", f, b, c.X + r * 0.3f, c.Y - r * 2.6f - f.Height * 0.6f);
+                            string ot = zOnly ? "Z = " + (sc != null && sc.OriginY != 0 ? sc.Fmt(sc.OriginY) : "0")
+                                      : sc != null && (sc.OriginX != 0 || sc.OriginY != 0) ? sc.Fmt(sc.OriginX) + " ; " + sc.Fmt(sc.OriginY) : "0,0";
                             g.DrawString(ot, GetFont(Math.Max(6f, s.FontSize * 0.85f), false), b, c.X + r * 0.6f, c.Y + r * 0.5f);
                         }
                         break;
@@ -1680,7 +1785,7 @@ namespace SnapMeasure
                             g.DrawLine(p, c.X - r, c.Y + r, c.X + r, c.Y - r);
                             using (Pen lp = new Pen(sCol, Math.Max(1f, w * 0.6f))) g.DrawLine(lp, c, lab);
                         }
-                        DrawBox(g, name ?? "", lab, GetFont(s.FontSize, false), A(s.Stroke, 100));
+                        DrawBoxR(g, name ?? "", lab, GetFont(s.FontSize, false), A(s.Stroke, 100), A(s.Fill, s.FillOpacity));
                         break;
                     }
                 case ShapeKind.Stamp:
@@ -1850,9 +1955,8 @@ namespace SnapMeasure
                             g.DrawLine(cp, o, s.Pts[1]);
                         }
                         foreach (PointF q in s.Pts) using (SolidBrush b = new SolidBrush(sCol)) g.FillEllipse(b, q.X - w * 1.3f, q.Y - w * 1.3f, w * 2.6f, w * 2.6f);
-                        if (s.Mode == 5) { s.LabelRect = RectangleF.Empty; break; }     // Show → None: no label, still listed
-                        string t = (string.IsNullOrEmpty(name) ? "" : name + (string.IsNullOrEmpty(s.Text) ? "" : "  " + s.Text) + "\n") +
-                                   RadiusText(s.Mode, sc, rad, Geo.ArcLength(s.Pts[0], s.Pts[1], s.Pts[2]));
+                        if (s.Mode == 5 || s.LabelShow == 3) { s.LabelRect = RectangleF.Empty; break; }     // Show → None: no label, still listed
+                        string t = LabelText(s, name, RadiusText(s.Mode, sc, rad, Geo.ArcLength(s.Pts[0], s.Pts[1], s.Pts[2])));
                         PointF mid = Geo.Mid(o, s.Pts[1]);
                         PointF lc = new PointF(mid.X + s.LabelOffset.X, mid.Y + s.LabelOffset.Y);
                         if (Geo.Dist(mid, lc) > s.FontSize * 1.5f)
@@ -2187,8 +2291,8 @@ namespace SnapMeasure
                 }
             using (SolidBrush b = new SolidBrush(sCol))
                 foreach (PointF q in s.Pts) g.FillEllipse(b, q.X - w * 1.3f, q.Y - w * 1.3f, w * 2.6f, w * 2.6f);
-            string t = (string.IsNullOrEmpty(name) ? "" : name + (string.IsNullOrEmpty(s.Text) ? "" : "  " + s.Text) + "\n") + "L = " + sc.Len(Geo.Perimeter(s.Pts, false));
-            DrawBox(g, t, PathMiddle(s.Pts), GetFont(s.FontSize, false), A(s.Stroke, 100));
+            string t = LabelText(s, name, "L = " + sc.Len(Geo.Perimeter(s.Pts, false)));
+            s.LabelRect = t.Length == 0 ? RectangleF.Empty : DrawBoxR(g, t, PathMiddle(s.Pts), GetFont(s.FontSize, false), A(s.Stroke, 100));
         }
 
         /// <summary>Box of a cloud's callout (revision triangle or text box), centred on its tag point.</summary>
@@ -2353,6 +2457,7 @@ namespace SnapMeasure
                 double mid = (a1 + sweep / 2.0) * Math.PI / 180.0;
                 double deg = Geo.AngleAt(p1, v, p2);
                 string t = sc != null ? sc.Angle(deg) : ScaleInfo.AngleText(deg);
+                if (!string.IsNullOrEmpty(s.Text)) t = s.Text + "\n" + t;
                 Font f = GetFont(s.FontSize, false);
                 SizeF sz = g.MeasureString(t, f);
                 float dist = r + 6f + Math.Max(sz.Width, sz.Height) * 0.55f;
@@ -2651,18 +2756,19 @@ namespace SnapMeasure
         public static void DrawBox(Graphics g, string t, PointF c, Font f, Color col) { DrawBoxR(g, t, c, f, col); }
 
         /// <summary>Same, and returns the box it drew.</summary>
-        public static RectangleF DrawBoxR(Graphics g, string t, PointF c, Font f, Color col)
+        public static RectangleF DrawBoxR(Graphics g, string t, PointF c, Font f, Color col, Color tint = default(Color))
         {
             SizeF sz = g.MeasureString(t, f);
             RectangleF r = new RectangleF(c.X - sz.Width / 2f - 4f, c.Y - sz.Height / 2f - 2f, sz.Width + 8f, sz.Height + 4f);
-            DrawBoxAt(g, t, r, f, col);
+            DrawBoxAt(g, t, r, f, col, tint);
             return r;
         }
 
-        static void DrawBoxAt(Graphics g, string t, RectangleF r, Font f, Color col)
+        static void DrawBoxAt(Graphics g, string t, RectangleF r, Font f, Color col, Color tint = default(Color))
         {
             if (shadowPass) return;
             using (SolidBrush bg = new SolidBrush(Color.FromArgb(215, 255, 255, 255))) g.FillRectangle(bg, r);
+            if (tint.A > 0) using (SolidBrush tb = new SolidBrush(tint)) g.FillRectangle(tb, r);     // the shape's fill, over the white
             using (Pen p = new Pen(col, 1f)) g.DrawRectangle(p, r.X, r.Y, r.Width, r.Height);
             using (SolidBrush b = new SolidBrush(col))
             using (StringFormat sf = new StringFormat())
@@ -3086,7 +3192,7 @@ namespace SnapMeasure
         {
             if (s.Pts.Count == 0) return false;
             // a label moved off its area still selects the area
-            if ((s.Kind == ShapeKind.Area || s.Kind == ShapeKind.Perimeter || s.Kind == ShapeKind.Radius) && !s.LabelRect.IsEmpty && s.LabelRect.Contains(p)) return true;
+            if ((s.Kind == ShapeKind.Area || s.Kind == ShapeKind.Perimeter || s.Kind == ShapeKind.Polyline || s.Kind == ShapeKind.Radius) && !s.LabelRect.IsEmpty && s.LabelRect.Contains(p)) return true;
             if (s.Rotatable && s.Angle != 0f) p = Geo.Rot(p, Center(s), -s.Angle);
             float t = tol + s.Width / 2f;
             if ((s.Kind == ShapeKind.Cloud || s.Kind == ShapeKind.Rect || s.Kind == ShapeKind.Ellipse) && s.Pts.Count >= 2)
@@ -3432,6 +3538,7 @@ namespace SnapMeasure
             if (s.Form != 0) w.WriteAttributeString("form", s.Form.ToString(Inv));
             if (s.Strength != 0) w.WriteAttributeString("strength", s.Strength.ToString(Inv));
             if (s.FromArea != 0) w.WriteAttributeString("fromarea", s.FromArea.ToString(Inv));
+            if (s.LabelShow != 0) w.WriteAttributeString("labelShow", s.LabelShow.ToString(Inv));
             if (s.LabelOffset.X != 0 || s.LabelOffset.Y != 0)
             {
                 w.WriteAttributeString("lx", F(s.LabelOffset.X));
@@ -3565,6 +3672,8 @@ namespace SnapMeasure
             s.HeadStart = Math.Max(0, Math.Min(21, s.HeadStart));
             s.HeadEnd = Math.Max(0, Math.Min(21, s.HeadEnd));
             s.Mode = Math.Max(0, Math.Min(Math.Max(20, Stamps.Custom), s.Mode));   // stamps go up to Custom
+            // text only was Mode 4 (area) / 8 (radius) in 1.5.0 test builds
+            if ((s.Kind == ShapeKind.Area && s.Mode == 4) || (s.Kind == ShapeKind.Radius && s.Mode == 8)) { s.Mode = s.Kind == ShapeKind.Radius ? 7 : 0; s.LabelShow = 2; }
             s.Dash = Math.Max(0, Math.Min(5, s.Dash));
             s.Form = Math.Max(0, Math.Min((int)HighlightForm.Perimeter, s.Form));
             if (s.Kind == ShapeKind.Highlight)
@@ -3627,6 +3736,7 @@ namespace SnapMeasure
             s.Form = PI(e.GetAttribute("form"), 0);
             s.Strength = PI(e.GetAttribute("strength"), 0);
             s.FromArea = PI(e.GetAttribute("fromarea"), 0);
+            s.LabelShow = Math.Max(0, Math.Min(3, PI(e.GetAttribute("labelShow"), 0)));
             if (e.HasAttribute("lx")) s.LabelOffset = new PointF(Finite(PF(e.GetAttribute("lx"), 0f), 0f, -100000f, 100000f), Finite(PF(e.GetAttribute("ly"), 0f), 0f, -100000f, 100000f));
             s.Frame = e.GetAttribute("frame") == "1";
             // since 1.3 a text's frame is its line width: older text without a frame gets width 0
@@ -3672,9 +3782,14 @@ namespace SnapMeasure
 
         public static void Save(string path, Bitmap img, List<Shape> shapes, ScaleInfo sc, ProjectExtras ex)
         {
+            SaveQuiet(path, img, shapes, sc, ex);
+            ShellPreview.WarmThumbnail(path);           // File Explorer shows it with its picture straight away
+        }
+
+        public static void SaveQuiet(string path, Bitmap img, List<Shape> shapes, ScaleInfo sc, ProjectExtras ex)
+        {
             // written next to it first and swapped in: a failed save never spoils the old file
             Output.WriteSafely(path, p => WriteProject(p, img, shapes, sc, ex));
-            ShellPreview.WarmThumbnail(path);           // File Explorer shows it with its picture straight away
         }
 
         static void WriteProject(string path, Bitmap img, List<Shape> shapes, ScaleInfo sc, ProjectExtras ex)

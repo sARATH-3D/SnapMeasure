@@ -182,11 +182,11 @@ namespace SnapMeasure
                 {
                     string tag = LatestTag();
                     Version v = ParseTag(tag);
-                    if (v == null) msg = "Couldn't read the latest version from GitHub.";
-                    else if (IsNewer(v, cur)) { msg = "SnapMeasure " + tag.TrimStart('v', 'V') + " is available."; newer = true; }
-                    else msg = "You have the latest version (" + AppInfo.Version + ").";
+                    if (v == null) msg = Lang.T("Couldn't read the latest version from GitHub.");
+                    else if (IsNewer(v, cur)) { msg = string.Format(Lang.T("SnapMeasure {0} is available."), tag.TrimStart('v', 'V')); newer = true; }
+                    else msg = string.Format(Lang.T("You have the latest version ({0})."), AppInfo.Version);
                 }
-                catch (Exception ex) { msg = "Couldn't reach GitHub: " + ex.Message; }
+                catch (Exception ex) { msg = Lang.T("Couldn't reach GitHub:") + " " + ex.Message; }
                 try
                 {
                     if (!owner.IsDisposed)
@@ -194,7 +194,7 @@ namespace SnapMeasure
                         {
                             if (owner.IsDisposed) return;       // the window closed while GitHub was answering
                             report(msg);
-                            if (newer && MessageBox.Show(owner, msg + "\n\nOpen the download page?", AppInfo.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                            if (newer && MessageBox.Show(owner, msg + "\n\n" + Lang.T("Open the download page?"), AppInfo.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
                                 AppInfo.OpenUrl(AppInfo.ReleasesUrl);
                         }));
                 }

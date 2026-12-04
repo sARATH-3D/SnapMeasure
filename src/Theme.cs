@@ -682,6 +682,17 @@ namespace SnapMeasure
     }
 
     /// <summary>Menus and bars in the dark look: flat layers, rounded highlights, blue for what is selected.</summary>
+    /// <summary>Menus whose letter keys stay underlined (Windows hides them until Alt is pressed).</summary>
+    internal class KeysRenderer : ToolStripProfessionalRenderer
+    {
+        protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e) { e.TextFormat &= ~TextFormatFlags.HidePrefix; base.OnRenderItemText(e); }
+    }
+
+    internal class DarkKeysRenderer : DarkRenderer
+    {
+        protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e) { e.TextFormat &= ~TextFormatFlags.HidePrefix; base.OnRenderItemText(e); }
+    }
+
     internal class DarkRenderer : ToolStripProfessionalRenderer
     {
         public DarkRenderer() : base(new DarkColors()) { RoundedEdges = false; }

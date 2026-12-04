@@ -1,0 +1,868 @@
+# SnapMeasure Japanese (drafted 2026-12-04, not yet checked by a Japanese reader)
+# English<TAB>Japanese
+Capture region / window	範囲 / ウィンドウをキャプチャ
+Capture active window	アクティブウィンドウをキャプチャ
+Capture screen under mouse	マウスのある画面をキャプチャ
+Capture all screens	すべての画面をキャプチャ
+Capture last region again	前回の範囲をもう一度キャプチャ
+Capture region in 3 seconds	3秒後に範囲をキャプチャ
+Scrolling capture (long page)	スクロールキャプチャ（長いページ）
+Capture text (OCR) to clipboard	文字（OCR）をクリップボードへ
+New blank canvas	新しい白紙キャンバス
+Open image, PDF or project	画像・PDF・プロジェクトを開く
+Open image from clipboard	クリップボードの画像を開く
+On-screen ruler	画面定規
+On-screen protractor	画面分度器
+Close rulers && protractors	定規と分度器を閉じる
+Copy every capture to clipboard	キャプチャを毎回クリップボードへコピー
+Start with Windows	Windows起動時に開始
+Start SnapMeasure in the tray when you sign in, so the capture keys always work	サインイン時にSnapMeasureをトレイに起動し、キャプチャキーを常に使えるようにします
+Settings (capture, output)	設定（キャプチャ、出力）
+Open save folder	保存フォルダーを開く
+About SnapMeasure && shortcuts	SnapMeasureについて && ショートカット
+Exit	終了
+SnapMeasure – Print Screen to capture	SnapMeasure – Print Screenでキャプチャ
+New capture	新規キャプチャ
+Capture a new region (Ctrl+N) · ▾ = blank canvas	新しい範囲をキャプチャ (Ctrl+N) · ▾ = 白紙キャンバス
+Blank canvas	白紙キャンバス
+Open	開く
+Open an image, PDF page or .snapm project (Ctrl+O)	画像、PDFページ、.snapmプロジェクトを開く (Ctrl+O)
+Save	保存
+Save as	名前を付けて保存
+Save the picture (and an editable .snapm) to your save folder (Ctrl+S) · ▾ = Save as	画像（と編集可能な.snapm）を保存フォルダーに保存 (Ctrl+S) · ▾ = 名前を付けて保存
+Copy	コピー
+Copy picture	画像をコピー
+Copy the marked-up picture (Ctrl+C with nothing selected) · ▾ = copy text or measurements	書き込み入りの画像をコピー（何も選択せず Ctrl+C） · ▾ = 文字や測定値をコピー
+Copy text (OCR)	文字をコピー（OCR）
+Capture text (OCR)	文字をキャプチャ（OCR）
+Open clipboard picture in the editor	クリップボードの画像をエディターで開く
+The clipboard doesn't contain an image.	クリップボードに画像がありません。
+Copy text: drag over the text (a click = all).	文字をコピー: 文字の上をドラッグ（クリック = すべて）。
+About SnapMeasure	SnapMeasureについて
+Copy text from the picture (OCR)	画像から文字をコピー（OCR）
+Copy text from an area – text recognition (Shift+T)	範囲内の文字をコピー – 文字認識 (Shift+T)
+Copy all text	すべての文字をコピー
+Copy all typed text	入力した文字をすべてコピー
+Copy measurements (for Excel)	測定値をコピー（Excel用）
+Undo	元に戻す
+Redo	やり直し
+Rotate left 90°	左に90°回転
+Rotate right 90°	右に90°回転
+Mirror horizontally	左右反転
+Mirror vertically	上下反転
+Border	枠線
+Shadow	影
+Drop shadow	ドロップシャドウ
+Torn edge	破れた端
+Invert colours	色を反転
+Adjust	画像調整
+View	表示
+Zoom in	拡大
+Zoom in (Ctrl++, or Ctrl+mouse wheel)	拡大 (Ctrl++、または Ctrl+マウスホイール)
+Zoom out	縮小
+Zoom out (Ctrl+−, or Ctrl+mouse wheel)	縮小 (Ctrl+−、または Ctrl+マウスホイール)
+Fit	全体表示
+Fit and centre the image (Home, 0, or double-click the middle mouse button)	画像を全体表示して中央に (Home、0、またはマウス中ボタンのダブルクリック)
+Actual pixels 1:1	等倍 1:1
+Zoom to area	範囲を拡大
+Zoom to area: drag a box around the part to see (Z; Esc cancels)	範囲を拡大: 見たい部分を囲むようにドラッグ (Z、Escで中止)
+Keep inside	画像内に制限
+Keep inside the picture: drawing, moving, pasting and resizing stay within the screenshot (Ctrl+L)	画像内に制限: 作図・移動・貼り付け・サイズ変更をスクリーンショット内に保ちます (Ctrl+L)
+Panel	パネル
+Show or hide the side panel: scale, measurements & counts, texts (F4)	サイドパネルの表示/非表示: 縮尺、測定値と数量、文字 (F4)
+Rulers	定規
+Pin	ピン留め
+Pin the picture on screen, always on top (Ctrl+P) · in the pin, Ctrl+P or double-click brings the editor back	画像を画面の最前面に固定 (Ctrl+P) · ピン上で Ctrl+P またはダブルクリックするとエディターに戻ります
+Measure anything on screen	画面上のものを何でも測定
+Measure an angle on screen	画面上の角度を測定
+Settings	設定
+Settings: capture keys, what a capture does, save folder, file name, format – and About	設定: キャプチャキー、キャプチャ後の動作、保存フォルダー、ファイル名、形式 – およびバージョン情報
+About	バージョン情報
+About SnapMeasure, shortcuts and the GitHub page	SnapMeasureについて、ショートカット、GitHubページ
+Add-ons	追加機能
+Capture	キャプチャ
+Tools	ツール
+Draw	作図
+Measure	測定
+TEXT	テキスト
+Select / move / rotate (V)	選択 / 移動 / 回転 (V)
+Rectangle	長方形
+Rectangle: drag from corner to corner. Shift = square.	長方形: 角から角へドラッグ。Shift = 正方形。
+Ellipse	楕円
+Ellipse / circle	楕円 / 円
+Ellipse: drag from corner to corner. Shift = circle.	楕円: 角から角へドラッグ。Shift = 円。
+Circle	円
+Line	直線
+Line: press at the start point.	直線: 始点でボタンを押します。
+Arrow	矢印
+Arrow (A) – right-click it for more line ends	矢印 (A) – 右クリックで他の線端を選択
+Arrow: press at the start point.	矢印: 始点でボタンを押します。
+Arrow (filled)	矢印（塗りつぶし）
+Arrow (hollow)	矢印（中抜き）
+Arrow (open)	矢印（開き）
+Freehand	フリーハンド
+Freehand, with arrowheads if you like (F)	フリーハンド（矢じりも付けられます） (F)
+Freehand: press and draw.	フリーハンド: 押したまま描きます。
+Polygon	多角形
+Polygon – any number of edges (P)	多角形 – 辺の数は自由 (P)
+Polygon: click the corners, double-click to finish.	多角形: 頂点をクリックし、ダブルクリックで終了。
+Polyline (open polygon)	折れ線（開いた多角形）
+Polyline – an open line through any number of points, arrowheads optional (Shift+P)	折れ線 – 任意の数の点を通る開いた線、矢じりも可 (Shift+P)
+Polyline: click the points, double-click to finish.	折れ線: 点をクリックし、ダブルクリックで終了。
+Text	文字
+Text – click and type, or drag a box (T)	文字 – クリックして入力、またはドラッグで枠を作成 (T)
+Text: click and type, or drag a box.	文字: クリックして入力、またはドラッグで枠を作成。
+Text box	テキストボックス
+Speech bubble	吹き出し
+Speech bubble: drag or click, then type.	吹き出し: ドラッグまたはクリックしてから入力。
+Note (not printed)	メモ（印刷されない）
+Note – not printed	メモ – 印刷されません
+Not printed	印刷されません
+Name + value	名前 + 値
+Name only	名前のみ
+Opacity (0–100 %)	不透明度（0–100 %）
+Click to type a number · double-click the slider for 100 %	クリックして数値を入力 · スライダーをダブルクリックで100 %
+extend one side (Ctrl+Minus + arrow: shrink it)	片側を拡張 (Ctrl+マイナス + 矢印: 縮小)
+zoom to the selected item (Home: whole picture)	選択項目を拡大表示 (Home: 画像全体)
+Value only	値のみ
+Note – shown here only, not printed (O)	メモ – ここに表示するだけで印刷されません (O)
+Note: click where it goes (never printed).	メモ: 置く場所をクリック（印刷されません）。
+Stamp	スタンプ
+Stamp: Approved / Revise / Draft / For construction … (Shift+Z)	スタンプ: 承認 / 要修正 / 下書き / 施工用 … (Shift+Z)
+Stamp: click where it goes.	スタンプ: 置く場所をクリック。
+Stamp type – sets the word and colour (double-click a stamp to edit its text)	スタンプの種類 – 文言と色を設定します（スタンプをダブルクリックで文字を編集）
+Revision cloud	雲マーク
+Revision cloud, with or without a callout (U)	雲マーク（引き出しあり/なし） (U)
+Cloud	雲
+Cloud: drag around the change.	雲マーク: 変更箇所を囲むようにドラッグ。
+Callout	引き出し
+No callout	引き出しなし
+Revision triangle	改訂三角
+Callout on a leader: a revision triangle with a number, or a text box (double-click to edit the text)	引き出し線付き: 番号入りの改訂三角、またはテキストボックス（ダブルクリックで文字を編集）
+Highlight	ハイライト
+Highlight text	文字をハイライト
+Highlighter pen	蛍光ペン
+Highlighter pen: drag over text like a marker; Shift = straight stroke (Shift+H)	蛍光ペン: マーカーのように文字の上をドラッグ。Shift = 直線 (Shift+H)
+Highlighter: drag over the text. Shift = straight.	蛍光ペン: 文字の上をドラッグ。Shift = 直線。
+Text markup	文字マーキング
+Text markup: drag over a line of text.	文字マーキング: 1行の文字の上をドラッグ。
+Focus: highlight box, spotlight, grayscale, magnify or pixelate, in several shapes; Strength slider for magnify / pixelate (H, B = pixelate)	フォーカス: ハイライト枠、スポットライト、グレースケール、拡大鏡、モザイクをさまざまな形で。拡大/モザイクは強さスライダー (H、B = モザイク)
+Focus: drag over the area to bring out.	フォーカス: 目立たせる範囲をドラッグ。
+Spotlight	スポットライト
+Grayscale	グレースケール
+Magnify	拡大鏡
+Pixelate	モザイク
+Pixelate: drag over what to hide.	モザイク: 隠したい部分をドラッグ。
+Crop	トリミング
+Crop: drag the part to keep, then press Enter.	トリミング: 残す部分をドラッグしてから Enter。
+Dimension	寸法
+Dimension: press at the start point.	寸法: 始点でボタンを押します。
+Area	面積
+Area / perimeter: click the corners, show area, perimeter or both (M; Q = perimeter only)	面積 / 周長: 頂点をクリックし、面積・周長または両方を表示 (M、Q = 周長のみ)
+Area: click the corners, double-click to finish.	面積: 頂点をクリックし、ダブルクリックで終了。
+Area + perimeter	面積 + 周長
+Area only	面積のみ
+Perimeter only	周長のみ
+Cut-out (uses the area's or polygon's style)	開口（面積または多角形のスタイルを使用）
+Cut-out: subtract an opening from an area, or make a hollow in a polygon (X)	開口: 面積から開口部を差し引く、または多角形に中空を作ります (X)
+Cut-out: click the corners of the opening inside an area, or of the hollow inside a polygon.	開口: 面積内の開口、または多角形内の中空の頂点をクリック。
+Length (open)	長さ（開いた線）
+Length: path along a run; tick Closed for a closed perimeter (W)	長さ: 経路の長さ。閉じた周長にするには「閉じる」をオン (W)
+Length: click along the run, double-click to finish.	長さ: 経路に沿ってクリックし、ダブルクリックで終了。
+Path length	経路の長さ
+Angle	角度
+Angle – 3 points: arm, vertex, arm (G)	角度 – 3点: 辺、頂点、辺 (G)
+Angle: click the end of the first arm.	角度: 最初の辺の端点をクリック。
+Angle: click the corner. Shift = 45° steps.	角度: 頂点をクリック。Shift = 45°刻み。
+Angle: click the end of the second arm. Shift = 45°, 90°, 135° …	角度: 2本目の辺の端点をクリック。Shift = 45°、90°、135° …
+Arc	円弧
+Arc – 3 points: start, a point on the arc, end (Shift+L)	円弧 – 3点: 始点、弧上の点、終点 (Shift+L)
+Arc: click the start.	円弧: 始点をクリック。
+Radius / diameter	半径 / 直径
+Radius / diameter – 3 points on a curve or circle (Shift+R)	半径 / 直径 – 曲線や円上の3点 (Shift+R)
+Radius / diameter: click the start.	半径 / 直径: 始点をクリック。
+Coordinate point	座標点
+Coordinates: click the origin (0,0).	座標: 原点 (0,0) をクリック。
+Number marker	番号マーカー
+Number marker 1, 2, 3 … – counts (N)	番号マーカー 1, 2, 3 … – 数を数えます (N)
+Numbers: click each item to count it.	番号: 数える対象を順にクリック。
+Letter marker	英字マーカー
+Letter marker A, B, C … – counts (Shift+N)	英字マーカー A, B, C … – 数を数えます (Shift+N)
+Letters: click each item to count it.	英字: 数える対象を順にクリック。
+Calibrate from a known length	既知の長さで縮尺を合わせる
+Calibrate scale from a known length (K)	既知の長さから縮尺を設定 (K)
+Calibrate: press at the start point.	縮尺合わせ: 始点でボタンを押します。
+Match properties: select a shape, then click the shapes to give its look (Ctrl+Shift+M; Esc or right-click ends)	書式のコピー: 図形を選び、同じ見た目にする図形をクリック (Ctrl+Shift+M、Escか右クリックで終了)
+Click a shape to select it. Drag a box to select several.	図形をクリックして選択。ドラッグで複数選択。
+Pick a tool or shape	ツールか図形を選択
+selected	選択中
+SnapMeasure is running	SnapMeasureは起動しています
+Press {0} to capture. Right-click this icon for more.	{0} でキャプチャします。このアイコンを右クリックするとその他の操作ができます。
+Ready. These keys are taken by another app (e.g. Windows Snipping Tool or Greenshot): {0}.	準備完了。次のキーは他のアプリ（Windows Snipping ToolやGreenshotなど）が使用中です: {0}。
+Pick other keys in Settings → General.	設定 → 全般 で別のキーを選んでください。
+Style	スタイル
+Fill	塗り
+Line colour (Alt+L) · quick colours: Alt+1 … Alt+9	線の色 (Alt+L) · クイックカラー: Alt+1 … Alt+9
+Fill colour (Alt+F) · quick colours: Alt+Shift+1 … 9 · Alt+Shift+0 = no fill	塗りの色 (Alt+F) · クイックカラー: Alt+Shift+1 … 9 · Alt+Shift+0 = 塗りなし
+Red – click = line (Alt+1), right-click = fill (Alt+Shift+1)	赤 – クリック = 線 (Alt+1)、右クリック = 塗り (Alt+Shift+1)
+Orange – click = line (Alt+2), right-click = fill (Alt+Shift+2)	オレンジ – クリック = 線 (Alt+2)、右クリック = 塗り (Alt+Shift+2)
+Yellow – click = line (Alt+3), right-click = fill (Alt+Shift+3)	黄 – クリック = 線 (Alt+3)、右クリック = 塗り (Alt+Shift+3)
+Green – click = line (Alt+4), right-click = fill (Alt+Shift+4)	緑 – クリック = 線 (Alt+4)、右クリック = 塗り (Alt+Shift+4)
+Blue – click = line (Alt+5), right-click = fill (Alt+Shift+5)	青 – クリック = 線 (Alt+5)、右クリック = 塗り (Alt+Shift+5)
+Purple – click = line (Alt+6), right-click = fill (Alt+Shift+6)	紫 – クリック = 線 (Alt+6)、右クリック = 塗り (Alt+Shift+6)
+Black – click = line (Alt+7), right-click = fill (Alt+Shift+7)	黒 – クリック = 線 (Alt+7)、右クリック = 塗り (Alt+Shift+7)
+White – click = line (Alt+8), right-click = fill (Alt+Shift+8)	白 – クリック = 線 (Alt+8)、右クリック = 塗り (Alt+Shift+8)
+Grey – click = line (Alt+9), right-click = fill (Alt+Shift+9)	灰色 – クリック = 線 (Alt+9)、右クリック = 塗り (Alt+Shift+9)
+Line width	線の太さ
+Line opacity	線の不透明度
+Fill opacity (for pictures: picture opacity)	塗りの不透明度（画像の場合: 画像の不透明度）
+Line style: solid, dashed, dotted, dash-dot, long dash or cloud	線種: 実線、破線、点線、一点鎖線、長破線、雲形
+Solid	実線
+Dashed	破線
+Dotted	点線
+Dash-dot	一点鎖線
+Long dash	長破線
+Line end at the start point (also on the right-click menu)	始点の線端（右クリックメニューにもあります）
+Line end at the end point (also on the right-click menu)	終点の線端（右クリックメニューにもあります）
+None	なし
+Dot	点
+Tick	目盛
+Slash	斜線
+Diamond	ひし形
+Square	四角
+Triangle	三角
+Text size	文字サイズ
+Bold	太字
+Italic	斜体
+Underline	下線
+Strike out	取り消し線
+Align left	左揃え
+Centre	中央揃え
+Align right	右揃え
+Frame	枠
+Frame round the text, in the line colour and width	文字の周りの枠（線の色と太さを使用）
+Frame width – 0 = no frame	枠の太さ – 0 = 枠なし
+Rounded	角丸
+Closed	閉じる
+Shape	形
+Shape of the focus · Perimeter = click its corners like an area (double-click or right-click to finish)	フォーカスの形 · 周長 = 面積のように頂点をクリック（ダブルクリックか右クリックで終了）
+Perimeter	周長
+Mode	モード
+Highlight = see-through box in the fill colour · Spotlight, Grayscale, Magnify, Pixelate · Cut-out tool (X) cuts holes in a focus	ハイライト = 塗りの色の半透明の枠 · スポットライト、グレースケール、拡大鏡、モザイク · 開口ツール (X) でフォーカスに穴を開けます
+Inside	内側
+Outside	外側
+Gray or pixelate the marked area itself (inside) or everything around it (outside)	指定した範囲そのもの（内側）か、その周り全体（外側）をグレーまたはモザイクにします
+Draw the cut-out inside an area (M), a polygon (P) or a focus (H)	面積 (M)、多角形 (P)、フォーカス (H) の内側に開口を描いてください
+Cut out of the focus (right-click → Remove cut-outs to undo all)	フォーカスから切り抜きました（右クリック → 開口を削除 ですべて元に戻せます）
+Add a cut-out	開口を追加
+Strength	強さ
+Strength: how much to magnify, or how big the pixel blocks are	強さ: 拡大の倍率、またはモザイクの粗さ
+Show	表示内容
+What the label shows	ラベルに表示する内容
+Diameter	直径
+Radius	半径
+Diameter + Arc length	直径 + 弧長
+Radius + Arc length	半径 + 弧長
+Arc length	弧長
+All	すべて
+Start at	開始値
+First number (or letter) of this marker series	このマーカー系列の最初の番号（または英字）
+Reverse	逆順
+Reverse (Z→A)	逆順 (Z→A)
+Reverse (10→1)	逆順 (10→1)
+Count down: Z, Y, X … A for letters, 10, 9, 8 … 1 for numbers	カウントダウン: 英字は Z, Y, X … A、番号は 10, 9, 8 … 1
+Date	日付
+No date	日付なし
+Date line on the stamp (keeps the stamp's own date, just changes how it is written)	スタンプの日付行（日付はそのまま、書き方だけを変えます）
+Custom	ユーザー定義
+Start	始点
+End	終点
+Scale	縮尺
+Measurements & counts	測定値と数量
+Texts	文字一覧
+Unit	単位
+Decimals	小数桁
+Round	端数処理
+Ceil	切り上げ
+Floor	切り捨て
+Round every value up (ceiling) at the chosen decimals	すべての値を指定の小数桁で切り上げます
+Round every value down (floor) at the chosen decimals	すべての値を指定の小数桁で切り捨てます
+Keep this scale for new captures	この縮尺を新しいキャプチャにも使う
+Drawing scale (1:50 on A1 …) / saved scales	図面の縮尺（A1に1:50 …） / 保存した縮尺
+Scale: not set (pixels)	縮尺: 未設定（ピクセル）
+Value	値
+Label / extra	ラベル / 備考
+Count	数量
+Drag to make the panel wider or narrower · double-click = normal width	ドラッグでパネル幅を変更 · ダブルクリック = 標準の幅
+SnapMeasure settings	SnapMeasureの設定
+General	全般
+Output	出力
+OK	OK
+Cancel	キャンセル
+Capture keys – click a box and press the keys you want. Delete or Backspace clears it.	キャプチャキー – 欄をクリックして使いたいキーを押してください。Delete か Backspace で消去します。
+Key	キー
+Also	予備
+Default keys	既定のキー
+Tool icon size	ツールアイコンの大きさ
+Small (16 px)	小 (16 px)
+Medium (20 px)	中 (20 px)
+Large (24 px)	大 (24 px)
+(new editor windows)	（新しいエディターウィンドウから）
+(smaller when the window is too short)	（ウィンドウが低いときは小さくなります）
+Editor: start with "Keep inside" locked (Ctrl+L switches it in the editor)	エディター: 「画像内に制限」をオンにして開始（エディターでは Ctrl+L で切替）
+Language	言語
+(new windows; restart for the tray menu)	（新しいウィンドウから。トレイメニューは再起動後）
+After a capture (PrtSc, Ctrl+Shift+1 …)	キャプチャ後の動作 (PrtSc、Ctrl+Shift+1 …)
+Open it in the SnapMeasure editor	SnapMeasureエディターで開く
+Only copy it to the clipboard (default)	クリップボードにコピーのみ（既定）
+Only save it to the save folder	保存フォルダーに保存のみ
+Copy it and save it (no editor)	コピーして保存（エディターは開かない）
+When the editor opens, also copy the capture to the clipboard	エディターを開くとき、キャプチャをクリップボードにもコピー
+Capture the mouse pointer	マウスポインターも撮る
+Play a camera sound	カメラ音を鳴らす
+Show a notification when a capture is copied or saved	コピーや保存をしたときに通知を表示
+Show the magnifier while picking an area	範囲選択中は拡大鏡を表示
+milliseconds to wait before capturing (lets menus close)	キャプチャ前の待ち時間（ミリ秒。メニューが閉じるのを待てます）
+Editor: match the capture size (open the window just big enough for the picture at 100 %)	エディター: キャプチャの大きさに合わせる（画像が100 %で収まる大きさで開く）
+Save folder	保存フォルダー
+File name	ファイル名
+Example	例
+Image format	画像形式
+JPEG quality	JPEG品質
+PNG – best quality, keeps transparency	PNG – 最高画質、透明を保持
+JPG – smaller files	JPG – ファイルが小さい
+BMP – uncompressed	BMP – 非圧縮
+GIF – 256 colours	GIF – 256色
+TIFF – lossless, for print / archives	TIFF – 可逆圧縮、印刷・保管用
+PDF – one page, for documents	PDF – 1ページ、文書用
+ICO – Windows icon (max 256 px)	ICO – Windowsアイコン（最大256 px）
+Ctrl+S also saves an editable .snapm project next to the picture	Ctrl+Sで画像の横に編集可能な.snapmプロジェクトも保存
+Copy the file path to the clipboard after saving	保存後にファイルのパスをクリップボードへコピー
+Show .snapm projects with their picture in File Explorer (thumbnails and preview pane)	エクスプローラーで.snapmプロジェクトを画像付きで表示（縮小版とプレビューウィンドウ）
+Also in the preview pane (Alt+P), and for projects from other PCs – Windows asks for administrator approval once	プレビューウィンドウ (Alt+P) と他のPCのプロジェクトにも対応 – Windowsが一度だけ管理者の承認を求めます
+Check for updates	更新を確認
+Report a problem or ask for a feature	問題の報告・機能の要望
+Microsoft Store	Microsoft Store
+Portable screenshot, measuring & quantity takeoff tool	スクリーンショット・測定・数量拾いのポータブルツール
+Installed from the Microsoft Store – updates arrive through the Store.	Microsoft Storeからインストール済み – 更新はStoreから届きます。
+SnapMeasure in the Microsoft Store: signed, and it updates itself	Microsoft StoreのSnapMeasure: 署名付きで自動更新されます
+Checking GitHub…	GitHubを確認中…
+Countdown reached 1 – the start number was raised to	カウントダウンが1に達したため、開始番号を次の値に上げました:
+Letters ran past A – starting again at Z	英字がAを超えました – Zから繰り返します
+Drawing scales	図面の縮尺
+Set the scale from the drawing (1:50 on A1 …), or use a saved scale	図面から縮尺を設定（A1に1:50 …）、または保存した縮尺を使用
+More colours – click = line colour (Alt+L), right-click = fill colour (Alt+F)	その他の色 – クリック = 線の色 (Alt+L)、右クリック = 塗りの色 (Alt+F)
+Colour picker – pick a colour anywhere on screen: click = line colour, right-click = fill colour; the HEX code is copied (Ctrl+Shift+C)	スポイト – 画面のどこからでも色を取得: クリック = 線の色、右クリック = 塗りの色。HEXコードをコピーします (Ctrl+Shift+C)
+Click = line · Right-click = fill · Esc	クリック = 線 · 右クリック = 塗り · Esc
+Line colour	線の色
+Fill colour	塗りの色
+copied	をコピーしました
+pick a tool or select a shape to use it	使うにはツールか図形を選んでください
+Actual pixels 1:1 – one screen pixel per picture pixel (Ctrl+1)	等倍 1:1 – 画像の1ピクセル = 画面の1ピクセル (Ctrl+1)
+Rulers along the top and left edge (Ctrl+R)	上端と左端の定規 (Ctrl+R)
+Actual pixels	等倍
+More options for this tool (the window is too narrow to show them all)	このツールのその他の設定（ウィンドウが狭くて表示しきれません）
+SnapMeasure	SnapMeasure
+Save your drawing before closing?	閉じる前に図面を保存しますか？
+Don't save	保存しない
+Open in the SnapMeasure editor	SnapMeasureエディターで開く
+Copy to clipboard	クリップボードにコピー
+Copy and save	コピーして保存
+Open in Paint	ペイントで開く
+Print	印刷
+Close (keep nothing)	閉じる（何も残さない）
+After a capture (PrtSc, Ctrl+Shift+1 …, a click on the tray icon):	キャプチャ後の動作 (PrtSc、Ctrl+Shift+1 …、トレイアイコンのクリック):
+Show a menu to choose what to do with each capture	キャプチャのたびに操作を選ぶメニューを表示
+In the menu:	メニューの項目:
+Without the menu:	メニューを使わない場合:
+Open the editor	エディターを開く
+Copy to the clipboard	クリップボードにコピー
+Save to the save folder	保存フォルダーに保存
+Styles	スタイル
+Your styles	自分のスタイル
+Remember my styles: new editors start with the colours, line widths, arrowheads, text and font, and marker numbering I used last	自分のスタイルを記憶: 新しいエディターは、最後に使った色、線の太さ、矢じり、文字とフォント、マーカー番号で開始します
+They are saved when you close an editor. Off: every editor starts with SnapMeasure's own styles.	エディターを閉じるときに保存されます。オフ: すべてのエディターはSnapMeasure標準のスタイルで開始します。
+Save current styles	現在のスタイルを保存
+Reset to SnapMeasure's styles	SnapMeasure標準に戻す
+Saved. New editors start with these styles.	保存しました。新しいエディターはこのスタイルで開始します。
+Could not save the styles.	スタイルを保存できませんでした。
+Done. New editors start with SnapMeasure's own styles.	完了しました。新しいエディターはSnapMeasure標準のスタイルで開始します。
+Open an editor first: its styles are the ones saved	先にエディターを開いてください: そのスタイルが保存されます
+{0} captures so far – thank you for using SnapMeasure!	これまでに{0}回キャプチャしました – SnapMeasureのご利用ありがとうございます！
+Thank you for using SnapMeasure!	SnapMeasureのご利用ありがとうございます！
+thanks for using SnapMeasure. Optional: buy me a coffee	SnapMeasureをご利用いただきありがとうございます。よろしければコーヒーを一杯
+Support SnapMeasure	SnapMeasureを応援
+Buy me a coffee	コーヒーをおごる
+☕ Buy me a coffee — keep SnapMeasure free	☕ コーヒーをおごる — SnapMeasureを無料のままに
+Captures:	キャプチャ:
+Closed filled	塗りつぶし矢印
+Closed blank	閉じた矢印（白抜き）
+Half closed	片側閉じ
+Half open	片側開き
+Open 30	開き 30°
+Oblique	斜線（長）
+Dot blank	白丸
+Box	四角（白抜き）
+Box filled	四角（塗りつぶし）
+Datum triangle	データム三角
+Datum triangle filled	データム三角（塗りつぶし）
+Blur	ぼかし
+Blur outside	外側をぼかす
+Font	フォント
+Text alignment	文字揃え
+Opacity	不透明度
+Reset picture (real size, not rotated)	画像をリセット（実寸、回転なし）
+Reset picture	画像をリセット
+Picture opacity	画像の不透明度
+Extend canvas	キャンバスを拡張
+Add room round the picture (pixels):	画像の周りに余白を追加（ピクセル）:
+Same on all sides	四辺とも同じ
+Top	上
+Bottom	下
+Left	左
+Right	右
+White	白
+Black	黒
+Transparent	透明
+Like the picture's edge	画像の端の色に合わせる
+Colour	色
+Save the capture as	キャプチャに名前を付けて保存
+Saved:	保存しました:
+Copied and saved:	コピーして保存しました:
+Capture copied to the clipboard	キャプチャをクリップボードにコピーしました
+Could not save the capture:	キャプチャを保存できませんでした:
+Could not open Paint:	ペイントを開けませんでした:
+Could not print:	印刷できませんでした:
+Size the editor window to fit the capture	エディターウィンドウをキャプチャの大きさに合わせる
+thank you for using SnapMeasure! Optional: buy me a coffee (tray menu → Buy me a coffee)	SnapMeasureをご利用いただきありがとうございます。よろしければコーヒーを一杯（トレイメニュー → コーヒーをおごる）
+Zoom in (Ctrl+mouse wheel)	拡大 (Ctrl+マウスホイール)
+Zoom out (Ctrl+mouse wheel)	縮小 (Ctrl+マウスホイール)
+The picture can't get any smaller.	画像はこれ以上小さくできません。
+Extend canvas…	キャンバスを拡張…
+Ctrl+Plus = 10 px more room · Ctrl+Minus = 10 px less (never cuts the picture)	Ctrl+プラス = 余白を10 px増やす · Ctrl+マイナス = 10 px減らす（画像は切り取りません）
+No added room left – Ctrl+Minus stops at the picture's own edge.	追加した余白はもうありません – Ctrl+マイナスは元の画像の端で止まります。
+Colours inverted (Ctrl+Z undoes it)	色を反転しました（Ctrl+Zで元に戻せます）
+Grayscale (Ctrl+Z undoes it)	グレースケール（Ctrl+Zで元に戻せます）
+Save as…	名前を付けて保存…
+Crop – drag the part to keep	トリミング – 残す部分をドラッグ
+Mirror left ↔ right	左右 ↔ 反転
+Flip upside down	上下を反転
+Unpin – back to the editor	ピン留めを解除 – エディターに戻る
+Find	検索
+Replace with	置換後の文字
+Replace	置換
+Replace all	すべて置換
+Find and replace	検索と置換
+Case sensitive	大文字と小文字を区別
+Whole words	単語単位
+More search options	その他の検索オプション
+Ignore accents	アクセント記号を無視
+Include labels and values	ラベルと値を含める
+Include the picture's text (OCR)	画像内の文字も含める（OCR）
+Nothing found	見つかりません
+No more matches for	これ以上ありません:
+Replaced 1	1件置換しました
+Replaced	置換しました
+result	件
+results	件
+Nothing to replace	置換するものがありません
+Only text you typed can be replaced	置換できるのは自分で入力した文字だけです
+or pick a symbol:	または記号を選択:
+Add space around the picture (pixels):	画像の周りに余白を追加（ピクセル）:
+Background	背景
+Enter a positive number, for example 1200	正の数を入力してください（例: 1200）
+(smaller in short windows)	（低いウィンドウでは小さく表示）
+Language and appearance apply to new windows; the tray menu changes after a restart.	言語と外観は新しいウィンドウから適用されます。トレイメニューは再起動後に変わります。
+Same as Windows	Windowsと同じ
+Fill colour changed – Ctrl+Z to undo	塗りの色を変更しました – Ctrl+Zで元に戻せます
+Coordinates: first click = origin 0,0 (double-click it to give it other coordinates), then points show X / Y (I)	座標: 最初のクリック = 原点 0,0（ダブルクリックで別の座標を指定）、以降の点は X / Y を表示 (I)
+Could not fill:	塗りつぶせませんでした:
+Nothing to fill there	そこには塗りつぶすものがありません
+Filled – change its colour with Fill, or Ctrl+Z to undo	塗りつぶしました – 「塗り」で色を変更、または Ctrl+Z で元に戻す
+Click inside an area, not on a line	線の上ではなく、領域の内側をクリックしてください
+That area is too complicated to fill	その領域は複雑すぎて塗りつぶせません
+Origin coordinates X ; Y in	原点の座標 X ; Y 単位
+Type two numbers: X ; Y	2つの数値を入力: X ; Y
+Origin is now X	原点を次の値にしました: X
+Origin coordinates…	原点の座標…
+Symbol marker: a symbol or short text	記号マーカー: 記号または短い文字
+More symbols	その他の記号
+Cut	切り取り
+Paste	貼り付け
+Select all	すべて選択
+Insert symbol	記号を挿入
+Change the symbol…	記号を変更…
+Label the letter series…	英字系列のラベル…
+Label the number series…	番号系列のラベル…
+Symbol: click where it goes, then type its character.	記号: 置く場所をクリックして、文字を入力します。
+Symbol marker (Shift+M) — type any character, like Ø, ±, ★ or a fixed 3. It doesn't count up.	記号マーカー (Shift+M) — Ø、±、★ や固定の 3 など任意の文字。番号は増えません。
+Insert a symbol: Ø ° ± × ≈ ≤ ≥ √ Δ π µ ² ³ ½ … (also on the text's right-click menu)	記号を挿入: Ø ° ± × ≈ ≤ ≥ √ Δ π µ ² ³ ½ …（文字の右クリックメニューにもあります）
+Click into a text first, then pick a symbol	先に文字内をクリックしてから、記号を選んでください
+Middle	中央
+On the line	線上
+Above	上
+Below	下
+Where the value sits: on the dimension line, above it or below it	値の位置: 寸法線の上、その上側、または下側
+Symbol markers	記号マーカー
+Replace in the chosen result, then go to the next one	選んだ結果を置換して次へ
+Replace in every annotation text (one undo step)	すべての注記文字を置換（元に戻すは1回）
+Windows has no text-recognition language installed.	Windowsに文字認識の言語がインストールされていません。
+to undo	で元に戻す
+Tool	ツール
+Captures on this PC. Never sent anywhere.	このPCでのキャプチャ数。どこにも送信されません。
+Appearance	外観
+Light	ライト
+Dark	ダーク
+Find and replace text (Ctrl+F, Ctrl+H)	検索と置換 (Ctrl+F、Ctrl+H)
+Type to find	入力して検索
+Previous (Shift+Enter)	前へ (Shift+Enter)
+Next (Enter)	次へ (Enter)
+Match case	大文字と小文字を区別
+Picture text	画像の文字
+Search words inside the picture too (OCR): found and zoomed to, not replaced	画像内の文字も検索（OCR）: 見つけて拡大表示し、置換はしません
+More options	その他のオプション
+{0} found	{0}件見つかりました
+{0} of {1}	{0} / {1}
+Replace with…	置換後の文字…
+Picture	画像
+Select	選択
+Calibrate scale	縮尺を合わせる
+Length / perimeter	長さ / 周長
+Cut-out	開口
+Coordinates	座標
+Symbol marker	記号マーカー
+Polyline	折れ線
+Focus	フォーカス
+Note	メモ
+Copy text from an area	範囲内の文字をコピー
+Match properties	書式のコピー
+Search tools	ツールを検索
+Search tools (Ctrl+K)	ツールを検索 (Ctrl+K)
+Search tools and commands (Ctrl+K)	ツールとコマンドを検索 (Ctrl+K)
+Find "{0}" in the drawing's text	図面の文字から「{0}」を検索
+Align top	上揃え
+Align middle	中央揃え
+Align bottom	下揃え
+Click inside a closed outline	閉じた輪郭の内側をクリックしてください
+Fill, the paint bucket: click inside an outline drawn with your shapes and lines to fill it – small gaps are closed; lines in the picture don't count (Shift+F)	塗りつぶし（バケツ）: 自分の図形や線で描いた輪郭の内側をクリックして塗ります。小さなすき間は閉じます。画像内の線は対象外です (Shift+F)
+Fill: click inside a closed outline to fill it.	塗りつぶし: 閉じた輪郭の内側をクリック。
+Rounding	端数処理
+Drag an area or click a window  ·  Esc = cancel	範囲をドラッグまたはウィンドウをクリック  ·  Esc = キャンセル
+Picked colour	取得した色
+{0} item(s) in this project could not be read and are not shown.	このプロジェクトの{0}個の項目は読み込めなかったため表示していません。
+The file has not been changed. Ctrl+S will ask for a new name.	ファイルは変更されていません。Ctrl+Sでは新しい名前を指定します。
+The new version was kept here:	新しい版はここに保管されています:
+Text pasted – drag to move, double-click to edit	文字を貼り付けました – ドラッグで移動、ダブルクリックで編集
+Picture pasted – drag to move, corners to scale (Shift = keep shape)	画像を貼り付けました – ドラッグで移動、角で拡大縮小（Shift = 縦横比を保持）
+The clipboard has nothing to paste	クリップボードに貼り付けるものがありません
+Scrolling capture stopped here to save memory.	メモリ節約のため、スクロールキャプチャはここで停止しました。
+Preview pane: open Settings → Output and click the update link to make it safer.	プレビューウィンドウ: 安全のため、設定 → 出力 を開いて更新リンクをクリックしてください。
+The preview pane uses an older copy of SnapMeasure – update it (administrator approval)	プレビューウィンドウが古いSnapMeasureを使用しています – 更新する（管理者の承認が必要）
+Ctrl+Plus adds canvas in this colour	Ctrl+プラスはこの色で余白を追加します
+Symbol markers need 1 to 12 characters – left unchanged	記号マーカーは1～12文字です – 変更していません
+Calibrate: red marker = real length…	縮尺合わせ: 赤い印 = 実際の長さ…
+Set scale (1 px = …)…	縮尺を設定（1 px = …）…
+Reset to pixels	ピクセルに戻す
+Horizontal (0°)	水平 (0°)
+Vertical (90°)	垂直 (90°)
+Rotate 90°	90°回転
+Set angle…	角度を指定…
+Length 300 px	長さ 300 px
+Length 600 px	長さ 600 px
+Length 1000 px	長さ 1000 px
+Length 1600 px	長さ 1600 px
+New protractor	分度器を追加
+New ruler	定規を追加
+Close  (Esc)	閉じる  (Esc)
+Reset arms (0° / 45°)	腕をリセット (0° / 45°)
+Base arm horizontal	基準の腕を水平に
+Swap arms	腕を入れ替え
+Small	小
+Medium	中
+Large	大
+Calibrate ruler	定規の縮尺を合わせる
+Drag the red marker to the other end of a known length first.	先に赤い印を、長さが分かっている所のもう一方の端へドラッグしてください。
+The line you drew	描いた線
+The distance from the red circle to the red marker	赤い丸から赤い印までの距離
+{0} is {1} pixels long.\nWhat is its real length?	{0}の長さは {1} ピクセルです。\n実際の長さはいくつですか？
+1 screen pixel = how many {0}?  (e.g. 0.5)	画面の1ピクセル = 何{0}ですか？（例: 0.5）
+Ruler angle in degrees (counter-clockwise from horizontal)	定規の角度（度、水平から反時計回り）
+inside	内側
+other side	反対側
+Close enough for a coffee?	コーヒー一杯分の近さになりましたか？
+Yes, on Ko-fi	はい、Ko-fiで
+YOU	あなた
+{0} km	{0} km
+Rev	版
+Print Screen is taken by another app	Print Screenは他のアプリが使用中です
+SnapMeasure captures with {0}. If it is Snipping Tool, click here to open the Windows setting.	SnapMeasureは {0} でキャプチャします。Snipping Toolの場合は、ここをクリックしてWindowsの設定を開いてください。
+a click on this icon	このアイコンのクリック
+In Windows Settings, turn off “Use the Print screen key to open screen capture”.	Windowsの設定で「プリント スクリーン キーを使用して画面キャプチャを開く」をオフにしてください。
+Print Screen is taken by another app. Snipping Tool? Click here.	Print Screenは他のアプリが使用中です。Snipping Toolですか？ここをクリック。
+Opens Windows Settings. Turn off “Use the Print screen key to open screen capture”. SnapMeasure also captures with {0}.	Windowsの設定を開きます。「プリント スクリーン キーを使用して画面キャプチャを開く」をオフにしてください。SnapMeasureは {0} でもキャプチャします。
+Hide	非表示
+A pixelate or other focus effect could not be drawn, so the picture was not saved or copied.	モザイクなどのフォーカス効果を描画できなかったため、画像は保存もコピーもされませんでした。
+1 pixel =	1ピクセル =
+nr	個
+Scale:	縮尺:
+{0} capture	{0}回のキャプチャ
+{0} captures	{0}回のキャプチャ
+(none)	（なし）
+Show the capture count in the editor's status bar	エディターのステータスバーにキャプチャ回数を表示
+Made by {0}  ·  free and open source (MIT licence)	作者 {0}  ·  無料のオープンソース（MITライセンス）
+Paste here	ここに貼り付け
+Paste picture here	ここに画像を貼り付け
+Duplicate	複製
+Delete	削除
+Bring to front	最前面へ
+Bring forward	前面へ
+Send backward	背面へ
+Send to back	最背面へ
+Start head	始点の矢じり
+End head	終点の矢じり
+Swap start / end heads	始点と終点の矢じりを入れ替え
+Label…	ラベル…
+Edit note…	メモを編集…
+Edit stamp text…	スタンプの文字を編集…
+double-click	ダブルクリック
+Make this point the origin (0,0)	この点を原点 (0,0) にする
+Add a cut-out (opening)	開口を追加（切り抜き）
+Add a cut-out (hollow section)	開口を追加（中空部）
+Remove cut-outs	開口を削除
+Remove crop	トリミングを解除
+Clear guides	ガイドを消去
+Clear all guides	すべてのガイドを消去
+Hide rulers	定規を隠す
+Drawing scale   1 :	図面の縮尺   1 :
+Units	単位
+PDF page (exact – SnapMeasure knows the paper size)	PDFのページ（正確 – 用紙サイズが分かります）
+Picture resolution	画像の解像度
+The picture shows the whole sheet width of	画像が用紙の幅全体を写している:
+landscape	横
+portrait	縦
+1:{0}  →  1 pixel = {1} {2}   (picture width = {3} {2})	1:{0}  →  1ピクセル = {1} {2}   （画像の幅 = {3} {2}）
+Saved scales	保存した縮尺
+Use	使う
+Save current scale as…	現在の縮尺を名前を付けて保存…
+Size	サイズ
+Width × height	幅 × 高さ
+Screen size	画面サイズ
+A4 portrait	A4 縦
+A4 landscape	A4 横
+Cream	クリーム
+Light gray	薄い灰色
+Grid paper	方眼紙
+Graph paper (green)	グラフ用紙（緑）
+Dot grid	ドット方眼
+Isometric grid	アイソメ方眼
+Lined paper	罫線紙
+Blueprint	青図
+Dark grid	濃色の方眼
+{0} shapes selected. Drag to move, Del to delete.	{0}個の図形を選択中。ドラッグで移動、Delで削除。
+drag from corner to corner.	角から角へドラッグ。
+release to finish.	ボタンを離すと終了。
+press at the start point.	始点でボタンを押します。
+release at the end point.	終点でボタンを離します。
+Then type the real length.	次に実際の長さを入力します。
+click the first point.	最初の点をクリック。
+click the next point. Double-click to finish.	次の点をクリック。ダブルクリックで終了。
+click the start.	始点をクリック。
+click a point on the curve.	曲線上の点をクリック。
+click the end.	終点をクリック。
+drag a point to change it. Right-click for line ends.	点をドラッグして変更。右クリックで線端を選択。
+drag the yellow knob to move the line. Double-click to label.	黄色のつまみで線を移動。ダブルクリックでラベル入力。
+drag a point to change it. Double-click to label.	点をドラッグして変更。ダブルクリックでラベル入力。
+double-click to edit. Handles resize the box.	ダブルクリックで編集。ハンドルで枠の大きさを変更。
+double-click to edit the text.	ダブルクリックで文字を編集。
+drag the yellow knob to move the callout.	黄色のつまみで引き出しを移動。
+handles resize it.	ハンドルで大きさを変更。
+drag the point. Right-click to make it the origin.	点をドラッグ。右クリックで原点に設定。
+drag it: every coordinate updates. Double-click to give it other coordinates.	ドラッグするとすべての座標が更新されます。ダブルクリックで別の座標を指定。
+double-click to change its character.	ダブルクリックで文字を変更。
+double-click to name what this series counts.	ダブルクリックでこの系列が数えるものに名前を付けます。
+drag to move it, or press Delete to remove it.	ドラッグで移動、Deleteで削除。
+drag a corner to stretch it, hold Shift to keep its proportions.	角をドラッグで伸縮、Shiftで縦横比を保持。
+drag to move it. Del to delete.	ドラッグで移動。Delで削除。
+Typing. Esc or click outside = done.	入力中。Escか外側をクリックで確定。
+Match properties: click shapes to give them the look. Esc or right-click = done.	書式のコピー: クリックした図形に見た目を適用。Escか右クリックで終了。
+Zoom to area: drag a box. Esc = cancel.	範囲を拡大: ドラッグで枠を指定。Esc = 中止。
+Line: drag from start to end. Shift = 15° steps.	直線: 始点から終点へドラッグ。Shift = 15°刻み。
+Arrow: drag from start to end. Shift = 15° steps.	矢印: 始点から終点へドラッグ。Shift = 15°刻み。
+Dimension: drag from one point to the other.	寸法: 一方の点からもう一方へドラッグ。
+Calibrate: draw over a known length, then type its size.	縮尺合わせ: 長さの分かる所に線を引き、寸法を入力。
+Angle: click arm, corner, arm.	角度: 辺、頂点、辺の順にクリック。
+Arc: click start, a point on the arc, end.	円弧: 始点、弧上の点、終点をクリック。
+Radius: click 3 points on the curve.	半径: 曲線上の3点をクリック。
+Coordinates: click the origin first, then the points.	座標: 先に原点、次に各点をクリック。
+Coordinates: click a point.	座標: 点をクリック。
+Freehand: release to finish.	フリーハンド: 離すと終了。
+Highlighter: release to finish.	蛍光ペン: 離すと終了。
+Text: release, then type.	文字: 離してから入力。
+Copy text	文字をコピー
+Capture – your keys, set in Settings → General	キャプチャ – 設定 → 全般 で指定したキー
+(no key)	（キーなし）
+finish a scrolling capture	スクロールキャプチャを終了
+Not available (used by another app):	使用できません（他のアプリが使用中）:
+Edit	編集
+View and save	表示と保存
+calibrate the scale	縮尺を合わせる
+dimension	寸法
+path length  /  perimeter	経路の長さ  /  周長
+area	面積
+cut-out: an opening, or a hollow in a polygon	開口: 開口部、または多角形の中空
+angle (Shift = 45° steps)	角度（Shift = 45°刻み）
+radius / diameter / arc length	半径 / 直径 / 弧長
+coordinates	座標
+Double-click	ダブルクリック
+number markers  /  letter markers	番号マーカー  /  英字マーカー
+symbol marker (any character, doesn't count up)	記号マーカー（任意の文字、番号は増えません）
+arrow  /  line	矢印  /  直線
+polyline	折れ線
+arc	円弧
+freehand	フリーハンド
+rectangle  /  ellipse	長方形  /  楕円
+polygon	多角形
+revision cloud	雲マーク
+focus: highlight, spotlight, gray, magnify	フォーカス: ハイライト、スポットライト、グレー、拡大鏡
+pixelate	モザイク
+highlighter pen	蛍光ペン
+text	文字
+speech bubble	吹き出し
+stamp	スタンプ
+fill a closed area (paint bucket)	閉じた領域を塗る（塗りつぶし）
+note (not printed)	メモ（印刷されない）
+copy text from an area (OCR)	範囲内の文字をコピー（OCR）
+crop (Delete = remove the crop)	トリミング（Delete = 解除）
+extend / shrink the added room by 10 px a side	追加した余白を各辺10 px拡張 / 縮小
+invert colours / grayscale	色の反転 / グレースケール
+find / replace text, labels and tools	文字・ラベル・ツールの検索 / 置換
+select all	すべて選択
+copy, cut, paste shapes	図形のコピー、切り取り、貼り付け
+duplicate	複製
+forward / backward (+Shift = front / back)	前面 / 背面へ（+Shift = 最前面 / 最背面）
+match properties	書式のコピー
+line colour (Alt+Shift = fill colour)	線の色（Alt+Shift = 塗りの色）
+line / fill colour picker	線 / 塗りのカラーピッカー
+pick a colour from the screen	画面から色を取得
+fit and centre	全体表示して中央に
+zoom to area (drag a box)	範囲を拡大（ドラッグで枠を指定）
+zoom	ズーム
+pan (or the middle mouse button)	画面移動（またはマウス中ボタン）
+15° steps, squares and circles	15°刻み、正方形と正円
+no snapping	スナップなし
+rulers	定規
+scale panel	縮尺パネル
+keep inside the picture (lock)	画像内に制限（ロック）
+save the picture (and the .snapm)	画像（と.snapm）を保存
+save as	名前を付けて保存
+pin to the screen	画面にピン留め
+in a pin: rotate, mirror, flip, crop	ピン上で: 回転、反転、トリミング
+Settings file:	設定ファイル:
+Don't show this again	今後表示しない
+Optional. Nothing in SnapMeasure is locked.	任意です。SnapMeasureに有料の機能はありません。
+Highlight = see-through box in the fill colour · Spotlight, Grayscale, Magnify, Pixelate, Blur · Cut-out tool (X) cuts holes in a focus	ハイライト = 塗りの色の半透明の枠 · スポットライト、グレースケール、拡大鏡、モザイク、ぼかし · 開口ツール (X) でフォーカスに穴を開けます
+About SnapMeasure – https://github.com/sARATH-3D/SnapMeasure	SnapMeasureについて – https://github.com/sARATH-3D/SnapMeasure
+Calibrate	縮尺合わせ
+Counter	番号
+Letter	英字
+Coord	座標
+Symbol	記号
+Text markup (drag over a line of text)	文字マーキング（1行の文字の上をドラッグ）
+Perimeter (closed)	周長（閉じた線）
+Area with cut-outs	開口のある面積
+Origin 0,0	原点 0,0
+Endpoint	端点
+Midpoint	中点
+Nearest	近接点
+Perpendicular	垂線
+Intersection	交点
+To the line:	線との角度:
+Align markers level	マーカーを水平に揃える
+Align markers upright	マーカーを垂直に揃える
+Space markers evenly	マーカーを等間隔に配置
+Check calibration…	縮尺を確認…
+Real length of this line ({0})	この線の実際の長さ ({0})
+Calibration check	縮尺の確認
+Recent files	最近使ったファイル
+Reopen closed drawing	閉じた図面を再び開く
+Open an image, PDF page or .snapm project (Ctrl+O) · ▾ = recent files	画像、PDFページ、.snapmプロジェクトを開く (Ctrl+O) · ▾ = 最近使ったファイル
+The file is no longer there:	ファイルが見つかりません:
+Could not open the drawing:	図面を開けませんでした:
+A newer, unfinished save of {0} was found ({1}). Which one do you want to open?	{0}の保存が完了していない新しいコピーがあります（{1}）。どちらを開きますか？
+Newer copy	新しいコピー
+Saved file	保存済みファイル
+The unfinished copy could not be read, so the saved file is opened.	未完了のコピーを読み込めないため、保存済みのファイルを開きます。
+Name for this drawing	この図面の名前
+Ask for a name when saving a drawing the first time (Ctrl+S)	図面を初めて保存するときに名前を尋ねる (Ctrl+S)
+Remember recent files and keep the last 5 closed drawings	最近使ったファイルを記憶し、閉じた図面を5件保管
+Clear recent files and closed drawings	最近使ったファイルと閉じた図面を消去
+Forget the recent files and delete the kept copies of closed drawings?	最近使ったファイルを忘れ、保管した閉じた図面のコピーを削除しますか？
+SnapMeasure hit an unexpected problem and has to close:	SnapMeasure で予期しない問題が発生したため終了します:
+Details:	詳細:
+Something went wrong, but your work is still open:	問題が発生しましたが、作業中の内容は開いたままです:
+Save your work (Ctrl+S). Details were written to:	作業を保存してください (Ctrl+S)。詳細は次の場所に記録されました:
+SnapMeasure – unexpected error	SnapMeasure – 予期しないエラー
+SnapMeasure is already running.	SnapMeasure はすでに起動しています。
+Look for its icon in the system tray (bottom-right, maybe under the ^ arrow), or press Print Screen.	タスクトレイ(右下。^ の中にある場合もあります)のアイコンを探すか、Print Screen を押してください。
+Capture failed:	キャプチャに失敗しました:
+Could not read the clipboard:	クリップボードを読み取れませんでした:
+Could not open {0}:	{0} を開けませんでした:
+The clipboard is busy (another program has it open). Try again.	クリップボードは別のプログラムが使用中です。もう一度お試しください。
+{0} is set for both "{1}" and "{2}".	{0} が「{1}」と「{2}」の両方に割り当てられています。
+Give each capture its own keys.	キャプチャごとに別のキーを割り当ててください。
+Placeholders you can use in the file name:	ファイル名に使える置き換え文字:
+${capturetime:yyyy-MM-dd HH_mm_ss}   date and time in any format	${capturetime:yyyy-MM-dd HH_mm_ss}   任意の形式の日時
+${date}   e.g. 2026-11-18	${date}   例: 2026-11-18
+${time}   e.g. 14-05-33	${time}   例: 14-05-33
+${title}   the window or capture name	${title}   ウィンドウ名またはキャプチャ名
+${n}   running number 001, 002 … (${n:D4} = 0001)	${n}   連番 001, 002 … (${n:D4} = 0001)
+Characters that aren't allowed in file names become _ .	ファイル名に使えない文字は _ になります。
+File name pattern	ファイル名の形式
+Choose a folder that exists or can be created.	存在するフォルダーか、作成できるフォルダーを指定してください。
+Type the scale, e.g. 50 for 1:50	縮尺を入力してください (例: 1:50 なら 50)
+Set a scale first (calibrate, or pick a drawing scale above and press OK).	先に縮尺を設定してください (キャリブレーションするか、上で図面縮尺を選んで OK)。
+Origin moved – all coordinates now count from this point	原点を移動しました – 以後の座標はこの点が基準です
+Origin 0,0 placed – now click the points you want coordinates for (Y counts upwards, like CAD)	原点 0,0 を置きました – 座標を知りたい点をクリックしてください (Y は CAD と同じく上向き)
+Can't read that number – type it like 1200 or 12.5	数値を読み取れません – 1200 や 12.5 のように入力してください
+Could not read the picture's text:	画像の文字を読み取れませんでした:
+Add one in Settings → Time & language → Language & region (e.g. English with “Optical character recognition”).	設定 → 時刻と言語 → 言語と地域 で追加してください (例: “光学式文字認識” を含む英語)。
+Could not save:	保存できませんでした:
+Open the download page?	ダウンロードページを開きますか?
+Couldn't open the browser:	ブラウザーを開けませんでした:
+SnapMeasure {0} is available.	SnapMeasure {0} が利用できます。
+Couldn't read the latest version from GitHub.	GitHub から最新バージョンを取得できませんでした。
+You have the latest version ({0}).	最新バージョン ({0}) を使用しています。
+Couldn't reach GitHub:	GitHub に接続できませんでした:
+The cut-out must stay inside the area – it was not added	除外部分は面積の内側に置いてください – 追加しませんでした
+The cut-out overlaps another one – it was not added	除外部分がほかの除外部分と重なっています – 追加しませんでした
+check cut-outs	除外部分を確認
+Snap to points and lines (F3)	点と線にスナップ (F3)
+Ortho: level or upright lines, Shift flips it (F8)	直交: 線を水平か垂直に保ちます (F8)。Shift で一時的に切り替え。
+Snap on (F3)	スナップ オン (F3)
+Snap off (F3)	スナップ オフ (F3)
+Ortho on (F8)	直交 オン (F8)
+Ortho off (F8)	直交 オフ (F8)
+snap on / off	スナップのオン / オフ
+ortho on / off	直交のオン / オフ
+Add node here	ここに頂点を追加
+Remove node	頂点を削除
+Measured:	測定値:
+Real:	実際の値:
+Difference:	差:
+drag a corner. Right-click a corner or edge to remove or add one. Double-click to label.	頂点をドラッグ。頂点や辺を右クリックで削除・追加。ダブルクリックでラベル。
+drag a corner. Right-click a corner or edge to remove or add one.	頂点をドラッグ。頂点や辺を右クリックで削除・追加。
+click = window	クリック = ウィンドウ
+# ---- 1.5.0: elevation ----
+Show Z only (elevation)	Zのみ表示(立面)
+Show X and Y	XとYを表示
+Z value of the origin…	原点のZ値…
+Z value of the origin in	原点のZ値 単位
+Type one number	数値を1つ入力してください
+Level is now Z	レベルを次の値にしました: Z
+Level	レベル
+Elevation: points show Z only. Double-click the origin to set its Z value.	立面: 点はZのみ表示します。原点をダブルクリックしてZ値を設定します。
+Points show X and Y again	点は再びXとYを表示します
+Select similar	類似オブジェクトを選択
+Text only	テキストのみ
+drag a corner. Double-click a side to add one, the value box to label. Right-click to remove one.	頂点をドラッグ。辺をダブルクリックで頂点を追加、値の枠をダブルクリックでラベル入力。右クリックで削除。
+value box: label  ·  side: add a node	値の枠: ラベル  ·  辺: 頂点を追加

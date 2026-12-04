@@ -26,3 +26,6 @@ desktop.ini
 
 # Local code-graph output (rebuilt on demand)
 graphify-out/
+
+# Closed drawings kept by a copy run from this folder (private)
+Closed drawings/

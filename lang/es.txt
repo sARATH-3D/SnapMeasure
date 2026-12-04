@@ -1,0 +1,868 @@
+# SnapMeasure Spanish (drafted 2026-12-04, not yet checked by a Spanish reader)
+# English<TAB>Spanish
+Capture region / window	Capturar zona / ventana
+Capture active window	Capturar ventana activa
+Capture screen under mouse	Capturar la pantalla bajo el ratón
+Capture all screens	Capturar todas las pantallas
+Capture last region again	Repetir la última zona
+Capture region in 3 seconds	Capturar zona en 3 segundos
+Scrolling capture (long page)	Captura con desplazamiento (página larga)
+Capture text (OCR) to clipboard	Capturar texto (OCR) al portapapeles
+New blank canvas	Nuevo lienzo en blanco
+Open image, PDF or project	Abrir imagen, PDF o proyecto
+Open image from clipboard	Abrir imagen del portapapeles
+On-screen ruler	Regla en pantalla
+On-screen protractor	Transportador en pantalla
+Close rulers && protractors	Cerrar reglas && transportadores
+Copy every capture to clipboard	Copiar cada captura al portapapeles
+Start with Windows	Iniciar con Windows
+Start SnapMeasure in the tray when you sign in, so the capture keys always work	Inicia SnapMeasure en la bandeja al iniciar sesión, para que las teclas de captura funcionen siempre
+Settings (capture, output)	Ajustes (captura, salida)
+Open save folder	Abrir carpeta de guardado
+About SnapMeasure && shortcuts	Acerca de SnapMeasure && atajos
+Exit	Salir
+SnapMeasure – Print Screen to capture	SnapMeasure – Impr Pant para capturar
+New capture	Nueva captura
+Capture a new region (Ctrl+N) · ▾ = blank canvas	Capturar una zona nueva (Ctrl+N) · ▾ = lienzo en blanco
+Blank canvas	Lienzo en blanco
+Open	Abrir
+Open an image, PDF page or .snapm project (Ctrl+O)	Abrir una imagen, página PDF o proyecto .snapm (Ctrl+O)
+Save	Guardar
+Save as	Guardar como
+Save the picture (and an editable .snapm) to your save folder (Ctrl+S) · ▾ = Save as	Guardar la imagen (y un .snapm editable) en la carpeta de guardado (Ctrl+S) · ▾ = Guardar como
+Copy	Copiar
+Copy picture	Copiar imagen
+Copy the marked-up picture (Ctrl+C with nothing selected) · ▾ = copy text or measurements	Copiar la imagen con anotaciones (Ctrl+C sin nada seleccionado) · ▾ = copiar texto o mediciones
+Copy text (OCR)	Copiar texto (OCR)
+Capture text (OCR)	Capturar texto (OCR)
+Open clipboard picture in the editor	Abrir en el editor la imagen del portapapeles
+The clipboard doesn't contain an image.	El portapapeles no contiene ninguna imagen.
+Copy text: drag over the text (a click = all).	Copiar texto: arrastra sobre el texto (un clic = todo).
+About SnapMeasure	Acerca de SnapMeasure
+Copy text from the picture (OCR)	Copiar el texto de la imagen (OCR)
+Copy text from an area – text recognition (Shift+T)	Copiar texto de una zona – reconocimiento de texto (Shift+T)
+Copy all text	Copiar todo el texto
+Copy all typed text	Copiar todo el texto escrito
+Copy measurements (for Excel)	Copiar mediciones (para Excel)
+Undo	Deshacer
+Redo	Rehacer
+Rotate left 90°	Girar 90° a la izquierda
+Rotate right 90°	Girar 90° a la derecha
+Mirror horizontally	Voltear horizontalmente
+Mirror vertically	Voltear verticalmente
+Border	Borde
+Shadow	Sombra
+Drop shadow	Sombra paralela
+Torn edge	Borde rasgado
+Invert colours	Invertir colores
+Adjust	Retocar
+View	Vista
+Zoom in	Acercar
+Zoom in (Ctrl++, or Ctrl+mouse wheel)	Acercar (Ctrl++, o Ctrl+rueda del ratón)
+Zoom out	Alejar
+Zoom out (Ctrl+−, or Ctrl+mouse wheel)	Alejar (Ctrl+−, o Ctrl+rueda del ratón)
+Fit	Ajustar
+Fit and centre the image (Home, 0, or double-click the middle mouse button)	Ajustar y centrar la imagen (Home, 0, o doble clic con el botón central)
+Actual pixels 1:1	Tamaño real 1:1
+Zoom to area	Zoom a una zona
+Zoom to area: drag a box around the part to see (Z; Esc cancels)	Zoom a una zona: arrastra un recuadro alrededor de lo que quieres ver (Z; Esc cancela)
+Keep inside	Mantener dentro
+Keep inside the picture: drawing, moving, pasting and resizing stay within the screenshot (Ctrl+L)	Mantener dentro de la imagen: dibujar, mover, pegar y redimensionar no salen de la captura (Ctrl+L)
+Panel	Panel
+Show or hide the side panel: scale, measurements & counts, texts (F4)	Mostrar u ocultar el panel lateral: escala, mediciones y recuentos, textos (F4)
+Rulers	Reglas
+Pin	Fijar
+Pin the picture on screen, always on top (Ctrl+P) · in the pin, Ctrl+P or double-click brings the editor back	Fijar la imagen en pantalla, siempre visible (Ctrl+P) · en la imagen fijada, Ctrl+P o doble clic vuelve al editor
+Measure anything on screen	Medir cualquier cosa en pantalla
+Measure an angle on screen	Medir un ángulo en pantalla
+Settings	Ajustes
+Settings: capture keys, what a capture does, save folder, file name, format – and About	Ajustes: teclas de captura, qué hace una captura, carpeta, nombre de archivo, formato – y Acerca de
+About	Acerca de
+About SnapMeasure, shortcuts and the GitHub page	Acerca de SnapMeasure, atajos y la página de GitHub
+Add-ons	Extras
+Capture	Captura
+Tools	Herramientas
+Draw	Dibujar
+Measure	Medir
+TEXT	TEXTO
+Select / move / rotate (V)	Seleccionar / mover / girar (V)
+Rectangle	Rectángulo
+Rectangle: drag from corner to corner. Shift = square.	Rectángulo: arrastra de esquina a esquina. Shift = cuadrado.
+Ellipse	Elipse
+Ellipse / circle	Elipse / círculo
+Ellipse: drag from corner to corner. Shift = circle.	Elipse: arrastra de esquina a esquina. Shift = círculo.
+Circle	Círculo
+Line	Línea
+Line: press at the start point.	Línea: pulsa en el punto inicial.
+Arrow	Flecha
+Arrow (A) – right-click it for more line ends	Flecha (A) – clic derecho para más extremos de línea
+Arrow: press at the start point.	Flecha: pulsa en el punto inicial.
+Arrow (filled)	Flecha (rellena)
+Arrow (hollow)	Flecha (hueca)
+Arrow (open)	Flecha (abierta)
+Freehand	Mano alzada
+Freehand, with arrowheads if you like (F)	Mano alzada, con puntas de flecha si quieres (F)
+Freehand: press and draw.	Mano alzada: mantén pulsado y dibuja.
+Polygon	Polígono
+Polygon – any number of edges (P)	Polígono – cualquier número de lados (P)
+Polygon: click the corners, double-click to finish.	Polígono: haz clic en las esquinas, doble clic para terminar.
+Polyline (open polygon)	Polilínea (polígono abierto)
+Polyline – an open line through any number of points, arrowheads optional (Shift+P)	Polilínea – línea abierta por cualquier número de puntos, puntas opcionales (Shift+P)
+Polyline: click the points, double-click to finish.	Polilínea: haz clic en los puntos, doble clic para terminar.
+Text	Texto
+Text – click and type, or drag a box (T)	Texto – haz clic y escribe, o arrastra un cuadro (T)
+Text: click and type, or drag a box.	Texto: haz clic y escribe, o arrastra un cuadro.
+Text box	Cuadro de texto
+Speech bubble	Globo de texto
+Speech bubble: drag or click, then type.	Globo de texto: arrastra o haz clic, y escribe.
+Note (not printed)	Nota (no se imprime)
+Note – not printed	Nota – no se imprime
+Not printed	No se imprime
+Name + value	Nombre + valor
+Name only	Solo nombre
+Opacity (0–100 %)	Opacidad (0–100 %)
+Click to type a number · double-click the slider for 100 %	Clic para escribir un número · doble clic en el control para 100 %
+extend one side (Ctrl+Minus + arrow: shrink it)	ampliar un lado (Ctrl+Minus + flecha: reducirlo)
+zoom to the selected item (Home: whole picture)	zoom al elemento seleccionado (Home: imagen completa)
+Value only	Solo valor
+Note – shown here only, not printed (O)	Nota – solo se ve aquí, no se imprime (O)
+Note: click where it goes (never printed).	Nota: haz clic donde va (nunca se imprime).
+Stamp	Sello
+Stamp: Approved / Revise / Draft / For construction … (Shift+Z)	Sello: Aprobado / Revisar / Borrador / Para construcción … (Shift+Z)
+Stamp: click where it goes.	Sello: haz clic donde va.
+Stamp type – sets the word and colour (double-click a stamp to edit its text)	Tipo de sello – define el texto y el color (doble clic en un sello para editar su texto)
+Revision cloud	Nube de revisión
+Revision cloud, with or without a callout (U)	Nube de revisión, con o sin llamada (U)
+Cloud	Nube
+Cloud: drag around the change.	Nube: arrastra alrededor del cambio.
+Callout	Llamada
+No callout	Sin llamada
+Revision triangle	Triángulo de revisión
+Callout on a leader: a revision triangle with a number, or a text box (double-click to edit the text)	Llamada con línea guía: un triángulo de revisión con número, o un cuadro de texto (doble clic para editarlo)
+Highlight	Resaltar
+Highlight text	Resaltar texto
+Highlighter pen	Rotulador fluorescente
+Highlighter pen: drag over text like a marker; Shift = straight stroke (Shift+H)	Rotulador fluorescente: arrastra sobre el texto; Shift = trazo recto (Shift+H)
+Highlighter: drag over the text. Shift = straight.	Fluorescente: arrastra sobre el texto. Shift = recto.
+Text markup	Marcado de texto
+Text markup: drag over a line of text.	Marcado de texto: arrastra sobre una línea de texto.
+Focus: highlight box, spotlight, grayscale, magnify or pixelate, in several shapes; Strength slider for magnify / pixelate (H, B = pixelate)	Enfoque: recuadro resaltado, foco de luz, grises, lupa o pixelado, en varias formas; control Intensidad para lupa / pixelado (H, B = pixelar)
+Focus: drag over the area to bring out.	Enfoque: arrastra sobre la zona a destacar.
+Spotlight	Foco de luz
+Grayscale	Escala de grises
+Magnify	Lupa
+Pixelate	Pixelar
+Pixelate: drag over what to hide.	Pixelar: arrastra sobre lo que quieres ocultar.
+Crop	Recortar
+Crop: drag the part to keep, then press Enter.	Recortar: arrastra la parte a conservar y pulsa Enter.
+Dimension	Cota
+Dimension: press at the start point.	Cota: pulsa en el punto inicial.
+Area	Área
+Area / perimeter: click the corners, show area, perimeter or both (M; Q = perimeter only)	Área / perímetro: haz clic en las esquinas; muestra área, perímetro o ambos (M; Q = solo perímetro)
+Area: click the corners, double-click to finish.	Área: haz clic en las esquinas, doble clic para terminar.
+Area + perimeter	Área + perímetro
+Area only	Solo área
+Perimeter only	Solo perímetro
+Cut-out (uses the area's or polygon's style)	Hueco (usa el estilo del área o del polígono)
+Cut-out: subtract an opening from an area, or make a hollow in a polygon (X)	Hueco: resta una abertura de un área, o vacía el interior de un polígono (X)
+Cut-out: click the corners of the opening inside an area, or of the hollow inside a polygon.	Hueco: haz clic en las esquinas de la abertura dentro de un área, o del vacío dentro de un polígono.
+Length (open)	Longitud (abierta)
+Length: path along a run; tick Closed for a closed perimeter (W)	Longitud: recorrido de un tramo; marca Cerrado para un perímetro cerrado (W)
+Length: click along the run, double-click to finish.	Longitud: haz clic a lo largo del tramo, doble clic para terminar.
+Path length	Longitud del recorrido
+Angle	Ángulo
+Angle – 3 points: arm, vertex, arm (G)	Ángulo – 3 puntos: lado, vértice, lado (G)
+Angle: click the end of the first arm.	Ángulo: haz clic en el extremo del primer lado.
+Angle: click the corner. Shift = 45° steps.	Ángulo: haz clic en el vértice. Shift = pasos de 45°.
+Angle: click the end of the second arm. Shift = 45°, 90°, 135° …	Ángulo: haz clic en el extremo del segundo lado. Shift = 45°, 90°, 135° …
+Arc	Arco
+Arc – 3 points: start, a point on the arc, end (Shift+L)	Arco – 3 puntos: inicio, un punto del arco, final (Shift+L)
+Arc: click the start.	Arco: haz clic en el inicio.
+Radius / diameter	Radio / diámetro
+Radius / diameter – 3 points on a curve or circle (Shift+R)	Radio / diámetro – 3 puntos de una curva o círculo (Shift+R)
+Radius / diameter: click the start.	Radio / diámetro: haz clic en el inicio.
+Coordinate point	Punto de coordenadas
+Coordinates: click the origin (0,0).	Coordenadas: haz clic en el origen (0,0).
+Number marker	Marcador numérico
+Number marker 1, 2, 3 … – counts (N)	Marcador numérico 1, 2, 3 … – cuenta (N)
+Numbers: click each item to count it.	Números: haz clic en cada elemento para contarlo.
+Letter marker	Marcador de letra
+Letter marker A, B, C … – counts (Shift+N)	Marcador de letra A, B, C … – cuenta (Shift+N)
+Letters: click each item to count it.	Letras: haz clic en cada elemento para contarlo.
+Calibrate from a known length	Calibrar con una longitud conocida
+Calibrate scale from a known length (K)	Calibrar la escala con una longitud conocida (K)
+Calibrate: press at the start point.	Calibrar: pulsa en el punto inicial.
+Match properties: select a shape, then click the shapes to give its look (Ctrl+Shift+M; Esc or right-click ends)	Copiar formato: selecciona una forma y haz clic en las que deben tener su aspecto (Ctrl+Shift+M; Esc o clic derecho termina)
+Click a shape to select it. Drag a box to select several.	Haz clic en una forma para seleccionarla. Arrastra un recuadro para varias.
+Pick a tool or shape	Elige una herramienta o forma
+selected	seleccionados
+SnapMeasure is running	SnapMeasure está en ejecución
+Press {0} to capture. Right-click this icon for more.	Pulsa {0} para capturar. Clic derecho en este icono para más.
+Ready. These keys are taken by another app (e.g. Windows Snipping Tool or Greenshot): {0}.	Listo. Otra aplicación usa estas teclas (p. ej. Recortes de Windows o Greenshot): {0}.
+Pick other keys in Settings → General.	Elige otras teclas en Ajustes → General.
+Style	Estilo
+Fill	Relleno
+Line colour (Alt+L) · quick colours: Alt+1 … Alt+9	Color de línea (Alt+L) · colores rápidos: Alt+1 … Alt+9
+Fill colour (Alt+F) · quick colours: Alt+Shift+1 … 9 · Alt+Shift+0 = no fill	Color de relleno (Alt+F) · colores rápidos: Alt+Shift+1 … 9 · Alt+Shift+0 = sin relleno
+Red – click = line (Alt+1), right-click = fill (Alt+Shift+1)	Rojo – clic = línea (Alt+1), clic derecho = relleno (Alt+Shift+1)
+Orange – click = line (Alt+2), right-click = fill (Alt+Shift+2)	Naranja – clic = línea (Alt+2), clic derecho = relleno (Alt+Shift+2)
+Yellow – click = line (Alt+3), right-click = fill (Alt+Shift+3)	Amarillo – clic = línea (Alt+3), clic derecho = relleno (Alt+Shift+3)
+Green – click = line (Alt+4), right-click = fill (Alt+Shift+4)	Verde – clic = línea (Alt+4), clic derecho = relleno (Alt+Shift+4)
+Blue – click = line (Alt+5), right-click = fill (Alt+Shift+5)	Azul – clic = línea (Alt+5), clic derecho = relleno (Alt+Shift+5)
+Purple – click = line (Alt+6), right-click = fill (Alt+Shift+6)	Morado – clic = línea (Alt+6), clic derecho = relleno (Alt+Shift+6)
+Black – click = line (Alt+7), right-click = fill (Alt+Shift+7)	Negro – clic = línea (Alt+7), clic derecho = relleno (Alt+Shift+7)
+White – click = line (Alt+8), right-click = fill (Alt+Shift+8)	Blanco – clic = línea (Alt+8), clic derecho = relleno (Alt+Shift+8)
+Grey – click = line (Alt+9), right-click = fill (Alt+Shift+9)	Gris – clic = línea (Alt+9), clic derecho = relleno (Alt+Shift+9)
+Line width	Grosor de línea
+Line opacity	Opacidad de línea
+Fill opacity (for pictures: picture opacity)	Opacidad del relleno (en imágenes: opacidad de la imagen)
+Line style: solid, dashed, dotted, dash-dot, long dash or cloud	Tipo de línea: continua, discontinua, punteada, raya-punto, raya larga o nube
+Solid	Continua
+Dashed	Discontinua
+Dotted	Punteada
+Dash-dot	Raya-punto
+Long dash	Raya larga
+Line end at the start point (also on the right-click menu)	Extremo de línea en el punto inicial (también en el menú del clic derecho)
+Line end at the end point (also on the right-click menu)	Extremo de línea en el punto final (también en el menú del clic derecho)
+None	Ninguno
+Dot	Punto
+Tick	Marca
+Slash	Barra
+Diamond	Rombo
+Square	Cuadrado
+Triangle	Triángulo
+Text size	Tamaño del texto
+Bold	Negrita
+Italic	Cursiva
+Underline	Subrayado
+Strike out	Tachado
+Align left	Alinear a la izquierda
+Centre	Centrar
+Align right	Alinear a la derecha
+Frame	Marco
+Frame round the text, in the line colour and width	Marco alrededor del texto, con el color y grosor de línea
+Frame width – 0 = no frame	Grosor del marco – 0 = sin marco
+Rounded	Redondeado
+Closed	Cerrado
+Shape	Forma
+Shape of the focus · Perimeter = click its corners like an area (double-click or right-click to finish)	Forma del enfoque · Perímetro = haz clic en sus esquinas como en un área (doble clic o clic derecho para terminar)
+Perimeter	Perímetro
+Mode	Modo
+Highlight = see-through box in the fill colour · Spotlight, Grayscale, Magnify, Pixelate · Cut-out tool (X) cuts holes in a focus	Resaltar = recuadro translúcido con el color de relleno · Foco de luz, Grises, Lupa, Pixelar · La herramienta Hueco (X) recorta un enfoque
+Inside	Dentro
+Outside	Fuera
+Gray or pixelate the marked area itself (inside) or everything around it (outside)	Poner en gris o pixelar la zona marcada (dentro) o todo lo que la rodea (fuera)
+Draw the cut-out inside an area (M), a polygon (P) or a focus (H)	Dibuja el hueco dentro de un área (M), un polígono (P) o un enfoque (H)
+Cut out of the focus (right-click → Remove cut-outs to undo all)	Recortado del enfoque (clic derecho → Quitar huecos para deshacer todo)
+Add a cut-out	Añadir un hueco
+Strength	Intensidad
+Strength: how much to magnify, or how big the pixel blocks are	Intensidad: cuánto ampliar, o el tamaño de los bloques de píxeles
+Show	Mostrar
+What the label shows	Lo que muestra la etiqueta
+Diameter	Diámetro
+Radius	Radio
+Diameter + Arc length	Diámetro + longitud de arco
+Radius + Arc length	Radio + longitud de arco
+Arc length	Longitud de arco
+All	Todo
+Start at	Empezar en
+First number (or letter) of this marker series	Primer número (o letra) de esta serie de marcadores
+Reverse	Inverso
+Reverse (Z→A)	Inverso (Z→A)
+Reverse (10→1)	Inverso (10→1)
+Count down: Z, Y, X … A for letters, 10, 9, 8 … 1 for numbers	Cuenta atrás: Z, Y, X … A en letras, 10, 9, 8 … 1 en números
+Date	Fecha
+No date	Sin fecha
+Date line on the stamp (keeps the stamp's own date, just changes how it is written)	Línea de fecha del sello (conserva la fecha del sello, solo cambia cómo se escribe)
+Custom	Personalizado
+Start	Inicio
+End	Final
+Scale	Escala
+Measurements & counts	Mediciones y recuentos
+Texts	Textos
+Unit	Unidad
+Decimals	Decimales
+Round	Redondeo
+Ceil	Arriba
+Floor	Abajo
+Round every value up (ceiling) at the chosen decimals	Redondear todos los valores hacia arriba con los decimales elegidos
+Round every value down (floor) at the chosen decimals	Redondear todos los valores hacia abajo con los decimales elegidos
+Keep this scale for new captures	Usar esta escala en las capturas nuevas
+Drawing scale (1:50 on A1 …) / saved scales	Escala del plano (1:50 en A1 …) / escalas guardadas
+Scale: not set (pixels)	Escala: sin definir (píxeles)
+Value	Valor
+Label / extra	Etiqueta / extra
+Count	Cantidad
+Drag to make the panel wider or narrower · double-click = normal width	Arrastra para ensanchar o estrechar el panel · doble clic = ancho normal
+SnapMeasure settings	Ajustes de SnapMeasure
+General	General
+Output	Salida
+OK	Aceptar
+Cancel	Cancelar
+Capture keys – click a box and press the keys you want. Delete or Backspace clears it.	Teclas de captura – haz clic en una casilla y pulsa las teclas. Delete o Backspace la borra.
+Key	Tecla
+Also	También
+Default keys	Teclas por defecto
+Tool icon size	Tamaño de los iconos
+Small (16 px)	Pequeño (16 px)
+Medium (20 px)	Mediano (20 px)
+Large (24 px)	Grande (24 px)
+(new editor windows)	(ventanas nuevas)
+(smaller when the window is too short)	(menores si la ventana es baja)
+Editor: start with "Keep inside" locked (Ctrl+L switches it in the editor)	Editor: empezar con «Mantener dentro» activado (Ctrl+L lo cambia en el editor)
+Language	Idioma
+(new windows; restart for the tray menu)	(ventanas nuevas; reinicia para la bandeja)
+After a capture (PrtSc, Ctrl+Shift+1 …)	Después de capturar (PrtSc, Ctrl+Shift+1 …)
+Open it in the SnapMeasure editor	Abrirla en el editor de SnapMeasure
+Only copy it to the clipboard (default)	Solo copiarla al portapapeles (por defecto)
+Only save it to the save folder	Solo guardarla en la carpeta de guardado
+Copy it and save it (no editor)	Copiarla y guardarla (sin editor)
+When the editor opens, also copy the capture to the clipboard	Al abrir el editor, copiar también la captura al portapapeles
+Capture the mouse pointer	Capturar el puntero del ratón
+Play a camera sound	Sonido de cámara
+Show a notification when a capture is copied or saved	Mostrar un aviso al copiar o guardar una captura
+Show the magnifier while picking an area	Mostrar la lupa al elegir una zona
+milliseconds to wait before capturing (lets menus close)	milisegundos de espera antes de capturar (para que se cierren los menús)
+Editor: match the capture size (open the window just big enough for the picture at 100 %)	Editor: ajustar al tamaño de la captura (ventana justa para la imagen al 100 %)
+Save folder	Carpeta de guardado
+File name	Nombre de archivo
+Example	Ejemplo
+Image format	Formato de imagen
+JPEG quality	Calidad JPEG
+PNG – best quality, keeps transparency	PNG – la mejor calidad, conserva la transparencia
+JPG – smaller files	JPG – archivos más pequeños
+BMP – uncompressed	BMP – sin compresión
+GIF – 256 colours	GIF – 256 colores
+TIFF – lossless, for print / archives	TIFF – sin pérdidas, para imprimir / archivar
+PDF – one page, for documents	PDF – una página, para documentos
+ICO – Windows icon (max 256 px)	ICO – icono de Windows (máx. 256 px)
+Ctrl+S also saves an editable .snapm project next to the picture	Ctrl+S guarda además un proyecto .snapm editable junto a la imagen
+Copy the file path to the clipboard after saving	Copiar la ruta del archivo al portapapeles al guardar
+Show .snapm projects with their picture in File Explorer (thumbnails and preview pane)	Mostrar los proyectos .snapm con su imagen en el Explorador (miniaturas y panel de vista previa)
+Also in the preview pane (Alt+P), and for projects from other PCs – Windows asks for administrator approval once	También en el panel de vista previa (Alt+P) y para proyectos de otros PC – Windows pide permiso de administrador una vez
+Check for updates	Buscar actualizaciones
+Report a problem or ask for a feature	Informar de un problema o pedir una función
+Microsoft Store	Microsoft Store
+Portable screenshot, measuring & quantity takeoff tool	Herramienta portátil de capturas, medición y cómputo de cantidades
+Installed from the Microsoft Store – updates arrive through the Store.	Instalado desde Microsoft Store – las actualizaciones llegan por la Store.
+SnapMeasure in the Microsoft Store: signed, and it updates itself	SnapMeasure en Microsoft Store: firmado y se actualiza solo
+Checking GitHub…	Consultando GitHub…
+Countdown reached 1 – the start number was raised to	La cuenta atrás llegó a 1 – el número inicial se ha subido a
+Letters ran past A – starting again at Z	Las letras pasaron de la A – se empieza de nuevo en la Z
+Drawing scales	Escalas de plano
+Set the scale from the drawing (1:50 on A1 …), or use a saved scale	Fijar la escala según el plano (1:50 en A1 …) o usar una guardada
+More colours – click = line colour (Alt+L), right-click = fill colour (Alt+F)	Más colores – clic = color de línea (Alt+L), clic derecho = color de relleno (Alt+F)
+Colour picker – pick a colour anywhere on screen: click = line colour, right-click = fill colour; the HEX code is copied (Ctrl+Shift+C)	Cuentagotas – toma un color de cualquier punto de la pantalla: clic = línea, clic derecho = relleno; se copia el código HEX (Ctrl+Shift+C)
+Click = line · Right-click = fill · Esc	Clic = línea · Clic derecho = relleno · Esc
+Line colour	Color de línea
+Fill colour	Color de relleno
+copied	copiado
+pick a tool or select a shape to use it	elige una herramienta o selecciona una forma para usarlo
+Actual pixels 1:1 – one screen pixel per picture pixel (Ctrl+1)	Tamaño real 1:1 – un píxel de pantalla por píxel de imagen (Ctrl+1)
+Rulers along the top and left edge (Ctrl+R)	Reglas arriba y a la izquierda (Ctrl+R)
+Actual pixels	Tamaño real
+More options for this tool (the window is too narrow to show them all)	Más opciones de esta herramienta (la ventana es demasiado estrecha)
+SnapMeasure	SnapMeasure
+Save your drawing before closing?	¿Guardar el dibujo antes de cerrar?
+Don't save	No guardar
+Open in the SnapMeasure editor	Abrir en el editor de SnapMeasure
+Copy to clipboard	Copiar al portapapeles
+Copy and save	Copiar y guardar
+Open in Paint	Abrir en Paint
+Print	Imprimir
+Close (keep nothing)	Cerrar (no conservar nada)
+After a capture (PrtSc, Ctrl+Shift+1 …, a click on the tray icon):	Después de capturar (PrtSc, Ctrl+Shift+1 …, clic en el icono de la bandeja):
+Show a menu to choose what to do with each capture	Mostrar un menú para elegir qué hacer con cada captura
+In the menu:	En el menú:
+Without the menu:	Sin el menú:
+Open the editor	Abrir el editor
+Copy to the clipboard	Copiar al portapapeles
+Save to the save folder	Guardar en la carpeta de guardado
+Styles	Estilos
+Your styles	Tus estilos
+Remember my styles: new editors start with the colours, line widths, arrowheads, text and font, and marker numbering I used last	Recordar mis estilos: los editores nuevos usan los colores, grosores, puntas, texto y fuente, y numeración que usé por última vez
+They are saved when you close an editor. Off: every editor starts with SnapMeasure's own styles.	Se guardan al cerrar un editor. Desactivado: cada editor empieza con los estilos de SnapMeasure.
+Save current styles	Guardar estilos actuales
+Reset to SnapMeasure's styles	Restablecer los de SnapMeasure
+Saved. New editors start with these styles.	Guardado. Los editores nuevos usarán estos estilos.
+Could not save the styles.	No se pudieron guardar los estilos.
+Done. New editors start with SnapMeasure's own styles.	Hecho. Los editores nuevos usarán los estilos de SnapMeasure.
+Open an editor first: its styles are the ones saved	Abre primero un editor: se guardan sus estilos
+{0} captures so far – thank you for using SnapMeasure!	Ya van {0} capturas – ¡gracias por usar SnapMeasure!
+Thank you for using SnapMeasure!	¡Gracias por usar SnapMeasure!
+thanks for using SnapMeasure. Optional: buy me a coffee	gracias por usar SnapMeasure. Opcional: invítame a un café
+Support SnapMeasure	Apoyar SnapMeasure
+Buy me a coffee	Invítame a un café
+☕ Buy me a coffee — keep SnapMeasure free	☕ Invítame a un café — SnapMeasure seguirá gratis
+Captures:	Capturas:
+Closed filled	Cerrada rellena
+Closed blank	Cerrada en blanco
+Half closed	Media cerrada
+Half open	Media abierta
+Open 30	Abierta 30
+Oblique	Oblicua
+Dot blank	Punto en blanco
+Box	Caja
+Box filled	Caja rellena
+Datum triangle	Triángulo de referencia
+Datum triangle filled	Triángulo de referencia relleno
+Blur	Desenfoque
+Blur outside	Desenfocar fuera
+Font	Fuente
+Text alignment	Alineación del texto
+Opacity	Opacidad
+Reset picture (real size, not rotated)	Restablecer imagen (tamaño real, sin girar)
+Reset picture	Restablecer imagen
+Picture opacity	Opacidad de la imagen
+Extend canvas	Ampliar lienzo
+Add room round the picture (pixels):	Añadir espacio alrededor de la imagen (píxeles):
+Same on all sides	Igual en todos los lados
+Top	Arriba
+Bottom	Abajo
+Left	Izquierda
+Right	Derecha
+White	Blanco
+Black	Negro
+Transparent	Transparente
+Like the picture's edge	Como el borde de la imagen
+Colour	Color
+Save the capture as	Guardar la captura como
+Saved:	Guardado:
+Copied and saved:	Copiado y guardado:
+Capture copied to the clipboard	Captura copiada al portapapeles
+Could not save the capture:	No se pudo guardar la captura:
+Could not open Paint:	No se pudo abrir Paint:
+Could not print:	No se pudo imprimir:
+Size the editor window to fit the capture	Ajustar la ventana del editor a la captura
+thank you for using SnapMeasure! Optional: buy me a coffee (tray menu → Buy me a coffee)	¡gracias por usar SnapMeasure! Opcional: invítame a un café (menú de la bandeja → Invítame a un café)
+Zoom in (Ctrl+mouse wheel)	Acercar (Ctrl+rueda del ratón)
+Zoom out (Ctrl+mouse wheel)	Alejar (Ctrl+rueda del ratón)
+The picture can't get any smaller.	La imagen no se puede reducir más.
+Extend canvas…	Ampliar lienzo…
+Ctrl+Plus = 10 px more room · Ctrl+Minus = 10 px less (never cuts the picture)	Ctrl+Plus = 10 px más de espacio · Ctrl+Minus = 10 px menos (nunca corta la imagen)
+No added room left – Ctrl+Minus stops at the picture's own edge.	No queda espacio añadido – Ctrl+Minus se detiene en el borde de la imagen.
+Colours inverted (Ctrl+Z undoes it)	Colores invertidos (Ctrl+Z lo deshace)
+Grayscale (Ctrl+Z undoes it)	Escala de grises (Ctrl+Z lo deshace)
+Save as…	Guardar como…
+Crop – drag the part to keep	Recortar – arrastra la parte a conservar
+Mirror left ↔ right	Voltear izquierda ↔ derecha
+Flip upside down	Voltear arriba abajo
+Unpin – back to the editor	Desfijar – volver al editor
+Find	Buscar
+Replace with	Reemplazar con
+Replace	Reemplazar
+Replace all	Reemplazar todo
+Find and replace	Buscar y reemplazar
+Case sensitive	Distinguir mayúsculas
+Whole words	Palabras completas
+More search options	Más opciones de búsqueda
+Ignore accents	Ignorar acentos
+Include labels and values	Incluir etiquetas y valores
+Include the picture's text (OCR)	Incluir el texto de la imagen (OCR)
+Nothing found	No se encontró nada
+No more matches for	No hay más coincidencias de
+Replaced 1	1 reemplazo
+Replaced	Reemplazados
+result	resultado
+results	resultados
+Nothing to replace	Nada que reemplazar
+Only text you typed can be replaced	Solo se puede reemplazar el texto que has escrito
+or pick a symbol:	o elige un símbolo:
+Add space around the picture (pixels):	Añadir espacio alrededor de la imagen (píxeles):
+Background	Fondo
+Enter a positive number, for example 1200	Escribe un número positivo, por ejemplo 1200
+(smaller in short windows)	(menores en ventanas bajas)
+Language and appearance apply to new windows; the tray menu changes after a restart.	El idioma y la apariencia se aplican a las ventanas nuevas; el menú de la bandeja cambia al reiniciar.
+Same as Windows	Igual que Windows
+Fill colour changed – Ctrl+Z to undo	Color de relleno cambiado – Ctrl+Z para deshacer
+Coordinates: first click = origin 0,0 (double-click it to give it other coordinates), then points show X / Y (I)	Coordenadas: primer clic = origen 0,0 (doble clic para darle otras coordenadas); luego los puntos muestran X / Y (I)
+Could not fill:	No se pudo rellenar:
+Nothing to fill there	Ahí no hay nada que rellenar
+Filled – change its colour with Fill, or Ctrl+Z to undo	Rellenado – cambia su color con Relleno, o Ctrl+Z para deshacer
+Click inside an area, not on a line	Haz clic dentro de una zona, no sobre una línea
+That area is too complicated to fill	Esa zona es demasiado compleja para rellenarla
+Origin coordinates X ; Y in	Coordenadas del origen X ; Y en
+Type two numbers: X ; Y	Escribe dos números: X ; Y
+Origin is now X	El origen ahora es X
+Origin coordinates…	Coordenadas del origen…
+Symbol marker: a symbol or short text	Marcador de símbolo: un símbolo o texto corto
+More symbols	Más símbolos
+Cut	Cortar
+Paste	Pegar
+Select all	Seleccionar todo
+Insert symbol	Insertar símbolo
+Change the symbol…	Cambiar el símbolo…
+Label the letter series…	Etiquetar la serie de letras…
+Label the number series…	Etiquetar la serie de números…
+Symbol: click where it goes, then type its character.	Símbolo: haz clic donde va y escribe su carácter.
+Symbol marker (Shift+M) — type any character, like Ø, ±, ★ or a fixed 3. It doesn't count up.	Marcador de símbolo (Shift+M) — escribe cualquier carácter, como Ø, ±, ★ o un 3 fijo. No cuenta.
+Insert a symbol: Ø ° ± × ≈ ≤ ≥ √ Δ π µ ² ³ ½ … (also on the text's right-click menu)	Insertar un símbolo: Ø ° ± × ≈ ≤ ≥ √ Δ π µ ² ³ ½ … (también en el menú del clic derecho del texto)
+Click into a text first, then pick a symbol	Haz clic primero dentro de un texto y elige un símbolo
+Middle	Centro
+On the line	Sobre la línea
+Above	Encima
+Below	Debajo
+Where the value sits: on the dimension line, above it or below it	Dónde va el valor: sobre la línea de cota, encima o debajo
+Symbol markers	Marcadores de símbolo
+Replace in the chosen result, then go to the next one	Reemplazar en el resultado elegido y pasar al siguiente
+Replace in every annotation text (one undo step)	Reemplazar en todos los textos de anotación (un solo paso de deshacer)
+Windows has no text-recognition language installed.	Windows no tiene instalado ningún idioma de reconocimiento de texto.
+to undo	para deshacer
+Tool	Herramienta
+Captures on this PC. Never sent anywhere.	Capturas en este PC. No se envían a ningún sitio.
+Appearance	Apariencia
+Light	Claro
+Dark	Oscuro
+Find and replace text (Ctrl+F, Ctrl+H)	Buscar y reemplazar texto (Ctrl+F, Ctrl+H)
+Type to find	Escribe para buscar
+Previous (Shift+Enter)	Anterior (Shift+Enter)
+Next (Enter)	Siguiente (Enter)
+Match case	Coincidir mayúsculas
+Picture text	Texto de la imagen
+Search words inside the picture too (OCR): found and zoomed to, not replaced	Buscar también palabras dentro de la imagen (OCR): se localizan y amplían, no se reemplazan
+More options	Más opciones
+{0} found	{0} encontrados
+{0} of {1}	{0} de {1}
+Replace with…	Reemplazar con…
+Picture	Imagen
+Select	Seleccionar
+Calibrate scale	Calibrar escala
+Length / perimeter	Longitud / perímetro
+Cut-out	Hueco
+Coordinates	Coordenadas
+Symbol marker	Marcador de símbolo
+Polyline	Polilínea
+Focus	Enfoque
+Note	Nota
+Copy text from an area	Copiar texto de una zona
+Match properties	Copiar formato
+Search tools	Buscar herramientas
+Search tools (Ctrl+K)	Buscar herramientas (Ctrl+K)
+Search tools and commands (Ctrl+K)	Buscar herramientas y comandos (Ctrl+K)
+Find "{0}" in the drawing's text	Buscar «{0}» en el texto del dibujo
+Align top	Alinear arriba
+Align middle	Alinear al medio
+Align bottom	Alinear abajo
+Click inside a closed outline	Haz clic dentro de un contorno cerrado
+Fill, the paint bucket: click inside an outline drawn with your shapes and lines to fill it – small gaps are closed; lines in the picture don't count (Shift+F)	Rellenar (bote de pintura): haz clic dentro de un contorno dibujado con tus formas y líneas – los huecos pequeños se cierran; las líneas de la imagen no cuentan (Shift+F)
+Fill: click inside a closed outline to fill it.	Rellenar: haz clic dentro de un contorno cerrado.
+Rounding	Redondeo
+Drag an area or click a window  ·  Esc = cancel	Arrastra una zona o haz clic en una ventana  ·  Esc = cancelar
+Picked colour	Color elegido
+{0} item(s) in this project could not be read and are not shown.	{0} elemento(s) de este proyecto no se pudieron leer y no se muestran.
+The file has not been changed. Ctrl+S will ask for a new name.	El archivo no se ha modificado. Ctrl+S pedirá un nombre nuevo.
+The new version was kept here:	La versión nueva se guardó aquí:
+Text pasted – drag to move, double-click to edit	Texto pegado – arrastra para mover, doble clic para editar
+Picture pasted – drag to move, corners to scale (Shift = keep shape)	Imagen pegada – arrastra para mover, las esquinas escalan (Shift = mantener proporción)
+The clipboard has nothing to paste	El portapapeles no tiene nada que pegar
+Scrolling capture stopped here to save memory.	La captura con desplazamiento se detuvo aquí para ahorrar memoria.
+Preview pane: open Settings → Output and click the update link to make it safer.	Panel de vista previa: abre Ajustes → Salida y haz clic en el enlace de actualización para hacerlo más seguro.
+The preview pane uses an older copy of SnapMeasure – update it (administrator approval)	El panel de vista previa usa una copia antigua de SnapMeasure – actualízala (permiso de administrador)
+Ctrl+Plus adds canvas in this colour	Ctrl+Plus añade lienzo de este color
+Symbol markers need 1 to 12 characters – left unchanged	Los marcadores de símbolo admiten de 1 a 12 caracteres – sin cambios
+Calibrate: red marker = real length…	Calibrar: marca roja = longitud real…
+Set scale (1 px = …)…	Fijar escala (1 px = …)…
+Reset to pixels	Volver a píxeles
+Horizontal (0°)	Horizontal (0°)
+Vertical (90°)	Vertical (90°)
+Rotate 90°	Girar 90°
+Set angle…	Fijar ángulo…
+Length 300 px	Longitud 300 px
+Length 600 px	Longitud 600 px
+Length 1000 px	Longitud 1000 px
+Length 1600 px	Longitud 1600 px
+New protractor	Nuevo transportador
+New ruler	Nueva regla
+Close  (Esc)	Cerrar  (Esc)
+Reset arms (0° / 45°)	Restablecer brazos (0° / 45°)
+Base arm horizontal	Brazo base horizontal
+Swap arms	Intercambiar brazos
+Small	Pequeño
+Medium	Mediano
+Large	Grande
+Calibrate ruler	Calibrar regla
+Drag the red marker to the other end of a known length first.	Arrastra primero la marca roja al otro extremo de una longitud conocida.
+The line you drew	La línea que dibujaste
+The distance from the red circle to the red marker	La distancia del círculo rojo a la marca roja
+{0} is {1} pixels long.\nWhat is its real length?	{0} mide {1} píxeles.\n¿Cuál es su longitud real?
+1 screen pixel = how many {0}?  (e.g. 0.5)	1 píxel de pantalla = ¿cuántos {0}?  (p. ej. 0.5)
+Ruler angle in degrees (counter-clockwise from horizontal)	Ángulo de la regla en grados (antihorario desde la horizontal)
+inside	interior
+other side	otro lado
+Close enough for a coffee?	¿Suficiente para un café?
+Yes, on Ko-fi	Sí, en Ko-fi
+YOU	TÚ
+{0} km	{0} km
+Rev	Rev.
+Print Screen is taken by another app	Otra aplicación usa Impr Pant
+SnapMeasure captures with {0}. If it is Snipping Tool, click here to open the Windows setting.	SnapMeasure captura con {0}. Si es Recortes, haz clic aquí para abrir el ajuste de Windows.
+a click on this icon	un clic en este icono
+In Windows Settings, turn off “Use the Print screen key to open screen capture”.	En Configuración de Windows, desactiva «Usar la tecla Impr Pant para abrir la captura de pantalla».
+Print Screen is taken by another app. Snipping Tool? Click here.	Otra aplicación usa Impr Pant. ¿Recortes? Haz clic aquí.
+Opens Windows Settings. Turn off “Use the Print screen key to open screen capture”. SnapMeasure also captures with {0}.	Abre Configuración de Windows. Desactiva «Usar la tecla Impr Pant para abrir la captura de pantalla». SnapMeasure también captura con {0}.
+Hide	Ocultar
+A pixelate or other focus effect could not be drawn, so the picture was not saved or copied.	No se pudo dibujar un pixelado u otro efecto de enfoque, así que la imagen no se guardó ni se copió.
+1 pixel =	1 píxel =
+nr	uds.
+Scale:	Escala:
+{0} capture	{0} captura
+{0} captures	{0} capturas
+(none)	(ninguno)
+Show the capture count in the editor's status bar	Mostrar el número de capturas en la barra de estado del editor
+Made by {0}  ·  free and open source (MIT licence)	Hecho por {0}  ·  gratis y de código abierto (licencia MIT)
+Paste here	Pegar aquí
+Paste picture here	Pegar imagen aquí
+Duplicate	Duplicar
+Delete	Eliminar
+Bring to front	Traer al frente
+Bring forward	Traer adelante
+Send backward	Enviar atrás
+Send to back	Enviar al fondo
+Start head	Punta inicial
+End head	Punta final
+Swap start / end heads	Intercambiar puntas
+Label…	Etiqueta…
+Edit note…	Editar nota…
+Edit stamp text…	Editar texto del sello…
+double-click	doble clic
+Make this point the origin (0,0)	Hacer de este punto el origen (0,0)
+Add a cut-out (opening)	Añadir un hueco (abertura)
+Add a cut-out (hollow section)	Añadir un hueco (sección vacía)
+Remove cut-outs	Quitar huecos
+Remove crop	Quitar recorte
+Clear guides	Borrar guías
+Clear all guides	Borrar todas las guías
+Hide rulers	Ocultar reglas
+Drawing scale   1 :	Escala del plano   1 :
+Units	Unidades
+PDF page (exact – SnapMeasure knows the paper size)	Página PDF (exacto – SnapMeasure conoce el tamaño del papel)
+Picture resolution	Resolución de la imagen
+The picture shows the whole sheet width of	La imagen muestra todo el ancho de una hoja
+landscape	horizontal
+portrait	vertical
+1:{0}  →  1 pixel = {1} {2}   (picture width = {3} {2})	1:{0}  →  1 píxel = {1} {2}   (ancho de imagen = {3} {2})
+Saved scales	Escalas guardadas
+Use	Usar
+Save current scale as…	Guardar la escala actual como…
+Size	Tamaño
+Width × height	Ancho × alto
+Screen size	Tamaño de pantalla
+A4 portrait	A4 vertical
+A4 landscape	A4 horizontal
+Cream	Crema
+Light gray	Gris claro
+Grid paper	Papel cuadriculado
+Graph paper (green)	Papel milimetrado (verde)
+Dot grid	Cuadrícula de puntos
+Isometric grid	Cuadrícula isométrica
+Lined paper	Papel rayado
+Blueprint	Plano azul
+Dark grid	Cuadrícula oscura
+{0} shapes selected. Drag to move, Del to delete.	{0} formas seleccionadas. Arrastra para mover, Del para borrar.
+drag from corner to corner.	arrastra de esquina a esquina.
+release to finish.	suelta para terminar.
+press at the start point.	pulsa en el punto inicial.
+release at the end point.	suelta en el punto final.
+Then type the real length.	Después escribe la longitud real.
+click the first point.	haz clic en el primer punto.
+click the next point. Double-click to finish.	haz clic en el siguiente punto. Doble clic para terminar.
+click the start.	haz clic en el inicio.
+click a point on the curve.	haz clic en un punto de la curva.
+click the end.	haz clic en el final.
+drag a point to change it. Right-click for line ends.	arrastra un punto para cambiarlo. Clic derecho para extremos de línea.
+drag the yellow knob to move the line. Double-click to label.	arrastra el tirador amarillo para mover la línea. Doble clic para etiquetar.
+drag a point to change it. Double-click to label.	arrastra un punto para cambiarlo. Doble clic para etiquetar.
+double-click to edit. Handles resize the box.	doble clic para editar. Los tiradores cambian el tamaño del cuadro.
+double-click to edit the text.	doble clic para editar el texto.
+drag the yellow knob to move the callout.	arrastra el tirador amarillo para mover la llamada.
+handles resize it.	los tiradores cambian el tamaño.
+drag the point. Right-click to make it the origin.	arrastra el punto. Clic derecho para hacerlo el origen.
+drag it: every coordinate updates. Double-click to give it other coordinates.	arrástralo: todas las coordenadas se actualizan. Doble clic para darle otras.
+double-click to change its character.	doble clic para cambiar su carácter.
+double-click to name what this series counts.	doble clic para nombrar lo que cuenta esta serie.
+drag to move it, or press Delete to remove it.	arrastra para moverlo, o pulsa Delete para quitarlo.
+drag a corner to stretch it, hold Shift to keep its proportions.	arrastra una esquina para estirarlo; con Shift conserva las proporciones.
+drag to move it. Del to delete.	arrastra para moverlo. Del para borrar.
+Typing. Esc or click outside = done.	Escribiendo. Esc o clic fuera = terminar.
+Match properties: click shapes to give them the look. Esc or right-click = done.	Copiar formato: haz clic en las formas para darles el aspecto. Esc o clic derecho = terminar.
+Zoom to area: drag a box. Esc = cancel.	Zoom a una zona: arrastra un recuadro. Esc = cancelar.
+Line: drag from start to end. Shift = 15° steps.	Línea: arrastra del inicio al final. Shift = pasos de 15°.
+Arrow: drag from start to end. Shift = 15° steps.	Flecha: arrastra del inicio al final. Shift = pasos de 15°.
+Dimension: drag from one point to the other.	Cota: arrastra de un punto al otro.
+Calibrate: draw over a known length, then type its size.	Calibrar: dibuja sobre una longitud conocida y escribe su medida.
+Angle: click arm, corner, arm.	Ángulo: clic en lado, vértice, lado.
+Arc: click start, a point on the arc, end.	Arco: clic en inicio, un punto del arco, final.
+Radius: click 3 points on the curve.	Radio: haz clic en 3 puntos de la curva.
+Coordinates: click the origin first, then the points.	Coordenadas: haz clic primero en el origen y luego en los puntos.
+Coordinates: click a point.	Coordenadas: haz clic en un punto.
+Freehand: release to finish.	Mano alzada: suelta para terminar.
+Highlighter: release to finish.	Fluorescente: suelta para terminar.
+Text: release, then type.	Texto: suelta y escribe.
+Copy text	Copiar texto
+Capture – your keys, set in Settings → General	Captura – tus teclas, en Ajustes → General
+(no key)	(sin tecla)
+finish a scrolling capture	terminar una captura con desplazamiento
+Not available (used by another app):	No disponible (lo usa otra aplicación):
+Edit	Editar
+View and save	Ver y guardar
+calibrate the scale	calibrar la escala
+dimension	cota
+path length  /  perimeter	longitud de recorrido  /  perímetro
+area	área
+cut-out: an opening, or a hollow in a polygon	hueco: una abertura, o vaciar un polígono
+angle (Shift = 45° steps)	ángulo (Shift = pasos de 45°)
+radius / diameter / arc length	radio / diámetro / longitud de arco
+coordinates	coordenadas
+Double-click	Doble clic
+number markers  /  letter markers	marcadores de número  /  de letra
+symbol marker (any character, doesn't count up)	marcador de símbolo (cualquier carácter, no cuenta)
+arrow  /  line	flecha  /  línea
+polyline	polilínea
+arc	arco
+freehand	mano alzada
+rectangle  /  ellipse	rectángulo  /  elipse
+polygon	polígono
+revision cloud	nube de revisión
+focus: highlight, spotlight, gray, magnify	enfoque: resaltar, foco, gris, lupa
+pixelate	pixelar
+highlighter pen	rotulador fluorescente
+text	texto
+speech bubble	globo de texto
+stamp	sello
+fill a closed area (paint bucket)	rellenar una zona cerrada (bote de pintura)
+note (not printed)	nota (no se imprime)
+copy text from an area (OCR)	copiar texto de una zona (OCR)
+crop (Delete = remove the crop)	recortar (Delete = quitar el recorte)
+extend / shrink the added room by 10 px a side	ampliar / reducir el espacio añadido 10 px por lado
+invert colours / grayscale	invertir colores / escala de grises
+find / replace text, labels and tools	buscar / reemplazar textos, etiquetas y herramientas
+select all	seleccionar todo
+copy, cut, paste shapes	copiar, cortar, pegar formas
+duplicate	duplicar
+forward / backward (+Shift = front / back)	adelante / atrás (+Shift = al frente / al fondo)
+match properties	copiar formato
+line colour (Alt+Shift = fill colour)	color de línea (Alt+Shift = color de relleno)
+line / fill colour picker	selector de color de línea / relleno
+pick a colour from the screen	tomar un color de la pantalla
+fit and centre	ajustar y centrar
+zoom to area (drag a box)	zoom a una zona (arrastra un recuadro)
+zoom	zoom
+pan (or the middle mouse button)	desplazar (o el botón central del ratón)
+15° steps, squares and circles	pasos de 15°, cuadrados y círculos
+no snapping	sin referencias (no ajustar)
+rulers	reglas
+scale panel	panel de escala
+keep inside the picture (lock)	mantener dentro de la imagen (bloqueo)
+save the picture (and the .snapm)	guardar la imagen (y el .snapm)
+save as	guardar como
+pin to the screen	fijar en pantalla
+in a pin: rotate, mirror, flip, crop	en una imagen fijada: girar, reflejar, voltear, recortar
+Settings file:	Archivo de ajustes:
+Don't show this again	No volver a mostrar
+Optional. Nothing in SnapMeasure is locked.	Opcional. En SnapMeasure no hay nada bloqueado.
+Highlight = see-through box in the fill colour · Spotlight, Grayscale, Magnify, Pixelate, Blur · Cut-out tool (X) cuts holes in a focus	Resaltar = recuadro translúcido con el color de relleno · Foco de luz, Grises, Lupa, Pixelar, Desenfoque · La herramienta Hueco (X) recorta un enfoque
+About SnapMeasure – https://github.com/sARATH-3D/SnapMeasure	Acerca de SnapMeasure – https://github.com/sARATH-3D/SnapMeasure
+Calibrate	Calibrar
+Counter	Contador
+Letter	Letra
+Coord	Coord.
+Symbol	Símbolo
+Text markup (drag over a line of text)	Marcado de texto (arrastra sobre una línea de texto)
+Perimeter (closed)	Perímetro (cerrado)
+Area with cut-outs	Área con huecos
+Origin 0,0	Origen 0,0
+Endpoint	Punto final
+Midpoint	Punto medio
+Nearest	Cercano
+Perpendicular	Perpendicular
+Intersection	Intersección
+To the line:	Con la línea:
+Align markers level	Alinear marcadores en horizontal
+Align markers upright	Alinear marcadores en vertical
+Space markers evenly	Repartir los marcadores por igual
+Check calibration…	Comprobar calibración…
+Real length of this line ({0})	Longitud real de esta línea ({0})
+Calibration check	Comprobación de calibración
+Recent files	Archivos recientes
+Reopen closed drawing	Reabrir un dibujo cerrado
+Open an image, PDF page or .snapm project (Ctrl+O) · ▾ = recent files	Abrir una imagen, página PDF o proyecto .snapm (Ctrl+O) · ▾ = archivos recientes
+The file is no longer there:	El archivo ya no está ahí:
+Could not open the drawing:	No se pudo abrir el dibujo:
+A newer, unfinished save of {0} was found ({1}). Which one do you want to open?	Hay un guardado sin terminar más reciente de {0} ({1}). ¿Cuál quieres abrir?
+Newer copy	Copia más reciente
+Saved file	Archivo guardado
+The unfinished copy could not be read, so the saved file is opened.	No se pudo leer la copia sin terminar, así que se abre el archivo guardado.
+Name for this drawing	Nombre de este dibujo
+Ask for a name when saving a drawing the first time (Ctrl+S)	Pedir un nombre al guardar un dibujo por primera vez (Ctrl+S)
+Remember recent files and keep the last 5 closed drawings	Recordar archivos recientes y conservar los 5 últimos dibujos cerrados
+Clear recent files and closed drawings	Borrar archivos recientes y dibujos cerrados
+Forget the recent files and delete the kept copies of closed drawings?	¿Olvidar los archivos recientes y eliminar las copias de los dibujos cerrados?
+SnapMeasure hit an unexpected problem and has to close:	SnapMeasure ha tenido un problema inesperado y tiene que cerrarse:
+Details:	Detalles:
+Something went wrong, but your work is still open:	Algo ha fallado, pero tu trabajo sigue abierto:
+Save your work (Ctrl+S). Details were written to:	Guarda tu trabajo (Ctrl+S). Los detalles se escribieron en:
+SnapMeasure – unexpected error	SnapMeasure – error inesperado
+SnapMeasure is already running.	SnapMeasure ya está abierto.
+Look for its icon in the system tray (bottom-right, maybe under the ^ arrow), or press Print Screen.	Busca su icono en la bandeja del sistema (abajo a la derecha, quizá bajo la flecha ^) o pulsa Impr Pant.
+Capture failed:	La captura ha fallado:
+Could not read the clipboard:	No se pudo leer el portapapeles:
+Could not open {0}:	No se pudo abrir {0}:
+The clipboard is busy (another program has it open). Try again.	El portapapeles está ocupado (otro programa lo tiene abierto). Inténtalo de nuevo.
+{0} is set for both "{1}" and "{2}".	{0} está asignada a «{1}» y a «{2}».
+Give each capture its own keys.	Da a cada captura sus propias teclas.
+Placeholders you can use in the file name:	Marcadores que puedes usar en el nombre de archivo:
+${capturetime:yyyy-MM-dd HH_mm_ss}   date and time in any format	${capturetime:yyyy-MM-dd HH_mm_ss}   fecha y hora en cualquier formato
+${date}   e.g. 2026-11-18	${date}   p. ej. 2026-11-18
+${time}   e.g. 14-05-33	${time}   p. ej. 14-05-33
+${title}   the window or capture name	${title}   el nombre de la ventana o de la captura
+${n}   running number 001, 002 … (${n:D4} = 0001)	${n}   número correlativo 001, 002 … (${n:D4} = 0001)
+Characters that aren't allowed in file names become _ .	Los caracteres no permitidos en nombres de archivo se cambian por _ .
+File name pattern	Patrón del nombre de archivo
+Choose a folder that exists or can be created.	Elige una carpeta que exista o que se pueda crear.
+Type the scale, e.g. 50 for 1:50	Escribe la escala, p. ej. 50 para 1:50
+Set a scale first (calibrate, or pick a drawing scale above and press OK).	Primero fija una escala (calibra, o elige arriba una escala de plano y pulsa Aceptar).
+Origin moved – all coordinates now count from this point	Origen movido: ahora todas las coordenadas cuentan desde este punto
+Origin 0,0 placed – now click the points you want coordinates for (Y counts upwards, like CAD)	Origen 0,0 colocado: haz clic en los puntos cuyas coordenadas quieras (Y crece hacia arriba, como en CAD)
+Can't read that number – type it like 1200 or 12.5	No se entiende ese número: escríbelo como 1200 o 12.5
+Could not read the picture's text:	No se pudo leer el texto de la imagen:
+Add one in Settings → Time & language → Language & region (e.g. English with “Optical character recognition”).	Añade uno en Configuración → Hora e idioma → Idioma y región (p. ej. inglés con “Reconocimiento óptico de caracteres”).
+Could not save:	No se pudo guardar:
+Open the download page?	¿Abrir la página de descarga?
+Couldn't open the browser:	No se pudo abrir el navegador:
+SnapMeasure {0} is available.	SnapMeasure {0} ya está disponible.
+Couldn't read the latest version from GitHub.	No se pudo leer la última versión en GitHub.
+You have the latest version ({0}).	Tienes la última versión ({0}).
+Couldn't reach GitHub:	No se pudo conectar con GitHub:
+The cut-out must stay inside the area – it was not added	El hueco debe quedar dentro del área: no se ha añadido
+The cut-out overlaps another one – it was not added	El hueco se solapa con otro: no se ha añadido
+check cut-outs	revisa los huecos
+Snap to points and lines (F3)	Ajustar a puntos y líneas (F3)
+Ortho: level or upright lines, Shift flips it (F8)	Orto: las líneas quedan horizontales o verticales (F8). Shift lo invierte.
+Snap on (F3)	Ajuste activado (F3)
+Snap off (F3)	Ajuste desactivado (F3)
+Ortho on (F8)	Orto activado (F8)
+Ortho off (F8)	Orto desactivado (F8)
+snap on / off	activar / desactivar el ajuste
+ortho on / off	activar / desactivar orto
+Add node here	Añadir un vértice aquí
+Remove node	Quitar el vértice
+Measured:	Medido:
+Real:	Real:
+Difference:	Diferencia:
+drag a corner. Right-click a corner or edge to remove or add one. Double-click to label.	arrastra una esquina. Clic derecho en una esquina o un lado para quitarla o añadir otra. Doble clic para etiquetar.
+drag a corner. Right-click a corner or edge to remove or add one.	arrastra una esquina. Clic derecho en una esquina o un lado para quitarla o añadir otra.
+click = window	clic = ventana
+# ---- 1.5.0: elevation ----
+Show Z only (elevation)	Mostrar solo Z (alzado)
+Show X and Y	Mostrar X e Y
+Z value of the origin…	Valor Z del origen…
+Z value of the origin in	Valor Z del origen en
+Type one number	Escribe un número
+Level is now Z	El nivel ahora es Z
+Level	Nivel
+Elevation: points show Z only. Double-click the origin to set its Z value.	Alzado: los puntos muestran solo Z. Doble clic en el origen para fijar su valor Z.
+Points show X and Y again	Los puntos vuelven a mostrar X e Y
+Select similar	Seleccionar similares
+Text only	Solo texto
+drag a corner. Double-click a side to add one, the value box to label. Right-click to remove one.	arrastra un vértice. Doble clic en un lado añade uno; en el cuadro de valor, la etiqueta. Clic derecho para quitar.
+value box: label  ·  side: add a node	cuadro de valor: etiqueta  ·  lado: añadir vértice

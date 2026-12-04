@@ -77,6 +77,7 @@ namespace SnapMeasure
         bool textListEditing;
         bool loading, dirty;
         string lastSaved;
+        string editablePath;      // a .snapm that holds exactly this state (null after any change)
         int lost;               // shapes the opened project had that could not be read
         internal int Lost { get { return lost; } }
         internal string ProjectPath { get { return projectPath; } }
@@ -181,6 +182,9 @@ namespace SnapMeasure
             cv.Scale.Decimals = Settings.GetInt("Decimals", 2);
             cv.Scale.Rounding = 0;          // Ceil / Floor always start unticked (a project keeps its own)
             cv.ShowRulers = Settings.GetBool("ShowRulers", true);
+            cv.LockInside = Settings.GetBool("LockInside", false);
+            cv.SnapOn = Settings.GetBool("Snap", true);
+            cv.OrthoOn = Settings.GetBool("Ortho", false);
             StylePrefs.Apply(cv);           // Settings → Styles → Remember my styles
             cv.AskText = (t, init) => Dialogs.Ask(this, t, init, false);
             cv.AskNote = (t, init) => Dialogs.Ask(this, t, init, true);
@@ -209,7 +213,7 @@ namespace SnapMeasure
             Controls.Add(bar);
             Controls.Add(status);
 
-            cv.DocChanged += (s, e) => { dirty = true; RefreshMeasurements(); UpdateUndo(); LoadMarker(); UpdateGuide(); };
+            cv.DocChanged += (s, e) => { dirty = true; editablePath = null; RefreshMeasurements(); UpdateUndo(); LoadMarker(); UpdateGuide(); };
             cv.SelectionChanged += (s, e) => { LoadStyle(); SyncListSelection(); UpdateGuide(); };
             cv.StateChanged += (s, e) => UpdateGuide();
             cv.ToolChanged += (s, e) => { SyncToolButtons(); LoadStyle(); };
@@ -508,6 +512,7 @@ namespace SnapMeasure
             if (ex.AddedRoom != null) f.cv.AddedRoom = ex.AddedRoom;
             f.lastSaved = ex.Skipped == 0 ? path : Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path)), Path.GetFileNameWithoutExtension(path) + " (recovered)");
             f.RefreshAll();
+            if (ex.Skipped == 0) f.editablePath = Path.GetFullPath(path);
             return f;
         }
 
@@ -533,7 +538,9 @@ namespace SnapMeasure
             // a tidier top row: the main command on each button, related commands in its drop-down (▾)
             ToolStripSplitButton bNew = Split("New capture", "Capture a new region (Ctrl+N) · ▾ = blank canvas", "new", (s, e) => NewCapture());
             MenuItem(bNew, "Blank canvas…", "blank", (s, e) => App.NewBlankCanvas(this));
-            Ic(AddBtn(bar, "Open…", "Open an image, PDF page or .snapm project (Ctrl+O)", (s, e) => OpenFile()), "open");
+            ToolStripSplitButton bOpen = Split("Open…", "Open an image, PDF page or .snapm project (Ctrl+O) · ▾ = recent files", "open", (s, e) => OpenFile());
+            bOpen.DropDownItems.Add(new ToolStripMenuItem(Lang.T("(none)")));       // filled with the recent files when it opens
+            bOpen.DropDownOpening += (s, e) => Recent.FillFiles(bOpen.DropDownItems);
             bar.Items.Add(new ToolStripSeparator());
             ToolStripSplitButton bSave = Split("Save", "Save the picture (and an editable .snapm) to your save folder (Ctrl+S) · ▾ = Save as", "save", (s, e) => QuickSave());
             MenuItem(bSave, "Save as…", "saveas", (s, e) => SaveAs()).ToolTipText = "Ctrl+Shift+S";
@@ -612,17 +619,6 @@ namespace SnapMeasure
             ToolStripSeparator sepA = new ToolStripSeparator(); sepA.Alignment = ToolStripItemAlignment.Right;
             bar.Items.Add(sepA);
 
-            // the two on/off switches for the view: rulers, and the lock (everything drawn, moved, pasted or
-            // resized stays inside the picture)
-            bRulers = IconOnly(AddBtn(bar, "Rulers", "Rulers along the top and left edge (Ctrl+R)", (s, e) => ToggleRulers()), "rulers");
-            bRulers.CheckOnClick = false;
-            bRulers.Checked = cv.ShowRulers;
-            bRulers.Alignment = ToolStripItemAlignment.Right;
-            bLock = IconOnly(AddBtn(bar, "Keep inside", "Keep inside the picture: drawing, moving, pasting and resizing stay within the screenshot (Ctrl+L)", (s, e) => ToggleLock()), "lock");
-            bLock.CheckOnClick = false;
-            cv.LockInside = Settings.GetBool("LockInside", false);
-            bLock.Checked = cv.LockInside;
-            bLock.Alignment = ToolStripItemAlignment.Right;
             bar.ResumeLayout(false);
         }
 
@@ -1107,8 +1103,9 @@ namespace SnapMeasure
 
         void CalloutChanged()
         {
-            int m = cCallout.SelectedIndex;
-            if (loading || m < 0) return;
+            int i = cCallout.SelectedIndex;
+            if (loading || i < 0) return;
+            int m = CalloutModes[i];
             ApplyStyle(x =>
             {
                 if (x.Kind != ShapeKind.Cloud) return;
@@ -1392,23 +1389,17 @@ namespace SnapMeasure
             cForm = Combo(96, "Rectangle", "Ellipse", "Triangle", "Diamond", "Rounded", "Perimeter");
             cForm.SelectedIndexChanged += (s, e) => { int m = cForm.SelectedIndex; if (m >= 0) ApplyStyle(x => { if (x.Kind == ShapeKind.Highlight) SetFocusForm(x, m); }); };
             tip.SetToolTip(cForm, Lang.T("Shape of the focus · Perimeter = click its corners like an area (double-click or right-click to finish)"));
-            cCallout = Combo(130, "No callout", "Revision triangle", "Text box");
+            cCallout = Combo(130, "Revision triangle", "Text box", "No callout");     // list position: see CalloutModes
             cCallout.SelectedIndexChanged += (s, e) => CalloutChanged();
             tip.SetToolTip(cCallout, Lang.T("Callout on a leader: a revision triangle with a number, or a text box (double-click to edit the text)"));
-            cShow = Combo(150, "Area + perimeter", "Area only", "Perimeter only", "None");
+            cShow = Combo(150, AreaShow);
+            showList = AreaShow;
             cShow.SelectedIndexChanged += (s, e) =>
             {
                 int i = cShow.SelectedIndex;
                 if (loading || i < 0) return;
-                // the list holds either the area choices or the radius choices: each kind only takes its own
-                bool radiusList = (string)cShow.Items[0] == RadiusShow[0], coordList = (string)cShow.Items[0] == CoordShow[0];
-                int m = radiusList ? RadiusShowMode[Math.Min(i, RadiusShowMode.Length - 1)] : i;
-                ApplyStyle(x =>
-                {
-                    if (radiusList && x.Kind == ShapeKind.Radius) x.Mode = m;
-                    else if (coordList && x.Kind == ShapeKind.Coord) x.Mode = Math.Min(m, 2);
-                    else if (!radiusList && !coordList && x.Kind == ShapeKind.Area) x.Mode = Math.Min(m, 3);
-                });
+                string[] list = showList;                     // each kind only takes its own list's choices
+                ApplyStyle(x => SetShow(x, list, i));
             };
             tip.SetToolTip(cShow, Lang.T("What the label shows"));
             cClosed = new CheckBox();
@@ -1419,7 +1410,7 @@ namespace SnapMeasure
                 if (loading) return;
                 bool c = cClosed.Checked;
                 // an open length made by the Area tool in 1.3.0: ticking Closed gives the area back
-                if (c && cv.Sel.Count > 0) cv.SetAreaClosed(true);
+                if (c && cv.Sel.Count > 0) cv.CloseOldAreas();
                 // perimeter: closed = perimeter, open = length · polygon: closed = polygon, open = polyline
                 if (cv.Sel.Count == 0 || cv.Sel.Exists(x => x.Kind == ShapeKind.Polygon || (x.Kind == ShapeKind.Perimeter && x.FromArea == 0)))
                     ApplyStyle(x => { if (x.Kind == ShapeKind.Polygon || (x.Kind == ShapeKind.Perimeter && x.FromArea == 0)) x.Mode = c ? 0 : 1; });
@@ -1943,9 +1934,46 @@ namespace SnapMeasure
         }
 
         /// <summary>Radius Show list, in the order the user wants, and the stored mode of each entry (see Renderer.RadiusText).</summary>
-        static readonly string[] RadiusShow = { "Diameter", "Radius", "Arc length", "Diameter + Arc length", "Radius + Arc length", "All", "None" };
-        static readonly int[] RadiusShowMode = { 2, 1, 6, 3, 4, 7, 5 };
+        // Show lists: everything first, None last. A code >= 0 is the shape's Mode; -2 / -3 = LabelShow text only / none.
+        static readonly string[] AreaShow = { "Area + perimeter", "Area only", "Perimeter only", "Text only", "None" };
+        static readonly int[] AreaShowMode = { 0, 1, 2, -2, -3 };
+        static readonly string[] RadiusShow = { "All", "Diameter", "Radius", "Arc length", "Diameter + Arc length", "Radius + Arc length", "Text only", "None" };
+        static readonly int[] RadiusShowMode = { 7, 2, 1, 6, 3, 4, -2, -3 };
+        static readonly string[] LengthShow = { "All", "Perimeter only", "Text only", "None" };      // position = LabelShow
         static readonly string[] CoordShow = { "Name + value", "Name only", "Value only" };
+        static readonly int[] CalloutModes = { 1, 2, 0 };
+        string[] showList;                // the list now in cShow
+
+        static string[] ShowListFor(ShapeKind k)
+        {
+            return k == ShapeKind.Radius ? RadiusShow : k == ShapeKind.Coord ? CoordShow : k == ShapeKind.Polyline || k == ShapeKind.Perimeter ? LengthShow : AreaShow;
+        }
+
+        /// <summary>Entry i of a Show list chosen for x.</summary>
+        internal static void SetShow(Shape x, string[] list, int i)
+        {
+            if (ShowListFor(x.Kind) != list) return;
+            if (list == CoordShow) x.Mode = Math.Min(i, 2);
+            else if (list == LengthShow) x.LabelShow = i;
+            else
+            {
+                int code = (list == RadiusShow ? RadiusShowMode : AreaShowMode)[i];
+                x.LabelShow = code < 0 ? -code : 0;
+                if (code >= 0) x.Mode = code;
+                else if (code == -2 && IsOldNone(x)) x.Mode = x.Kind == ShapeKind.Radius ? 7 : 0;
+            }
+        }
+
+        static bool IsOldNone(Shape x) { return (x.Kind == ShapeKind.Area && x.Mode == 3) || (x.Kind == ShapeKind.Radius && x.Mode == 5); }
+
+        /// <summary>The Show entry x stands on (-1: an old radius setting that is no longer offered).</summary>
+        internal static int ShowIndex(Shape x)
+        {
+            if (x.Kind == ShapeKind.Coord) return Math.Max(0, Math.Min(2, x.Mode));
+            if (ShowListFor(x.Kind) == LengthShow) return x.LabelShow;
+            int code = x.LabelShow == 3 || IsOldNone(x) ? -3 : x.LabelShow == 2 ? -2 : x.Mode;
+            return Array.IndexOf(x.Kind == ShapeKind.Radius ? RadiusShowMode : AreaShowMode, code);
+        }
 
         /// <summary>Shown in place of line breaks in the one-line text list (typed back, it becomes a line break again).</summary>
         const string LineMark = "↵";
@@ -2059,6 +2087,40 @@ namespace SnapMeasure
             Flash(parts.Count + (parts.Count == 1 ? " text copied" : " texts copied"));
         }
 
+        ToolStripButton bSnap, bOrtho;
+
+        /// <summary>An on/off icon button in the status bar; the text is its name in the tool search.</summary>
+        ToolStripButton Switch(string text, string icon, string tipText, bool on, Action click)
+        {
+            ToolStripButton b = new ToolStripButton(text);
+            b.Image = Icons.Cmd(icon, S(14));
+            b.ImageScaling = ToolStripItemImageScaling.None;
+            b.DisplayStyle = ToolStripItemDisplayStyle.Image;
+            b.ToolTipText = tipText;
+            b.Checked = on;
+            b.Click += (s, e) => click();
+            status.Items.Add(b);
+            return b;
+        }
+
+        void ToggleSnap()
+        {
+            cv.SnapOn = !cv.SnapOn;
+            bSnap.Checked = cv.SnapOn;
+            Settings.Set("Snap", cv.SnapOn ? "1" : "0");
+            Flash(cv.SnapOn ? "Snap on (F3)" : "Snap off (F3)");
+            cv.Focus();
+        }
+
+        void ToggleOrtho()
+        {
+            cv.OrthoOn = !cv.OrthoOn;
+            bOrtho.Checked = cv.OrthoOn;
+            Settings.Set("Ortho", cv.OrthoOn ? "1" : "0");
+            Flash(cv.OrthoOn ? "Ortho on (F8)" : "Ortho off (F8)");
+            cv.Focus();
+        }
+
         void BuildStatus()
         {
             status = new StatusStrip();
@@ -2108,9 +2170,26 @@ namespace SnapMeasure
             lVersion.ToolTipText = "About SnapMeasure – " + AppInfo.RepoUrl;
             lVersion.Click += (s, e) => App.ShowAbout(this);
             status.Items.Add(new ToolStripSeparator());
+            // the on/off switches, as in AutoCAD: snap, ortho, rulers, and the lock (work stays inside the picture)
+            bSnap = Switch("SNAP", "snap", "Snap to points and lines (F3)", cv.SnapOn, () => ToggleSnap());
+            bOrtho = Switch("ORTHO", "ortho", "Ortho: level or upright lines, Shift flips it (F8)", cv.OrthoOn, () => ToggleOrtho());
+            bRulers = Switch("Rulers", "rulers", "Rulers along the top and left edge (Ctrl+R)", cv.ShowRulers, () => ToggleRulers());
+            bLock = Switch("Keep inside", "lock", "Keep inside the picture: drawing, moving, pasting and resizing stay within the screenshot (Ctrl+L)", cv.LockInside, () => ToggleLock());
             status.Items.Add(lCount);
             status.Items.Add(new ToolStripSeparator());
             status.Items.Add(lVersion);
+            // a narrow window keeps room for the hint line: the capture count and the version give way
+            Action fit = () =>
+            {
+                bool room = status.Width >= S(1000);
+                lVersion.Visible = room;
+                // narrow: the hint takes what is left, cut off if long (an auto-sized one vanishes when it doesn't fit)
+                lHint.AutoSize = room;
+                if (!room) lHint.Size = new Size(S(60), S(18));
+                lCount.Visible = room && Usage.ShowCount;
+            };
+            status.SizeChanged += (s, e) => fit();
+            fit();
             if (noteShowing) ShowNote();            // the bar was rebuilt (monitor change) while the note was up
         }
 
@@ -2162,6 +2241,14 @@ namespace SnapMeasure
             return found;
         }
 
+        /// <summary>Self-test: which status-bar switches are on screen, and whether they sit just before the capture count.</summary>
+        internal string SwitchPlaces()
+        {
+            string r = "";
+            foreach (ToolStripButton b in new[] { bSnap, bOrtho, bRulers, bLock }) r += b.Placement == ToolStripItemPlacement.Main ? "1" : "0";
+            return r + "|" + (status.Items.IndexOf(lCount) - status.Items.IndexOf(bLock) == 1);
+        }
+
         /// <summary>Self-test: show the thank-you line now (as at capture 100), for a snapshot.</summary>
         internal void DemoNote()
         {
@@ -2205,31 +2292,31 @@ namespace SnapMeasure
             Tool t = cv.CurrentTool;
             int n = cv.CreatingPoints;
             Shape sel = cv.Selected;
-            string name = ToolName(t), h;
+            string name = Lang.T(ToolName(t)), h;
             switch (t)
             {
                 case Tool.Select:
-                    if (cv.Sel.Count > 1) return cv.Sel.Count + " shapes selected. Drag to move, Del to delete.";
+                    if (cv.Sel.Count > 1) return string.Format(Lang.T("{0} shapes selected. Drag to move, Del to delete."), cv.Sel.Count);
                     if (sel == null) return Hints[Tool.Select];
-                    return KindName(sel) + ": " + SelectedHelp(sel);
+                    return Lang.T(KindName(sel)) + ": " + Lang.T(SelectedHelp(sel));
                 case Tool.Rect: case Tool.Ellipse: case Tool.Highlight: case Tool.Cloud: case Tool.Markup: case Tool.Pixelate: case Tool.Bubble:
                 case Tool.Crop: case Tool.Ocr: case Tool.Stamp:
-                    if (n < 0) return Hints.TryGetValue(t, out h) ? h : name + ": drag from corner to corner.";
-                    return name + ": release to finish.";
+                    if (n < 0) return Hints.TryGetValue(t, out h) ? h : name + ": " + Lang.T("drag from corner to corner.");
+                    return name + ": " + Lang.T("release to finish.");
                 case Tool.Line: case Tool.Arrow: case Tool.Dimension: case Tool.Calibrate:
-                    if (n < 0) return name + ": press at the start point.";
-                    return name + ": release at the end point." + (t == Tool.Calibrate ? " Then type the real length." : "");
+                    if (n < 0) return name + ": " + Lang.T("press at the start point.");
+                    return name + ": " + Lang.T("release at the end point.") + (t == Tool.Calibrate ? " " + Lang.T("Then type the real length.") : "");
                 case Tool.Polygon: case Tool.PolyDraw: case Tool.Area: case Tool.Perimeter: case Tool.Cutout: case Tool.Polyline:
-                    if (n < 0) return Hints.TryGetValue(t, out h) ? h : name + ": click the first point.";
-                    return name + ": click the next point. Double-click to finish.";
+                    if (n < 0) return Hints.TryGetValue(t, out h) ? h : name + ": " + Lang.T("click the first point.");
+                    return name + ": " + Lang.T("click the next point. Double-click to finish.");
                 case Tool.Angle:
                     if (n < 0) return "Angle: click the end of the first arm.";
                     if (n == 2) return "Angle: click the corner. Shift = 45° steps.";
                     return "Angle: click the end of the second arm. Shift = 45°, 90°, 135° …";
                 case Tool.Arc: case Tool.Radius:
-                    if (n < 0) return name + ": click the start.";
-                    if (n == 2) return name + ": click a point on the curve.";
-                    return name + ": click the end.";
+                    if (n < 0) return name + ": " + Lang.T("click the start.");
+                    if (n == 2) return name + ": " + Lang.T("click a point on the curve.");
+                    return name + ": " + Lang.T("click the end.");
                 case Tool.Freehand:
                     return n < 0 ? Hints[Tool.Freehand] : "Freehand: release to finish.";
                 case Tool.Marker:
@@ -2272,10 +2359,10 @@ namespace SnapMeasure
                     return "drag a point to change it. Right-click for line ends.";
                 case ShapeKind.Dimension:
                     return "drag the yellow knob to move the line. Double-click to label.";
-                case ShapeKind.Area: case ShapeKind.Perimeter:
-                    return "drag a corner, or the yellow knob to move the label. Double-click to label.";
-                case ShapeKind.Polygon: case ShapeKind.Polyline:
-                    return "drag a corner. Double-click an edge to add one.";
+                case ShapeKind.Area: case ShapeKind.Perimeter: case ShapeKind.Polyline:
+                    return "drag a corner. Double-click a side to add one, the value box to label. Right-click to remove one.";
+                case ShapeKind.Polygon:
+                    return "drag a corner. Right-click a corner or edge to remove or add one.";
                 case ShapeKind.Radius: case ShapeKind.Angle:
                     return "drag a point to change it. Double-click to label.";
                 case ShapeKind.Text:
@@ -2399,18 +2486,18 @@ namespace SnapMeasure
                 rowForm.Visible = kd == ShapeKind.Highlight;
                 if (rowForm.Visible) cForm.SelectedIndex = Math.Max(0, Math.Min((int)HighlightForm.Perimeter, s.Form));
                 rowCallout.Visible = kd == ShapeKind.Cloud;
-                if (rowCallout.Visible) cCallout.SelectedIndex = Math.Max(0, Math.Min(2, s.Mode));
+                if (rowCallout.Visible) cCallout.SelectedIndex = Array.IndexOf(CalloutModes, Math.Max(0, Math.Min(2, s.Mode)));
                 // length (W) and polygon: tick Closed to close the outline. The Area tool (M) is always closed: no tick.
                 rowClosed.Visible = kd == ShapeKind.Perimeter || (kd == ShapeKind.Polygon && cv.CurrentTool != Tool.Cutout && !(cv.Selected == null && cv.CurrentTool == Tool.Fill));
                 rowLabelAt.Visible = kd == ShapeKind.Dimension;
                 if (rowLabelAt.Visible) cLabelAt.SelectedIndex = Math.Max(0, Math.Min(2, s.LabelAt));
-                rowShow.Visible = (kd == ShapeKind.Area && cv.CurrentTool != Tool.Cutout) || kd == ShapeKind.Radius || kd == ShapeKind.Coord;
+                rowShow.Visible = (kd == ShapeKind.Area && cv.CurrentTool != Tool.Cutout) || kd == ShapeKind.Radius || kd == ShapeKind.Coord ||
+                                  kd == ShapeKind.Polyline || kd == ShapeKind.Perimeter;
                 if (rowShow.Visible)
                 {
-                    string[] items = kd == ShapeKind.Radius ? RadiusShow : (kd == ShapeKind.Coord ? CoordShow : new[] { "Area + perimeter", "Area only", "Perimeter only", "None" });
-                    if ((string)cShow.Items[0] != items[0]) { cShow.Items.Clear(); cShow.Items.AddRange(items); }
-                    // radius: list position ↔ stored mode; an old "radius + diameter" (0) shows no entry
-                    cShow.SelectedIndex = kd == ShapeKind.Radius ? Array.IndexOf(RadiusShowMode, s.Mode) : Math.Max(0, Math.Min(items.Length - 1, s.Mode));
+                    string[] items = ShowListFor(kd);
+                    if (showList != items) { cShow.Items.Clear(); cShow.Items.AddRange(items); showList = items; }
+                    cShow.SelectedIndex = s.Kind == kd ? ShowIndex(s) : -1;
                 }
                 if (rowClosed.Visible) cClosed.Checked = s.Mode == 0 && s.FromArea == 0;
                 // a fill has no line: giving it one, or opening it, would quietly turn it into a polygon
@@ -2720,8 +2807,7 @@ namespace SnapMeasure
         {
             if (loading) return;
             double v;
-            if (!double.TryParse(tUpp.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out v) &&
-                !double.TryParse(tUpp.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) v = cv.Scale.Upp;
+            if (!Geo.TryNumber(tUpp.Text, out v)) v = cv.Scale.Upp;
             if (v <= 0 || double.IsNaN(v) || double.IsInfinity(v)) v = cv.Scale.Upp;
             string unit = cUnit.SelectedItem as string ?? "px";
             int dec = (int)nDec.Value;
@@ -2771,6 +2857,7 @@ namespace SnapMeasure
             {
                 if (r.Type == "Symbol marker") continue;      // listed under Texts; the table and exports still count them
                 string extra = string.IsNullOrEmpty(r.Label) ? (r.Extra ?? "") : r.Label + (string.IsNullOrEmpty(r.Extra) ? "" : " · " + r.Extra);
+                if (r.Type == "Area (net, check cut-outs)") extra = "⚠ " + Lang.T("check cut-outs") + (extra.Length > 0 ? " · " + extra : "");
                 string name = r.Shape != null ? r.Name : (r.Name == "Letters" ? "ΣA" : "Σ1");     // marker totals
                 ListViewItem it = new ListViewItem(new string[] { name, r.Display, extra });
                 string full = r.Display + (extra.Length > 0 ? "  ·  " + extra : "");
@@ -3397,7 +3484,7 @@ namespace SnapMeasure
             {
                 if (!TextRecognition.Available)
                 {
-                    MessageBox.Show(this, "Windows has no text-recognition language installed.\n\nAdd one in Settings → Time & language → Language & region (e.g. English with “Optical character recognition”).",
+                    MessageBox.Show(this, Lang.T("Windows has no text-recognition language installed.") + "\n\n" + Lang.T("Add one in Settings → Time & language → Language & region (e.g. English with “Optical character recognition”)."),
                         "Copy text", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
@@ -3634,12 +3721,19 @@ namespace SnapMeasure
                 string ext = Output.Format;
                 bool proj = Output.SaveProject;
                 string name = Output.MakeName(Output.Pattern, captureTime, captureTitle, Output.Pattern.Contains("${n") ? Output.NextNumber() : 0);
+                // 1.4.4: Settings → Output "ask for a name", the first time for this drawing
+                if ((quickBase == null || Path.GetDirectoryName(quickBase) != dir) && Settings.GetBool("AskName", false))
+                {
+                    string typedName = Dialogs.Ask(this, "Name for this drawing", Settings.Get("LastSaveName", name), false);
+                    if (typedName == null) return;
+                    name = ChosenName(typedName, name);
+                }
                 // saving the same editor again overwrites its own files instead of piling up copies
                 string b = quickBase != null && Path.GetDirectoryName(quickBase) == dir ? quickBase : Output.UniqueBase(dir, name, ext, proj);
                 // the project first: a picture that is refused must not cost the work. Its name is kept, so the
                 // next try writes over it
                 if (proj) { SaveTo(b + ".snapm"); quickBase = b; }
-                SaveTo(b + "." + ext);
+                SaveTo(b + "." + ext, !proj);            // with a project too, only that one is a "recent file"
                 quickBase = b;
                 if (Output.CopyPath) { try { Clipboard.SetText(b + "." + ext); } catch { } }
                 Text = "SnapMeasure – " + Path.GetFileName(b + "." + ext);
@@ -3648,8 +3742,17 @@ namespace SnapMeasure
             catch (Exception ex)
             {
                 dirty = true;       // the picture may be written while the project is not
-                MessageBox.Show(this, "Could not save: " + ex.Message, "SnapMeasure", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, Lang.T("Could not save:") + " " + ex.Message, "SnapMeasure", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        /// <summary>The file name for what was typed (remembered as the next suggestion); empty = the automatic one.</summary>
+        internal string ChosenName(string typedName, string automatic)
+        {
+            typedName = System.Text.RegularExpressions.Regex.Replace(typedName.Trim(), @"\.(snapm|png|jpe?g|bmp|gif|tiff?|pdf|ico)$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim();
+            if (typedName.Length == 0) return automatic;
+            Settings.Set("LastSaveName", typedName);
+            return Output.MakeName(typedName, captureTime, captureTitle, 0);
         }
 
         string quickBase;
@@ -3669,7 +3772,7 @@ namespace SnapMeasure
                 try { SaveAsTo(d.FileName); return true; }
                 catch (Exception ex)
                 {
-                    MessageBox.Show(this, "Could not save: " + ex.Message, "SnapMeasure", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(this, Lang.T("Could not save:") + " " + ex.Message, "SnapMeasure", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return false;
                 }
             }
@@ -3689,18 +3792,15 @@ namespace SnapMeasure
             if (Path.GetExtension(path).ToLowerInvariant() == ".snapm") projectPath = Path.GetFullPath(path);
         }
 
-        void SaveTo(string path)
+        void SaveTo(string path, bool recent = true)
         {
             cv.EndTextEdit(true);
             string ext = Path.GetExtension(path).ToLowerInvariant();
             if (ext == ".snapm")
             {
-                ProjectExtras ex = new ProjectExtras();
-                ex.Crop = cv.CropRect;
-                ex.AddedRoom = (int[])cv.AddedRoom.Clone();
-                ex.HGuides.AddRange(cv.HGuides);
-                ex.VGuides.AddRange(cv.VGuides);
-                ProjectFile.Save(path, cv.Image, cv.Shapes, cv.Scale, ex);
+                ProjectFile.Save(path, cv.Image, cv.Shapes, cv.Scale, Extras());
+                // the project this editor opened (and was asked about): its older copies are done with
+                if (projectPath != null && string.Equals(Path.GetFullPath(path), projectPath, StringComparison.OrdinalIgnoreCase)) Recent.RemoveSpares(path);
             }
             else
             {
@@ -3709,6 +3809,8 @@ namespace SnapMeasure
                 using (Bitmap b = cv.Flatten(opaque ? (Color?)Color.White : null)) Output.SaveBitmap(b, path);
             }
             lastSaved = path;
+            if (ext == ".snapm") editablePath = path;
+            if (recent) Recent.Add(path);
             // a picture exported from an opened project does not keep the project's changes
             if (ext == ".snapm" || (projectPath == null && lost == 0)) dirty = false;
             Text = "SnapMeasure – " + Path.GetFileName(path);
@@ -3765,6 +3867,8 @@ namespace SnapMeasure
                 case Keys.Control | Keys.F: if (!inText) { ShowFind(false); return true; } break;
                 case Keys.Control | Keys.H: if (!inText) { ShowFind(true); return true; } break;
                 case Keys.Control | Keys.K: if (!cv.IsEditingText && !textListEditing) { FocusSearch(); return true; } break;
+                case Keys.F3: if (!inText) { ToggleSnap(); return true; } break;
+                case Keys.F8: if (!inText) { ToggleOrtho(); return true; } break;
                 case Keys.F4: TogglePanel(); return true;
                 case Keys.Alt | Keys.L: if (!cv.IsEditingText) { PickColor(true); return true; } break;
                 case Keys.Alt | Keys.F: if (!cv.IsEditingText) { PickColor(false); return true; } break;
@@ -3811,6 +3915,7 @@ namespace SnapMeasure
                 if (r == 2 || r < 0 || (r == 0 && !SaveAs())) { e.Cancel = true; return; }
             }
             if (StylePrefs.On) StylePrefs.Save(cv);       // the styles used here become the ones new editors start with
+            KeepClosed();       // also after "Don't save": it can be reopened from the tray
             // the choice is made: nothing may keep the window open any more
             closeConfirmed = true;
             e.Cancel = false;
@@ -3825,9 +3930,6 @@ namespace SnapMeasure
         /// <summary>Closing would lose something: shapes, or any edit that can still be undone (crop, rotate, deletes).</summary>
         internal bool UnsavedWork { get { return dirty && (cv.Shapes.Count > 0 || cv.CanUndo); } }
 
-        static void CloseLog(Exception ex)
-        {
-            try { File.AppendAllText(Path.Combine(Path.GetTempPath(), "SnapMeasure-close.log"), DateTime.Now + "  " + ex + Environment.NewLine); } catch { }
-        }
+        static void CloseLog(Exception ex) { ErrorLog.Write("close", ex); }
     }
 }

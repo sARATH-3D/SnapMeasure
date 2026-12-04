@@ -295,7 +295,7 @@ namespace SnapMeasure
         {
             string t = Dialogs.Ask(this, string.Format(Lang.T("1 screen pixel = how many {0}?  (e.g. 0.5)"), sc.Unit == "px" ? "mm" : sc.Unit), sc.Calibrated ? sc.Upp.ToString("G6", Cc) : "", false);
             double v;
-            if (t != null && (double.TryParse(t, NumberStyles.Float, Cc, out v) || double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) && v > 0 && v < 1e9)
+            if (t != null && Geo.TryNumber(t, out v) && v > 0 && v < 1e9)
             {
                 if (sc.Unit == "px") sc.Unit = "mm";
                 sc.Upp = v; SaveScale(); Redraw();
@@ -316,7 +316,7 @@ namespace SnapMeasure
         {
             string t = Dialogs.Ask(this, "Ruler angle in degrees (counter-clockwise from horizontal)", ShownAngle.ToString("0.##", Cc), false);
             double v;
-            if (t != null && (double.TryParse(t, NumberStyles.Float, Cc, out v) || double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out v)))
+            if (t != null && Geo.TryNumber(t, out v))
                 SetAngle(-v);
         }
 

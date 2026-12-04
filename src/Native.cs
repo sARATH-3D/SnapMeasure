@@ -105,7 +105,7 @@ namespace SnapMeasure
         /// </summary>
         public static Font UiFont(string family, float pt, float k, FontStyle style = FontStyle.Regular)
         {
-            if (family == "Segoe UI") family = Lang.UiFamily;          // Korean: Malgun Gothic
+            if (family == "Segoe UI") family = Lang.UiFamily;          // Korean: Malgun Gothic, Japanese: Yu Gothic UI
             return new Font(family, pt * 96f / 72f * k, style, GraphicsUnit.Pixel);
         }
 

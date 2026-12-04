@@ -20,7 +20,7 @@ set OPTS=/nologo /target:winexe /optimize+ /highentropyva+ /platform:anycpu /cod
 rem "build.cmd test" also builds in the self-test (SnapMeasure.exe --selftest <folder>); the normal build leaves it out
 if /i "%~1"=="test" set OPTS=%OPTS% /define:SELFTEST
 rem user-interface translations (lang\<code>.txt)
-set OPTS=%OPTS% /resource:lang\ko.txt,SnapMeasure.ko.txt
+set OPTS=%OPTS% /resource:lang\ko.txt,SnapMeasure.ko.txt /resource:lang\ja.txt,SnapMeasure.ja.txt /resource:lang\es.txt,SnapMeasure.es.txt
 
 if not exist app.ico (
   "%CSC%" %OPTS% %REFS% /out:SnapMeasure.exe src\*.cs || exit /b 1

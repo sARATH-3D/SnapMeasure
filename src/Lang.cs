@@ -9,13 +9,13 @@ using System.Windows.Forms;
 namespace SnapMeasure
 {
     /// <summary>User-interface language. English is written in the code; other languages are a table of
-    /// "English ⇥ translation" lines (lang\ko.txt, built into the exe). Windows are translated after they are
+    /// "English ⇥ translation" lines (lang\ko.txt, lang\ja.txt, lang\es.txt, built into the exe). Windows are translated after they are
     /// built (Apply), and text set while the app runs goes through T(). Anything without a translation stays in English.
-    /// Korean uses the Malgun Gothic font, which every Windows 10/11 has.</summary>
+    /// Korean uses the Malgun Gothic font, Japanese Yu Gothic UI; Windows 10/11 come with both.</summary>
     internal static class Lang
     {
-        public static readonly string[] Codes = { "en", "ko" };
-        public static readonly string[] Names = { "English", "한국어 (Korean)" };
+        public static readonly string[] Codes = { "en", "ko", "ja", "es" };
+        public static readonly string[] Names = { "English", "한국어 (Korean)", "日本語 (Japanese)", "Español (Spanish)" };
 
         /// <summary>The language chosen in Settings → General (read each time: new windows follow a change).</summary>
         public static string Code
@@ -25,7 +25,7 @@ namespace SnapMeasure
 
         public static bool Korean { get { return Code == "ko"; } }
 
-        public static string UiFamily { get { return Korean ? "Malgun Gothic" : "Segoe UI"; } }
+        public static string UiFamily { get { return Korean ? "Malgun Gothic" : Code == "ja" ? "Yu Gothic UI" : "Segoe UI"; } }
 
         static Dictionary<string, string> table;
         static string tableCode;

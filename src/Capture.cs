@@ -188,6 +188,7 @@ namespace SnapMeasure
         readonly float k;            // UI scale of the monitor the capture starts on (2 on a 200 % screen)
         // short, and only for a moment: it sits where the title bar of the window being picked is
         readonly string hint = Lang.T("Drag an area or click a window  ·  Esc = cancel");
+        readonly string clickHint = Lang.T("click = window");
         bool hintOn = true;
         readonly Timer hintTimer = new Timer { Interval = 3000 };
         internal bool HintShown { get { return hintOn; } }             // for the self-checks
@@ -334,7 +335,7 @@ namespace SnapMeasure
                 Rectangle ir = Rectangle.Intersect(r, clip);
                 if (ir.Width > 0 && ir.Height > 0) g.DrawImage(shot, ir, ir, GraphicsUnit.Pixel);
                 using (Pen p = new Pen(Color.FromArgb(0, 162, 255), 2f)) g.DrawRectangle(p, r.X, r.Y, r.Width - 1, r.Height - 1);
-                string t = r.Width + " × " + r.Height + " px" + (dragging ? "" : "   (click = window)");
+                string t = r.Width + " × " + r.Height + " px" + (dragging ? "" : "   (" + clickHint + ")");
                 Rectangle lr = LabelRect(r);
                 Size ts = TextRenderer.MeasureText(t, font);
                 lr.Width = ts.Width + 12;

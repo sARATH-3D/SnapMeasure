@@ -7,6 +7,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Windows.Forms;
@@ -436,6 +437,471 @@ namespace SnapMeasure
             check("Every tool's shape draws, hit-tests, saves and loads (see selftest-tools.txt)", bad.Trim(), "");
         }
 
+        /// <summary>Calls a canvas mouse or key handler the way Windows does.</summary>
+        static void Send(Canvas cv, string method, object args)
+        {
+            typeof(Canvas).GetMethod(method, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(cv, new object[] { args });
+        }
+
+        static string Xy(PointF p) { return Math.Round(p.X, 1).ToString(CultureInfo.InvariantCulture) + "," + Math.Round(p.Y, 1).ToString(CultureInfo.InvariantCulture); }
+
+        static bool Near(PointF p, float x, float y) { return Math.Abs(p.X - x) < 1.5f && Math.Abs(p.Y - y) < 1.5f; }
+
+        /// <summary>1.4.4 drawing: line snaps, typed length and angle, marker alignment, calibration check, the capture menu.</summary>
+        static void V144Drawing(Action<string, string, string> check)
+        {
+            List<PointF[]> segs = new List<PointF[]> { new[] { new PointF(0, 100), new PointF(200, 100) }, new[] { new PointF(60, 0), new PointF(60, 200) } };
+            Canvas.SnapKind k; PointF? near;
+            PointF? x = Canvas.FindLineSnap(segs, new PointF(63, 103), null, 9, out k, out near);
+            check("Snap: intersection", k + " " + Xy(x.Value), "Intersect 60,100");
+            x = Canvas.FindLineSnap(segs, new PointF(103, 102), null, 9, out k, out near);
+            check("Snap: midpoint", k + " " + Xy(x.Value), "Mid 100,100");
+            x = Canvas.FindLineSnap(segs, new PointF(152, 103), new PointF(150, 40), 9, out k, out near);
+            check("Snap: perpendicular", k + " " + Xy(x.Value), "Perp 150,100");
+            x = Canvas.FindLineSnap(segs, new PointF(170, 104), null, 9, out k, out near);
+            check("Snap: nearest", x.HasValue + " " + Xy(near.Value), "False 170,100");
+            check("Snap: angle to the touched line",
+                  Canvas.TouchAngle(segs, new PointF(150, 100), new PointF(150, 40)) + "|" + Math.Round(Canvas.TouchAngle(segs, new PointF(0, 100), new PointF(50, 50)).Value) + "|" + Canvas.TouchAngle(segs, new PointF(300, 300), new PointF(310, 310)).HasValue,
+                  "90|45|False");
+            PointF from = new PointF(100, 100), mouse = new PointF(130, 140);
+            check("Typed length and angle",
+                  Xy(Canvas.TypedPoint("100", from, mouse, 2)) + " " + Xy(Canvas.TypedPoint("100<90", from, mouse, 2)) + " " + Xy(Canvas.TypedPoint("<0", from, mouse, 2)) + " " + Xy(Canvas.TypedPoint("<", from, mouse, 2)),
+                  "130,140 100,50 150,100 130,140");
+            check("Calibration error", Canvas.CalibrationError(1008, 1000).ToString("0.0", CultureInfo.InvariantCulture), "0.8");
+
+            using (Bitmap pic = Canvas.BlankImage(600, 400, Color.White))
+            using (EditorForm ed = new EditorForm(pic, "1.4.4"))
+            {
+                ed.Show();
+                Canvas cv = ed.CanvasControl;
+                Application.DoEvents(); cv.Zoom = 1; cv.Pan = new PointF(60, 60);
+                Func<float, float, MouseEventArgs> at = (px, py) => new MouseEventArgs(MouseButtons.Left, 1, (int)Math.Round(px * cv.Zoom + cv.Pan.X), (int)Math.Round(py * cv.Zoom + cv.Pan.Y), 0);
+                cv.CurrentTool = Tool.Line;
+                // click, move, click (no drag), then type the length of a second line
+                Send(cv, "OnMouseDown", at(100, 100)); Send(cv, "OnMouseUp", at(100, 100));
+                Send(cv, "OnMouseMove", at(200, 100)); Send(cv, "OnMouseDown", at(200, 100)); Send(cv, "OnMouseUp", at(200, 100));
+                Shape one = cv.Shapes.Count == 1 ? cv.Shapes[0] : null;
+                check("Line: click, move, click", one == null ? cv.Shapes.Count + " shapes" : (Near(one.Pts[0], 100, 100) && Near(one.Pts[1], 200, 100)).ToString(), "True");
+                cv.CurrentTool = Tool.Line;
+                Send(cv, "OnMouseDown", at(300, 300)); Send(cv, "OnMouseUp", at(300, 300)); Send(cv, "OnMouseMove", at(350, 300));
+                foreach (char c in "80<90") Send(cv, "OnKeyPress", new KeyPressEventArgs(c));
+                Send(cv, "OnKeyDown", new KeyEventArgs(Keys.Enter));
+                check("Line: typed length and angle", cv.Shapes.Count == 2 ? Xy(new PointF((float)Math.Round(cv.Shapes[1].Pts[1].X - cv.Shapes[1].Pts[0].X), (float)Math.Round(cv.Shapes[1].Pts[1].Y - cv.Shapes[1].Pts[0].Y))) : cv.Shapes.Count + " shapes", "0,-80");
+
+                // markers snap to a guide, then line up and space out
+                cv.Shapes.Clear(); cv.VGuides.Add(150); if (!cv.ShowRulers) cv.ShowRulers = true;
+                Application.DoEvents(); cv.Zoom = 1; cv.Pan = new PointF(60, 60);
+                cv.CurrentTool = Tool.Counter;
+                Send(cv, "OnMouseDown", at(153, 100)); Send(cv, "OnMouseUp", at(153, 100));
+                Send(cv, "OnMouseDown", at(210, 120)); Send(cv, "OnMouseUp", at(210, 120));
+                Send(cv, "OnMouseDown", at(400, 150)); Send(cv, "OnMouseUp", at(400, 150));
+                check("Marker placed on a guide", cv.Shapes[0].Pts[0].X.ToString(CultureInfo.InvariantCulture), "150");
+                cv.Sel.Clear(); cv.Sel.AddRange(cv.Shapes);
+                cv.ArrangeMarkers(0, cv.Shapes[0]); cv.ArrangeMarkers(2, null);
+                float y0 = cv.Shapes[0].Pts[0].Y, gap = cv.Shapes[1].Pts[0].X - cv.Shapes[0].Pts[0].X;
+                check("Markers level and evenly spaced", (cv.Shapes[1].Pts[0].Y == y0 && cv.Shapes[2].Pts[0].Y == y0 && Math.Abs(cv.Shapes[2].Pts[0].X - cv.Shapes[1].Pts[0].X - gap) < 0.01f).ToString(), "True");
+                ed.Hide();
+            }
+        }
+
+        static List<PointF> Box(float x1, float y1, float x2, float y2)
+        {
+            return new List<PointF> { new PointF(x1, y1), new PointF(x2, y1), new PointF(x2, y2), new PointF(x1, y2) };
+        }
+
+        /// <summary>1.4.4 audit fixes: typed numbers, cut-outs, what is kept on close, unfinished saves, typed names.</summary>
+        static void V144Fixes(Action<string, string, string> check, string dir)
+        {
+            CultureInfo was = Thread.CurrentThread.CurrentCulture;
+            try
+            {
+                double a, b, c;
+                Thread.CurrentThread.CurrentCulture = new CultureInfo("es-ES", false);
+                bool ambiguous = Geo.TryNumber("1.200", out a);
+                check("Spanish numbers: 1.200 refused, decimals read", ambiguous + "|" + (Geo.TryNumber("0,5", out a) && a == 0.5) + "|" + (Geo.TryNumber("0.500", out b) && b == 0.5) + "|" + (Geo.TryNumber("12.5", out c) && c == 12.5), "False|True|True|True");
+                Thread.CurrentThread.CurrentCulture = new CultureInfo("en-US", false);
+                check("Typed length readable", Canvas.TypedReadable("1,200") + "|" + Canvas.TypedReadable("1200<45") + "|" + Canvas.TypedReadable("<90") + "|" + Canvas.TypedReadable("<") + "|" + Canvas.TypedReadable("-"), "False|True|True|False|False");
+            }
+            finally { Thread.CurrentThread.CurrentCulture = was; }
+
+            using (Bitmap pic = Canvas.BlankImage(600, 400, Color.White))
+            using (EditorForm ed = new EditorForm(pic, "typed"))
+            {
+                ed.Show();
+                Canvas cv = ed.CanvasControl;
+                Application.DoEvents(); cv.Zoom = 1; cv.Pan = new PointF(60, 60);
+                Func<float, float, MouseEventArgs> at = (px, py) => new MouseEventArgs(MouseButtons.Left, 1, (int)(px + 60), (int)(py + 60), 0);
+                cv.CurrentTool = Tool.Line;
+                Send(cv, "OnMouseDown", at(100, 100)); Send(cv, "OnMouseUp", at(100, 100));
+                foreach (char ch in "1,,") Send(cv, "OnKeyPress", new KeyPressEventArgs(ch));
+                Send(cv, "OnKeyDown", new KeyEventArgs(Keys.Enter));
+                Send(cv, "OnMouseDown", at(200, 100)); Send(cv, "OnMouseUp", at(200, 100));
+                int refused = cv.Shapes.Count;
+                Send(cv, "OnKeyDown", new KeyEventArgs(Keys.Escape));
+                Send(cv, "OnMouseDown", at(200, 100)); Send(cv, "OnMouseUp", at(200, 100));
+                check("Unreadable typed length places nothing", refused + "|" + cv.Shapes.Count, "0|1");
+                cv.Shapes.Clear();
+            }
+
+            List<PointF> wall = Box(0, 0, 100, 100);
+            List<List<PointF>> one = new List<List<PointF>> { Box(10, 10, 40, 40) };
+            Func<List<PointF>, string> why = cut => { string p = Measure.CutoutProblem(wall, one, cut); return p == null ? "ok" : p.Contains("inside") ? "outside" : "overlap"; };
+            check("Cut-outs: inside, sticking out, overlapping, on the edge, side by side, same again",
+                  why(Box(50, 50, 80, 80)) + "|" + why(Box(80, 80, 120, 95)) + "|" + why(Box(30, 30, 60, 60)) + "|" + why(Box(60, 60, 90, 100)) + "|" + why(Box(40, 10, 70, 40)) + "|" + why(Box(10, 10, 40, 40)),
+                  "ok|outside|overlap|ok|ok|overlap");
+            List<PointF> big = Box(0, 0, 3000, 3000);
+            check("Cut-outs on a big drawing: a door a little over the floor line is allowed",
+                  (Measure.CutoutProblem(big, new List<List<PointF>>(), Box(100, 2500, 400, 3003)) == null) + "|" + (Measure.CutoutProblem(big, new List<List<PointF>>(), Box(100, 2500, 400, 3040)) == null), "True|False");
+            Shape area = new Shape(); area.Kind = ShapeKind.Area; area.Pts.AddRange(wall);
+            area.Holes = new List<List<PointF>> { Box(10, 10, 40, 40), Box(30, 30, 60, 60) };
+            check("Overlapping cut-outs are flagged in the list", Measure.Rows(new List<Shape> { area }, new ScaleInfo(), false)[0].Type, "Area (net, check cut-outs)");
+
+            Recent.Clear();
+            System.Reflection.MethodInfo keep = typeof(EditorForm).GetMethod("KeepClosed", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            string pj = Path.Combine(dir, "selftest-kept.snapm");
+            foreach (string old in Directory.GetFiles(dir, "selftest-kept*")) File.Delete(old);
+            Shape ln = new Shape(); ln.Kind = ShapeKind.Line; ln.Pts.Add(new PointF(1, 1)); ln.Pts.Add(new PointF(30, 30));
+            using (Bitmap pic = Canvas.BlankImage(80, 60, Color.White))
+            {
+                ProjectFile.Save(pj, pic, new List<Shape> { ln }, new ScaleInfo());
+                using (EditorForm f = EditorForm.FromProject(pj))
+                {
+                    keep.Invoke(f, null);
+                    int unchanged = Recent.Closed().Count;
+                    Mk(f.CanvasControl, Tool.Line, 5, 5, 40, 40);
+                    f.CanvasControl.NotifyDocChanged();      // Mk adds the shape without telling the editor
+                    keep.Invoke(f, null);
+                    check("Closing keeps a copy only when the saved project is behind", unchanged + "|" + Recent.Closed().Count, "0|1");
+                }
+                ProjectFile.SaveQuiet(pj + ".saving", pic, new List<Shape>(), new ScaleInfo(), new ProjectExtras());
+                File.SetLastWriteTimeUtc(pj, DateTime.UtcNow.AddMinutes(-5));
+                bool found = Recent.UnfinishedSave(pj) != null;
+                Recent.SetAside(pj);
+                check("Saved file picked: asked once, the newer copy stays on disk", found + "|" + (Recent.UnfinishedSave(pj) == null) + "|" + Directory.GetFiles(dir, "selftest-kept.snapm.saving*.kept").Length, "True|True|1");
+                string cutOff = Path.Combine(Recent.ClosedFolder, "x.snapm.saving");
+                File.WriteAllText(cutOff, "x");
+                Recent.Clear();
+                check("Clear removes cut-off copies too", File.Exists(cutOff).ToString(), "False");
+                using (EditorForm f = new EditorForm(pic, "names"))
+                    check("Typed extension is not doubled", f.ChosenName("plan.png", "auto") + "|" + f.ChosenName("plan.SNAPM", "auto") + "|" + f.ChosenName("v1.2", "auto"), "plan|plan|v1.2");
+            }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool SetKeyboardState(byte[] keys);
+
+        /// <summary>Pictures to look at: the result window, and the editor at its narrowest.</summary>
+        static void V144Pictures(string dir)
+        {
+            foreach (string code in new[] { "en", "ja", "es" })
+                foreach (bool dark in new[] { false, true })
+                {
+                    Settings.Set("Language", code);
+                    Theme.ForceDark = dark; Theme.Init();
+                    string name = Path.Combine(dir, "selftest_report_" + code + (dark ? "_dark" : "") + ".png");
+                    System.Windows.Forms.Timer shot = new System.Windows.Forms.Timer();
+                    shot.Interval = 400;
+                    shot.Tick += (s, e) =>
+                    {
+                        shot.Stop();
+                        Form open = Application.OpenForms[Application.OpenForms.Count - 1];
+                        using (Bitmap b = new Bitmap(open.Width, open.Height)) { open.DrawToBitmap(b, new Rectangle(Point.Empty, open.Size)); b.Save(name, ImageFormat.Png); }
+                        open.DialogResult = DialogResult.Cancel;
+                    };
+                    shot.Start();
+                    Dialogs.Report(null, "Calibration check", new[] { "Measured:", "Real:", "Difference:" }, new[] { "12,345.68 mm", "12,000.00 mm", "+2.88 %" });
+                    shot.Dispose();
+                    if (!dark)
+                        using (Bitmap pic = Canvas.BlankImage(400, 300, Color.White))
+                        using (EditorForm ed = new EditorForm(pic, "narrow"))
+                        {
+                            ed.Show(); ed.Size = ed.MinimumSize; Application.DoEvents();
+                            using (Bitmap b = new Bitmap(ed.Width, ed.Height)) { ed.DrawToBitmap(b, new Rectangle(Point.Empty, ed.Size)); b.Save(Path.Combine(dir, "selftest_narrow_" + code + ".png"), ImageFormat.Png); }
+                        }
+                }
+            Settings.Set("Language", "en");
+            Theme.ForceDark = false; Theme.Init();
+        }
+
+        /// <summary>1.4.4: SNAP and ORTHO, the new snapping tools, curves as targets, adding and removing nodes.</summary>
+        static void V144Switches(Action<string, string, string> check)
+        {
+            check("Angle step: ORTHO, and Shift flips it", Canvas.AngleStep(false, false) + "|" + Canvas.AngleStep(false, true) + "|" + Canvas.AngleStep(true, false) + "|" + Canvas.AngleStep(true, true), "0|15|90|0");
+
+            Canvas.SnapKind kind; PointF? near;
+            List<List<PointF>> curve = new List<List<PointF>> { new List<PointF> { new PointF(0, 0), new PointF(10, 1), new PointF(20, 0) } };
+            PointF? hit = Canvas.FindLineSnap(new List<PointF[]>(), new PointF(5, 2), null, 9, out kind, out near, curve);
+            string alone = hit.HasValue + "/" + near.HasValue;
+            hit = Canvas.FindLineSnap(new List<PointF[]> { new[] { new PointF(5, -20), new PointF(5, 30) } }, new PointF(6, 2), null, 9, out kind, out near, curve);
+            check("Curves give nearest and intersection, no midpoint at their joints", alone + "|" + kind, "False/True|Intersect");
+
+            using (Bitmap pic = Canvas.BlankImage(600, 400, Color.White))
+            using (EditorForm ed = new EditorForm(pic, "switches"))
+            {
+                ed.Show();
+                Canvas cv = ed.CanvasControl;
+                Application.DoEvents(); cv.Zoom = 1; cv.Pan = new PointF(60, 60); cv.SnapOn = true; cv.OrthoOn = false;
+                Func<float, float, MouseEventArgs> at = (px, py) => { cv.Zoom = 1; cv.Pan = new PointF(60, 60); return new MouseEventArgs(MouseButtons.Left, 1, (int)(px + 60), (int)(py + 60), 0); };    // view pinned: the window may resize
+                Action<float, float> click = (px, py) => { Send(cv, "OnMouseDown", at(px, py)); Send(cv, "OnMouseUp", at(px, py)); };
+                Mk(cv, Tool.Line, 100, 100, 300, 100);
+                cv.CurrentTool = Tool.Counter;
+                click(203, 104);
+                click(204, 104);
+                List<Shape> marks = cv.Shapes.FindAll(x => x.Kind == ShapeKind.Counter);
+                check("Marker snaps to a midpoint, and onto the line rather than another marker", marks.Count + "|" + Xy(marks[0].Pts[0]) + "|" + Xy(marks[1].Pts[0]), "2|200,100|200,100");
+                cv.Shapes.RemoveAll(x => x.Kind == ShapeKind.Counter);
+                cv.SnapOn = false;
+                click(203, 104);
+                check("SNAP off: the point stays where it was clicked", Xy(cv.Shapes[cv.Shapes.Count - 1].Pts[0]), "203,104");
+                cv.Shapes.Clear();
+                cv.SnapOn = true; cv.OrthoOn = true;
+                cv.CurrentTool = Tool.Line;
+                click(100, 200); click(260, 223);
+                check("ORTHO: a line comes out level", cv.Shapes.Count + "|" + (Math.Abs(cv.Shapes[0].Pts[1].Y - 200) < 0.01f), "1|True");
+                cv.OrthoOn = false;
+
+                cv.Shapes.Clear();
+                Shape area = Mk(cv, Tool.Area, 0, 0, 200, 0, 200, 200, 0, 200);
+                area.Holes = new List<List<PointF>> { Box(50, 50, 100, 100) };
+                int h, i;
+                bool onEdge = Canvas.NodeAt(area, new PointF(75, 51), 6, true, out h, out i);
+                if (onEdge) cv.AddNode(area, h, i, new PointF(75, 51));
+                string added = onEdge + "|" + h + "|" + area.Holes[0].Count;
+                bool onNode = Canvas.NodeAt(area, new PointF(76, 51), 6, false, out h, out i);
+                if (onNode) cv.RemoveNode(area, h, i);
+                string removed = onNode + "|" + area.Holes[0].Count;
+                for (int n = 0; n < 4; n++) cv.RemoveNode(area, -1, 0);
+                check("Nodes: added and removed on a cut-out; an area keeps three corners", added + "|" + removed + "|" + area.Pts.Count, "True|0|5|True|4|3");
+                cv.Shapes.Clear();
+
+                // an arc's second click onto a line's midpoint
+                Mk(cv, Tool.Line, 100, 100, 300, 100);
+                cv.CurrentTool = Tool.Arc;
+                click(100, 200); click(204, 103); click(300, 200);
+                Shape arc = cv.Shapes[cv.Shapes.Count - 1];
+                check("Arc snaps to a midpoint", cv.Shapes.Count + "|" + Xy(arc.Pts[1]), "2|200,100");
+                cv.Shapes.Clear();
+
+                // a freehand end onto an ellipse (nearest) and its start onto a midpoint
+                Mk(cv, Tool.Ellipse, 300, 200, 400, 300);
+                Mk(cv, Tool.Line, 100, 100, 200, 100);
+                cv.CurrentTool = Tool.Freehand;
+                Send(cv, "OnMouseDown", at(152, 104));
+                for (int x = 160; x <= 295; x += 15) Send(cv, "OnMouseMove", at(x, 250));
+                Send(cv, "OnMouseUp", at(296, 250));
+                Shape stroke = cv.Shapes[cv.Shapes.Count - 1];
+                PointF last = stroke.Pts[stroke.Pts.Count - 1];
+                check("Freehand: starts on a midpoint, ends on a circle", cv.Shapes.Count + "|" + Xy(stroke.Pts[0]) + "|" + (Math.Abs(last.X - 300) < 0.6f && Math.Abs(last.Y - 250) < 1.5f), "3|150,100|True");
+                cv.Shapes.Clear();
+
+                // cut-out corners: an area edge's midpoint, a crossing, and another cut-out's edge
+                Shape wall = Mk(cv, Tool.Area, 100, 100, 300, 100, 300, 300, 100, 300);
+                wall.Holes = new List<List<PointF>> { Box(130, 130, 170, 230) };
+                Mk(cv, Tool.Line, 250, 80, 250, 320);
+                cv.CurrentTool = Tool.Cutout;
+                MethodInfo snap = typeof(Canvas).GetMethod("Snap", BindingFlags.Instance | BindingFlags.NonPublic);
+                Func<float, float, string> to = (px, py) => Xy((PointF)snap.Invoke(cv, new object[] { new PointF(px, py) }));
+                check("Cut-out snaps: midpoint, crossing, cut-out corner and edge", to(203, 297) + " " + to(253, 297) + " " + to(168, 132) + " " + to(173, 155), "200,300 250,300 170,130 170,155");
+
+                // Shift (ORTHO off): the 15° angle wins over the snap target under the pointer
+                cv.Shapes.Clear();
+                Mk(cv, Tool.Line, 200, 204, 300, 204);
+                cv.CurrentTool = Tool.Line;
+                click(100, 200);
+                byte[] keys = new byte[256];
+                keys[(int)Keys.ShiftKey] = 0x80;
+                SetKeyboardState(keys);          // this thread's keys only: nothing is typed on the desktop
+                try { click(201, 205); }
+                finally { SetKeyboardState(new byte[256]); }
+                Shape held = cv.Shapes[cv.Shapes.Count - 1];
+                check("Shift holds the angle over a snap target", cv.Shapes.Count + "|" + (Math.Abs(held.Pts[1].Y - 200) < 0.01f), "2|True");
+                cv.Shapes.Clear();
+
+                List<ToolSearch.Entry> found = ed.SearchEntries();
+                check("Search finds the status-bar switches", found.Exists(x => x.Name == "SNAP") + "|" + found.Exists(x => x.Name == "ORTHO") + "|" + found.Exists(x => x.Name == "Rulers") + "|" + found.Exists(x => x.Name == "Keep inside"), "True|True|True|True");
+                check("Switches sit beside the capture count", ed.SwitchPlaces(), "1111|True");
+                ed.Size = ed.MinimumSize; Application.DoEvents();
+                check("Switches stay on a narrow window", ed.SwitchPlaces(), "1111|True");
+
+                // the value box never goes under the magnifier, in the middle or near an edge
+                cv.CurrentTool = Tool.Area;
+                string under = "";
+                click(100, 100);
+                foreach (PointF where in new[] { new PointF(150, 120), new PointF(cv.Width - 70, cv.Height - 70), new PointF(150, 40) })
+                {
+                    Send(cv, "OnMouseMove", new MouseEventArgs(MouseButtons.None, 0, (int)where.X, (int)where.Y, 0));
+                    RectangleF? lens = cv.LoupeRect();
+                    under += lens.HasValue ? (cv.ReadoutRect(new SizeF(330, 60)).IntersectsWith(lens.Value) ? "under;" : "clear;") : "no lens;";
+                }
+                check("Value box is not hidden by the magnifier", under, "clear;clear;clear;");
+            }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool EnumThreadWindows(uint thread, EnumWindowProc each, IntPtr data);
+        delegate bool EnumWindowProc(IntPtr window, IntPtr data);
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        static extern int GetClassName(IntPtr window, StringBuilder name, int max);
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool PostMessage(IntPtr window, int msg, IntPtr w, IntPtr l);
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+        static extern uint GetCurrentThreadId();
+
+        /// <summary>1.4.4: closing on the start corner with the angle held, guides under ORTHO, a capture whose save fails.</summary>
+        static void V144Review(Action<string, string, string> check, string dir)
+        {
+            using (Bitmap pic = Canvas.BlankImage(600, 400, Color.White))
+            using (EditorForm ed = new EditorForm(pic, "review"))
+            {
+                ed.Show();
+                Canvas cv = ed.CanvasControl;
+                Application.DoEvents(); cv.Zoom = 1; cv.Pan = new PointF(60, 60);
+                Func<float, float, MouseEventArgs> at = (px, py) => { cv.Zoom = 1; cv.Pan = new PointF(60, 60); return new MouseEventArgs(MouseButtons.Left, 1, (int)(px + 60), (int)(py + 60), 0); };    // view pinned: the window may resize
+                Action<float, float> click = (px, py) => { Send(cv, "OnMouseDown", at(px, py)); Send(cv, "OnMouseUp", at(px, py)); };
+                Func<string> closed = () =>
+                {
+                    cv.Shapes.Clear();
+                    cv.CurrentTool = Tool.Select; cv.CurrentTool = Tool.Area;
+                    click(100, 100); click(300, 100); click(300, 250); click(102, 101);
+                    return cv.Shapes.Count == 1 ? cv.Shapes[0].Pts.Count.ToString() : "open";
+                };
+                byte[] keys = new byte[256];
+                keys[(int)Keys.ShiftKey] = 0x80;
+                cv.SnapOn = true; cv.OrthoOn = false;
+                string shifted;
+                SetKeyboardState(new byte[256]);
+                cv.CurrentTool = Tool.Area;
+                click(100, 100); click(300, 100); click(300, 250);
+                SetKeyboardState(keys);
+                try { click(102, 101); }
+                finally { SetKeyboardState(new byte[256]); }
+                shifted = cv.Shapes.Count == 1 ? cv.Shapes[0].Pts.Count.ToString() : "open";
+                cv.SnapOn = false; cv.OrthoOn = true;
+                check("A click on the start corner closes: Shift held; ORTHO with SNAP off", shifted + "|" + closed(), "3|3");
+
+                cv.Shapes.Clear();
+                cv.ShowRulers = true; cv.VGuides.Add(303);
+                Application.DoEvents(); cv.Zoom = 1; cv.Pan = new PointF(60, 60);
+                cv.SnapOn = true; cv.OrthoOn = true;
+                cv.CurrentTool = Tool.Line;
+                cv.Focus(); Application.DoEvents();      // a late layout must not move the view between the two clicks
+                click(100, 200); click(301, 206);
+                check("ORTHO holds on a guide: level, and on the guide", cv.Shapes.Count == 1 ? Xy(cv.Shapes[0].Pts[1]) : "-", "303,200");
+                cv.VGuides.Clear(); cv.Shapes.Clear(); cv.OrthoOn = false;
+            }
+
+            // a save that cannot work (the folder is a file): the capture opens in the editor instead of being lost
+            string notFolder = Path.Combine(dir, "not-a-folder.txt");
+            File.WriteAllText(notFolder, "x");
+            string oldFolder = Settings.Get("SaveFolder", ""), oldCopy = Settings.Get("CopyOnCapture", "");
+            Settings.Set("SaveFolder", notFolder); Settings.Set("CopyOnCapture", "0");       // the clipboard is left alone
+            List<Form> before = new List<Form>();
+            foreach (Form f in Application.OpenForms) before.Add(f);
+            System.Windows.Forms.Timer dismiss = new System.Windows.Forms.Timer { Interval = 200 };
+            dismiss.Tick += (s, e) => EnumThreadWindows(GetCurrentThreadId(), (w, d) =>       // this thread's message box only
+            {
+                StringBuilder cls = new StringBuilder(32);
+                GetClassName(w, cls, 32);
+                if (cls.ToString() == "#32770") PostMessage(w, 0x10, IntPtr.Zero, IntPtr.Zero);      // WM_CLOSE
+                return true;
+            }, IntPtr.Zero);
+            dismiss.Start();
+            try { App.RunCaptureChoice("save", new Bitmap(40, 30), "kept", null, Point.Empty); }
+            finally { dismiss.Dispose(); Settings.Set("SaveFolder", oldFolder); Settings.Set("CopyOnCapture", oldCopy); }
+            List<Form> opened = new List<Form>();
+            foreach (Form f in Application.OpenForms) if (f is EditorForm && !before.Contains(f)) opened.Add(f);
+            check("A capture whose save fails opens in the editor", opened.Count.ToString(), "1");
+            foreach (Form f in opened) f.Dispose();
+        }
+
+        /// <summary>1.4.4: every translation line is whole and keeps the key's placeholders; Japanese and Spanish load.</summary>
+        static void V144Languages(Action<string, string, string> check)
+        {
+            Dictionary<string, string> keys = new Dictionary<string, string>();
+            foreach (string code in new string[] { "ko", "ja", "es" })
+            {
+                List<string> own = new List<string>();
+                string bad = "";
+                int lines = 0;
+                using (StreamReader r = new StreamReader(typeof(Lang).Assembly.GetManifestResourceStream("SnapMeasure." + code + ".txt"), Encoding.UTF8))
+                {
+                    string line;
+                    while ((line = r.ReadLine()) != null)
+                    {
+                        if (line.Length == 0 || line[0] == '#') continue;
+                        lines++;
+                        string[] p = line.Split('\t');
+                        if (p.Length != 2 || p[1].Trim().Length == 0) { bad += line + "; "; continue; }
+                        own.Add(p[0]);
+                        foreach (string mark in new string[] { "{0}", "{1}", "{2}", "{3}", "\\n" })
+                            if (p[0].Contains(mark) != p[1].Contains(mark)) bad += p[0] + " " + mark + "; ";
+                    }
+                }
+                check("Translation file " + code + ": whole lines, same placeholders", bad + (lines > 750), "True");
+                own.Sort(StringComparer.Ordinal);
+                keys[code] = string.Join("|", own.ToArray());
+            }
+            check("All languages translate the same texts", (keys["ko"] == keys["ja"] && keys["ko"] == keys["es"]).ToString(), "True");
+            Settings.Set("Language", "es");
+            check("Spanish table", Lang.T("Rectangle (R)") + "|" + Lang.T("Save as…") + "|" + Lang.UiFamily, "Rectángulo (R)|Guardar como…|Segoe UI");
+            Settings.Set("Language", "ja");
+            check("Japanese table", Lang.T("Rectangle (R)") + "|" + Lang.T("Save as…") + "|" + Lang.UiFamily, "長方形 (R)|名前を付けて保存…|Yu Gothic UI");
+            Settings.Set("Language", "en");
+        }
+
+        /// <summary>1.4.4 files: recent list, closed drawings, unfinished saves, a typed name.</summary>
+        static void V144Files(Action<string, string, string> check, string dir)
+        {
+            Recent.Clear();
+            for (int i = 0; i < 12; i++) Recent.Add(Path.Combine(dir, "r" + i + ".png"));
+            Recent.Add(Path.Combine(dir, "r5.png"));
+            List<string> files = Recent.Files();
+            check("Recent files: ten, newest first, no doubles", files.Count + "|" + Path.GetFileName(files[0]) + "|" + Path.GetFileName(files[1]) + "|" + files.FindAll(x => x.EndsWith("r5.png")).Count, "10|r5.png|r11.png|1");
+
+            Recent.Clear();
+            for (int i = 0; i < 7; i++)
+                using (Bitmap pic = Canvas.BlankImage(80, 60, Color.White))
+                using (EditorForm ed = new EditorForm(pic, "closed " + i))
+                {
+                    Mk(ed.CanvasControl, Tool.Line, 5, 5, 40, 40);
+                    typeof(EditorForm).GetMethod("KeepClosed", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(ed, null);
+                    Thread.Sleep(5);
+                }
+            List<string> kept = Recent.Closed();
+            check("Closed drawings: only the last five stay", kept.Count + "|" + kept[0].EndsWith("closed 6.snapm"), "5|True");
+            using (EditorForm back = EditorForm.Reopen(kept[0], "closed 6"))
+                check("Reopened drawing: shapes back, saved as new work", back.CanvasControl.Shapes.Count + "|" + (back.ProjectPath == null) + "|" + back.UnsavedWork, "1|True|True");
+            Settings.Set("Remember", "0");
+            using (Bitmap pic = Canvas.BlankImage(80, 60, Color.White))
+            using (EditorForm ed = new EditorForm(pic, "not kept"))
+            {
+                Mk(ed.CanvasControl, Tool.Line, 5, 5, 40, 40);
+                typeof(EditorForm).GetMethod("KeepClosed", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(ed, null);
+                Recent.Add(Path.Combine(dir, "off.png"));
+                check("Remember off: nothing new is kept", Recent.Closed().Count + "|" + Recent.Files().Count, "5|0");
+                check("Typed name: cleaned and remembered", ed.ChosenName("  plan: A/1 ", "auto") + "|" + Settings.Get("LastSaveName", "") + "|" + ed.ChosenName("  ", "auto"), "plan_ A_1|plan: A/1|auto");
+            }
+            Settings.Set("Remember", "1");
+            Recent.Clear();
+            check("Clear removes the kept copies", Recent.Closed().Count.ToString(), "0");
+
+            string pj = Path.Combine(dir, "selftest-unfinished.snapm");
+            foreach (string old in Directory.GetFiles(dir, "selftest-unfinished*")) File.Delete(old);
+            using (Bitmap pic = Canvas.BlankImage(80, 60, Color.White))
+            {
+                ProjectFile.Save(pj, pic, new List<Shape>(), new ScaleInfo());
+                string none = Recent.UnfinishedSave(pj) ?? "none";
+                Shape ln = new Shape(); ln.Kind = ShapeKind.Line; ln.Pts.Add(new PointF(1, 1)); ln.Pts.Add(new PointF(30, 30));
+                ProjectFile.SaveQuiet(pj + ".saving", pic, new List<Shape> { ln }, new ScaleInfo(), new ProjectExtras());
+                File.SetLastWriteTimeUtc(pj, DateTime.UtcNow.AddMinutes(-5));
+                check("Unfinished save is found when newer", none + "|" + Path.GetFileName(Recent.UnfinishedSave(pj)), "none|selftest-unfinished.snapm.saving");
+                using (EditorForm f = EditorForm.FromUnfinished(pj + ".saving", pj))
+                    check("Unfinished copy opens under the project's name", f.CanvasControl.Shapes.Count + "|" + (f.ProjectPath == Path.GetFullPath(pj)) + "|" + f.UnsavedWork, "1|True|True");
+                File.SetLastWriteTimeUtc(pj, DateTime.UtcNow.AddMinutes(5));
+                check("Older unfinished copy is ignored", Recent.UnfinishedSave(pj) ?? "none", "none");
+            }
+        }
+
         /// <summary>The point label's three Show modes, a symbol marker under Texts (not copied, no line break), the typed opacity.</summary>
         static void V143Small(Action<string, string, string> check)
         {
@@ -446,7 +912,144 @@ namespace SnapMeasure
             c.Mode = 0; both = Renderer.CoordLabel(c, "C1", sc, o);
             c.Mode = 1; name = Renderer.CoordLabel(c, "C1", sc, o);
             c.Mode = 2; value = Renderer.CoordLabel(c, "C1", sc, o);
-            check("Point label: name + value, name only, value only", both + "|" + name + "|" + value, "C1  B3\n" + val + "|C1  B3|" + val);
+            check("Point label: name + value, name only, value only", both + "|" + name + "|" + value, "B3\n" + val + "|B3|" + val);
+            {
+                c.Text = ""; c.Mode = 1;
+                check("Point label: the automatic name until one is typed", Renderer.CoordLabel(c, "C1", sc, o), "C1");
+                c.Text = "B3";
+                using (Canvas dc = new Canvas())
+                {
+                    Shape only = new Shape(); only.Kind = ShapeKind.Origin; only.Pts.Add(new PointF(50, 60));
+                    dc.Shapes.Add(only); dc.Sel.Add(only);
+                    dc.DuplicateSelection();
+                    check("A copy of the origin is a coordinate point", dc.Shapes.Count + "|" + dc.Shapes[0].Kind + "|" + dc.Shapes[1].Kind + "|" + dc.Shapes[1].Pts.Count, "2|Origin|Coord|2");
+                }
+                using (Canvas sc2 = new Canvas())
+                {
+                    Func<ShapeKind, int, string, Shape> make = (kind, mode, text) => { Shape s = new Shape(); s.Kind = kind; s.Mode = mode; s.Text = text; s.Pts.Add(new PointF(10, 10)); s.Pts.Add(new PointF(20, 20)); sc2.Shapes.Add(s); return s; };
+                    Shape n1 = make(ShapeKind.Counter, 0, ""); make(ShapeKind.Counter, 0, ""); make(ShapeKind.Counter, 1, "");
+                    Shape y1 = make(ShapeKind.Counter, 2, "Ø"); make(ShapeKind.Counter, 2, "★");
+                    Shape pt = make(ShapeKind.Coord, 0, "a"); make(ShapeKind.Coord, 2, "b"); make(ShapeKind.Origin, 0, "");
+                    string got = "";
+                    foreach (Shape like in new[] { n1, y1, pt }) { sc2.SelectSimilar(like); got += sc2.Sel.Count + ";"; }
+                    check("Select similar: same type, marker series apart", got, "2;1;2;");
+                }
+                {
+                    string[] en = { "Cut", "Copy", "Delete", "Strike out", "Swap start / end heads", "Label…" };
+                    string keyed = string.Join("|", Canvas.MenuLetters(en, en, true));
+                    check("Menu letters: one each, fixed ones first", keyed, "Cu&t|&Copy|De&lete|Strike &out|Swap start / &end heads|La&bel…");
+                    check("Menu letters in other languages go in brackets", string.Join("|", Canvas.MenuLetters(new[] { "Copy", "Label…" }, new[] { "복사", "라벨…" }, false)), "복사 (&C)|라벨 (&B)…");
+                }
+                using (Bitmap pic = Canvas.BlankImage(300, 200, Color.White))
+                using (EditorForm me = new EditorForm(pic, "menu keys"))
+                {
+                    me.Show(); Application.DoEvents();
+                    Canvas mc = me.CanvasControl;
+                    Mk(mc, Tool.Line, 10, 10, 80, 10); Mk(mc, Tool.Line, 10, 40, 80, 40);
+                    mc.CurrentTool = Tool.Select; mc.Sel.Clear(); mc.Sel.Add(mc.Shapes[0]);
+                    typeof(Canvas).GetMethod("ShowContextMenu", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(mc, new object[] { new Point(20, 20), new PointF(40, 10) });
+                    Application.DoEvents();
+                    System.Reflection.MethodInfo press = typeof(ContextMenuStrip).GetMethod("ProcessMnemonic", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                    press.Invoke(mc.LastMenu, new object[] { 's' });
+                    Application.DoEvents();
+                    check("Right-click, then S selects similar", mc.Sel.Count.ToString(), "2");
+                }
+                using (Canvas dk = new Canvas())
+                {
+                    dk.Dpi = 1; dk.Zoom = 1;
+                    Shape ar = new Shape(); ar.Kind = ShapeKind.Area; ar.Width = 2; ar.FontSize = 14; ar.Text = "Glass"; ar.Stroke = Color.Blue;
+                    foreach (PointF q in new[] { new PointF(0, 0), new PointF(400, 0), new PointF(400, 300), new PointF(0, 300) }) ar.Pts.Add(q);
+                    ar.Holes = new List<List<PointF>> { new List<PointF> { new PointF(20, 20), new PointF(120, 20), new PointF(120, 90), new PointF(20, 90) } };
+                    dk.Shapes.Add(ar);
+                    int asked = 0;
+                    dk.AskText = (title, initial) => { asked++; return null; };
+                    Func<RectangleF> draw = () => { using (Bitmap w = Canvas.BlankImage(500, 400, Color.White)) using (Renderer.Flatten(w, new List<Shape> { ar }, new ScaleInfo(), null, null)) return ar.LabelRect; };
+                    float full = draw().Height;
+                    dk.DoubleClickSelect(new PointF(70, 20));       // a side of the cut-out
+                    string got = ar.Holes[0].Count + "/" + ar.Pts.Count + "/" + asked;
+                    dk.DoubleClickSelect(new PointF(200, 0));       // a side of the outline
+                    got += "|" + ar.Holes[0].Count + "/" + ar.Pts.Count + "/" + asked;
+                    draw();
+                    dk.DoubleClickSelect(Geo.Center(ar.LabelRect)); // the value box
+                    got += "|" + ar.Holes[0].Count + "/" + ar.Pts.Count + "/" + asked;
+                    check("Double-click: a side adds a node, only the value box edits the label", got, "5/4/0|5/5/0|5/5/1");
+                    Shape ln = new Shape(); ln.Kind = ShapeKind.Polyline; ln.Width = 2; ln.FontSize = 14; ln.Stroke = Color.Blue;
+                    foreach (PointF q in new[] { new PointF(0, 0), new PointF(300, 0), new PointF(300, 200) }) ln.Pts.Add(q);
+                    dk.Shapes.Clear(); dk.Shapes.Add(ln); dk.Sel.Clear(); asked = 0;
+                    using (Bitmap w = Canvas.BlankImage(500, 400, Color.White)) using (Renderer.Flatten(w, new List<Shape> { ln }, new ScaleInfo(), null, null)) { }
+                    dk.DoubleClickSelect(new PointF(150, 100));     // the missing closing side
+                    string len = ln.Pts.Count + "/" + asked;
+                    dk.DoubleClickSelect(new PointF(300, 100));
+                    len += "|" + ln.Pts.Count + "/" + asked;
+                    dk.DoubleClickSelect(Geo.Center(ln.LabelRect));
+                    len += "|" + ln.Pts.Count + "/" + asked;
+                    check("Double-click on a length: side adds, value box labels, open end ignored", len, "3/0|4/0|4/1");
+                    ar.LabelShow = 2;
+                    check("Area Show: Text only is one line", (draw().Height < full / 2.5f).ToString(), "True");
+                    ln.LabelShow = 3;
+                    using (Bitmap w = Canvas.BlankImage(500, 400, Color.White)) using (Renderer.Flatten(w, new List<Shape> { ln }, new ScaleInfo(), null, null)) { }
+                    Shape ra = new Shape(); ra.Kind = ShapeKind.Radius; ra.Mode = 2;     // shows the diameter
+                    ra.Pts.Add(new PointF(100, 0)); ra.Pts.Add(new PointF(0, 100)); ra.Pts.Add(new PointF(-100, 0));
+                    EditorForm.SetShow(ra, new string[0], 0);                            // another kind's list: nothing changes
+                    List<Shape> back = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { ln }));
+                    check("Length Show: None draws no box and is saved", ln.LabelRect.IsEmpty + "|" + back[0].LabelShow, "True|3");
+                    ra.LabelShow = 2;
+                    check("Radius Text only still lists the diameter", Measure.Rows(new List<Shape> { ra }, new ScaleInfo(), false)[0].Type + "|" + EditorForm.ShowIndex(ra), "Diameter|6");
+                    Shape orig = ra.Clone();
+                    dk.DragArcEnd(ra, orig, 2, new PointF(102, 1));                      // the end dropped on the start
+                    PointF mid; float rad;
+                    Geo.Circle3(ra.Pts[0], ra.Pts[1], ra.Pts[2], out mid, out rad);
+                    check("Arc end on its start: the same circle, closed", Math.Round(mid.X) + "," + Math.Round(mid.Y) + "|" + Math.Round(rad) + "|" + Math.Round(Geo.ArcLength(ra.Pts[0], ra.Pts[1], ra.Pts[2])) + "|" + (ra.Pts[0] == ra.Pts[2]),
+                          "0,0|100|628|True");
+                    string spares = Path.Combine(Recent.Root, "selftest-spare.snapm");
+                    foreach (string n in new[] { "", ".saving", ".1a2b3c4d.saving", ".saving.123.kept", ".notes" }) File.WriteAllText(spares + n, "x");
+                    Recent.RemoveSpares(spares);
+                    check("Cut-off copies go; the project, a set-aside copy and other files stay", Directory.GetFiles(Recent.Root, "selftest-spare*").Length.ToString(), "3");
+                    ra.Mode = 8; ra.LabelShow = 0;
+                    Shape was = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { ra }))[0];
+                    check("Text only saved by a test build is still text only", was.Mode + "|" + was.LabelShow, "7|2");
+                    string before = Path.Combine(Recent.Root, "selftest-old-settings");
+                    Directory.CreateDirectory(Path.Combine(before, "Closed drawings"));
+                    File.WriteAllText(Path.Combine(before, "Closed drawings", "20200101-000000-000 old.snapm"), "x");
+                    Recent.MoveOld(before);
+                    string moved = Path.Combine(Recent.ClosedFolder, "20200101-000000-000 old.snapm");
+                    check("Closed drawings kept beside the program move away", File.Exists(moved) + "|" + Directory.Exists(Path.Combine(before, "Closed drawings")), "True|False");
+                    File.Delete(moved);
+                }
+                Shape fp = new Shape(); fp.Kind = ShapeKind.Coord; fp.Pts.Add(new PointF(20, 90)); fp.Pts.Add(new PointF(100, 40));
+                fp.Stroke = Color.Blue; fp.Fill = Color.Lime; fp.Width = 1.5f; fp.FontSize = 14;
+                Func<int, int> green = opacity =>
+                {
+                    fp.FillOpacity = opacity;
+                    int n = 0;
+                    using (Bitmap white = Canvas.BlankImage(200, 120, Color.White))
+                    using (Bitmap flat = Renderer.Flatten(white, new List<Shape> { fp }, new ScaleInfo(), null, null))
+                        for (int x = 0; x < flat.Width; x++)
+                            for (int y = 0; y < flat.Height; y++) { Color px = flat.GetPixel(x, y); if (px.G > 200 && px.R < 80 && px.B < 80) n++; }
+                    return n;
+                };
+                check("Point label box takes the fill colour and opacity", (green(0) == 0) + "|" + (green(100) > 200), "True|True");
+            }
+            {
+                o.Mode = 1; c.Mode = 2;
+                ScaleInfo zs = new ScaleInfo(); zs.OriginY = 100;
+                string z = Renderer.CoordLabel(c, "C1", zs, o);
+                MeasureRow row = Measure.Rows(new List<Shape> { o, c }, zs, false)[0];
+                check("Elevation: a point shows Z only, from the origin's level", z + "|" + row.Type + "|" + row.Value + "|" + row.X.HasValue + row.Y.HasValue,
+                      "Z " + zs.Fmt(80) + " px|Level|80|FalseFalse");
+                using (Canvas zc = new Canvas())
+                {
+                    o.Mode = 0; zc.Shapes.Add(o);
+                    zc.ToggleElevation();
+                    string on = zc.Elevation.ToString();
+                    string offered = "";
+                    zc.AskText = (title, initial) => { offered = initial; return "1200"; };
+                    zc.SetOriginValue();
+                    on += "|" + offered + "|" + zc.Scale.OriginY + "|" + zc.Scale.OriginX;
+                    zc.ToggleElevation();
+                    check("Elevation: switched on the origin, one number sets its level", on + "|" + zc.Elevation, "True|0|1200|0|False");
+                }
+            }
             check("Symbol text: one to twelve characters on one line", EditorForm.SymbolOk("Ø") + "," + EditorForm.SymbolOk("") + "," + EditorForm.SymbolOk("a\nb") + "," + EditorForm.SymbolOk(new string('x', 13)), "True,False,False,False");
             check("Typed opacity", EditorForm.ParsePercent("75 %") + "," + EditorForm.ParsePercent(" 120 ") + "," + EditorForm.ParsePercent("abc"), "75,100,-1");
             using (Bitmap pic = Canvas.BlankImage(300, 200, Color.White))
@@ -1236,10 +1839,10 @@ namespace SnapMeasure
             {
                 Shape ao = Mk(cv, Tool.Area, 600, 500, 800, 500, 800, 650, 600, 650); ao.Mode = 2;
                 cv.Sel.Clear(); cv.Sel.Add(ao);
-                cv.SetAreaClosed(false);
+                ao.Kind = ShapeKind.Perimeter; ao.Mode = 1; ao.FromArea = 3;     // as 1.3.0 saved it
                 List<Shape> rto = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { ao }));
                 string o1 = ao.Kind + "|" + ao.IsOpenPath + "|" + (rto.Count == 1 ? rto[0].Kind + "/" + rto[0].FromArea : "-");
-                cv.SetAreaClosed(true);
+                cv.CloseOldAreas();
                 check("Area tool open / closed", o1 + "|" + ao.Kind + "/" + ao.Mode + "/" + ao.FromArea, "Perimeter|True|Perimeter/3|Area/2/0");
                 cv.Sel.Clear(); cv.Shapes.Remove(ao);
             }
@@ -1720,7 +2323,7 @@ namespace SnapMeasure
             List<Shape> rtAc = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { ac }));
             check("AutoCAD line ends: list + round-trip",
                   Icons.HeadMenu.Length + "/" + Icons.HeadNames.Length + "/" + Icons.HeadIndex(10) + "/" + Icons.HeadIndex(8) + "/" + Icons.HeadName(8) + "/" + rtAc[0].HeadStart + "/" + rtAc[0].HeadEnd,
-                  "15/15/1/-1/Diamond/19/14");
+                  "15/15/0/-1/Diamond/19/14");
             using (Bitmap sl = new Bitmap(120, 30))
             using (Graphics gs = Graphics.FromImage(sl))
             {
@@ -2464,8 +3067,14 @@ namespace SnapMeasure
                 int shown = 0; foreach (string mk in App.MenuKeys) if (App.MenuHas(mk)) shown++;
                 bool other = (App.MenuHas("paint") || App.MenuHas("print")) && shown > (App.MenuHas("paint") ? 1 : 0) + (App.MenuHas("print") ? 1 : 0);
                 check("After-capture menu items", cm.Items.Count.ToString(), (shown + 2 + (other ? 1 : 0)).ToString());
+                // 1.4.4: a CAD program gets the focus back only after the menu has closed
+                int handed = 0;
+                var pending = typeof(App).GetField("captureMenuClosed", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+                pending.SetValue(null, (Action)(() => handed++));
+                int early = handed;
                 cm.Close();                  // closed without a choice: keeps nothing
-                Application.DoEvents();
+                for (int i = 0; i < 10; i++) { Thread.Sleep(60); Application.DoEvents(); }
+                check("Capture menu: focus handed back once, after closing", early + "|" + handed + "|" + (pending.GetValue(null) == null), "0|1|True");
             }
             catch (Exception ex) { check("1.4 snapshots", ex.Message, "ok"); }
             finally { Usage.DemoCount = 0; }
@@ -2545,6 +3154,13 @@ namespace SnapMeasure
             V143Side(check);
             V143Tools(check, dir);
             V143Small(check);
+            V144Drawing(check);
+            V144Files(check, dir);
+            V144Languages(check);
+            V144Fixes(check, dir);
+            V144Switches(check);
+            V144Review(check, dir);
+            V144Pictures(dir);
             File.WriteAllText(Path.Combine(dir, "selftest.txt"), log.ToString());
         }
     }

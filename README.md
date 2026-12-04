@@ -1,11 +1,11 @@
 <img src="docs/icon.png" alt="SnapMeasure icon: a capture frame with an amber measuring arrow" width="96" align="right">
 
-# SnapMeasure 1.4.3
+# SnapMeasure 1.5.0
 
 Portable screenshot and **quantity takeoff** tool: **dimensions, areas with cut-outs, path lengths, perimeters, angles, counts,
 drawing scales**, mark-up (clouds, stamps, text markup, notes), **PDF pages**, **OCR** and **scrolling capture**,
-plus an **on-screen ruler and protractor** that float over any app. In English and 한국어 (Korean).
-One file, `SnapMeasure.exe` (~700 KB). No installer, no admin rights. It runs on any Windows 10/11 PC
+plus an **on-screen ruler and protractor** that float over any app. In English, 한국어 (Korean), 日本語 (Japanese) and Español (Spanish).
+One file, `SnapMeasure.exe` (~800 KB). No installer, no admin rights. It runs on any Windows 10/11 PC
 (it uses the .NET Framework 4.x, the PDF reader and the text recognition that are built into Windows).
 **Download:** install it from the [Microsoft Store](https://apps.microsoft.com/detail/9pgk12tn6wqj?mode=direct) (signed, updates
 itself, no "Windows protected your PC" warning), take `SnapMeasure.exe` (or the portable zip) from the [Releases](../../releases)
@@ -20,11 +20,53 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
 * **Measure anything you can see on screen:** a PDF in any viewer, a drawing in AutoCAD or Revit, a web map, a photo. No import, no file conversion.
 * **A real takeoff, not just a ruler:** calibrated scales (1:50 on A1, or from a known length), areas with cut-outs (gross, openings, net),
   lengths, perimeters, angles, radius and arc length, counts. **Every value goes to Excel in one click.**
-* **Free and light:** no subscription, no account, no ads, no telemetry. One ~700 KB exe that runs without installing,
+* **Free and light:** no subscription, no account, no ads, no telemetry. One ~800 KB exe that runs without installing,
   or the signed Microsoft Store version that updates itself. Paid takeoff software is great for full projects; SnapMeasure is
   for the quick check, the markup for a colleague, and the takeoff from a screenshot.
 
 **See it in 40 seconds:** [the trailer](docs/SnapMeasure-trailer.mp4) · **New to SnapMeasure?** Read the [Quick user guide](docs/USER-GUIDE.md).
+
+**What's new in 1.5.0:**
+
+* **Elevations:** right-click the coordinate origin or a point → *Show Z only*: points show their height Z from the origin
+  instead of X / Y. Double-click the origin to give it a level.
+* **Typed labels** take the place of the automatic name (A1, L1, R1, C1 …) on the picture; the list keeps both. *Show* (area, radius, length) lists
+  *All* first and *None* last; *Text only* leaves just your text. The list on the right keeps the same value. A typed angle label now shows above its angle.
+* **Double-click** a side of an area, perimeter or cut-out to add a node; double-click the value box to edit the label.
+* **Full circle:** drag one end of an arc or radius onto the other. To draw one: click
+  the start, the opposite side, then the start again. `Ctrl+Z` opens it again.
+* **Coordinate points:** *Fill* and *Opacity*
+  colour the label box, and a copy of the origin becomes an ordinary point.
+* **Select similar:** right-click a shape to select every shape of that type; `Ctrl`+click takes one out again.
+* **Letter keys in the right-click menu:** press the underlined letter (`C` copy, `D` duplicate, `S` select similar …).
+* **Snap to the lines you drew:** endpoint, midpoint, nearest, perpendicular and intersection, with a marker and its name,
+  for Line, Arrow, Dimension, Length, Perimeter, Area and Angle. While drawing, the angle to a touched line is shown.
+  `Alt` switches snapping off. Arc, Freehand
+  (start and end), Cut-out and the markers snap too; circles, arcs, clouds, freehand strokes and cut-out edges can be
+  snapped to (nearest and intersection on curves).
+* **SNAP (`F3`) and ORTHO (`F8`)** icon buttons in the status bar, beside the capture count, as in CAD: ORTHO keeps lines level or upright and `Shift`
+  flips it. With `Shift` holding an angle, the angle wins over snapping. *Rulers* and *Keep inside* moved down beside them.
+* **Add or remove nodes:** right-click a corner or side of an area, perimeter, polygon or cut-out.
+* **Type a length or angle** while drawing, as in CAD: `1200`, `1200<45` or `<45`, then `Enter`. Lengths are in your scale's
+  unit; angles run counter-clockwise from the right. Line, Arrow and Dimension also work with two clicks instead of a drag.
+* **Markers** snap to guides. Select several and right-click to line them up (level or upright) or space them evenly.
+* **Check calibration:** right-click one dimension or line over a second known length → type it → see the difference in %.
+* **Recent files:** in the tray menu and under the `▾` beside *Open*.
+* **Reopen closed drawing** (tray menu): editable copies of the last 5 closed drawings that were not saved as a `.snapm`
+  project, also after *Don't save*. A copy keeps the original picture, also under pixelated areas. Switch it off or clear it
+  in *Settings → Output*.
+* If a save was cut off, opening the project offers the newer unfinished copy.
+* *Settings → Output* can **ask for a name** the first time you save a drawing (off by default).
+* **日本語 (Japanese)** and **Español (Spanish)** interface (*Settings → General → Language*). Both are first translations;
+  corrections are welcome.
+* Fixed: over CAD programs such as Rhino, the menu after a capture could vanish at once.
+* Fixed: if *Save as*, *Print*, saving or copying after a capture is cancelled or fails, the picture now opens in the
+  editor instead of being lost.
+* Fixed: a cut-out that sticks out of its area or overlaps another is refused (older drawings: *check cut-outs* in the
+  list), so the net area is not reduced too much.
+* Fixed: where the point separates thousands, `1.200` is refused instead of being read as 1.2; a typed length that can't be
+  read places nothing.
+* Fixed: a typed name such as `plan.png` no longer saves as `plan.png.png`; more messages are translated.
 
 **What's new in 1.4.3:**
 
@@ -146,7 +188,7 @@ pan and zoom on large drawings, a Stop button for scrolling capture and hollow p
 * **Tool column in order of work:** Measure (calibrate first), Count, Draw (lines, then shapes), Highlight, Text, Tools.
   It stays one column: on a short window or a large display scale the group titles become thin dividers and the icons get smaller, and if it still
   does not fit, the column scrolls with the mouse wheel.
-* **Keep inside** (lock button next to *Zoom to area*, `Ctrl+L`): drawing, moving, pasting, resizing and turning all stay
+* **Keep inside** (lock button in the status bar, `Ctrl+L`): drawing, moving, pasting, resizing and turning all stay
   inside the screenshot (or its crop), and the view no longer scrolls past the picture. Nothing is moved: whatever lies outside
   the picture is hidden until you unlock. Off by default; *Settings → General* sets whether new editors start locked.
 * **Area tool** (`M`) always measures a closed area; use **Length** (`W`) for an open run.
@@ -307,8 +349,8 @@ Open them from the tray menu or **Add-ons ▾ → On-screen ruler / On-screen pr
 **Line ends:** right-click a line, arrow or dimension → *Start head* / *End head* (with pictures), or *Swap start / end heads*.
 The same choices are on the style bar.
 
-**Labels and counts:** double-click a measurement to label it (e.g. *Spandrel L01*), or a marker to say what its series counts
-(e.g. *Blind panel*). Double-clicking a row in the list on the right does the same.
+**Labels and counts:** double-click a measurement to label it (e.g. *Spandrel L01*; on areas and lengths, double-click the value
+box, since a side adds a node), or a marker to say what its series counts (e.g. *Blind panel*). Double-clicking a row in the list on the right does the same.
 *Copy measurements (for Excel)* gives one row per item: Name, Type, Value, Unit, Perimeter, Gross, Cut-outs, Label, X, Y –
 including the marker counts and the notes.
 
@@ -351,7 +393,7 @@ Border, drop shadow and torn edge apply to the cropped picture.
 
 ## Rulers & guides
 Rulers run along the top and left. They read in your scale units (px, mm, m …), and a red mark follows the mouse.
-**Drag from a ruler** to place a guide; points snap to guides.
+**Drag from a ruler** to place a guide; points and markers snap to guides.
 Guides are magenta. Drag a guide to move it, or drag it back onto the ruler to delete it. `Ctrl+R` or **View ▾ → Rulers** shows or hides the rulers.
 
 ## Image menus and view
@@ -366,6 +408,7 @@ The **Measurements & counts** list → *Copy measurements* pastes straight into 
 
 **Save:** `Ctrl+S` saves to *Pictures\SnapMeasure* (or the folder you choose in **Settings**). `Ctrl+Shift+S` saves as PNG, JPG, BMP, GIF, TIFF, PDF or ICO,
 or as **.snapm**, which stays fully editable and keeps the crop and guides.
+Tick *Ask for a name* in *Settings → Output* to name each drawing at its first `Ctrl+S`.
 
 **Pin** (`Ctrl+P`) keeps a copy of the image on top of other windows. You can:
 * drag its edges or corners to resize it (it keeps its proportions);
@@ -382,7 +425,11 @@ or as **.snapm**, which stays fully editable and keeps the crop and guides.
 * DLLs are loaded only from System32, never from the exe's folder (DLL planting).
   The build uses ASLR (high-entropy), DEP and an asInvoker manifest, so no admin rights are needed.
 * No telemetry and no installer. The only time SnapMeasure goes online is when you click *Check for updates* in the About window
-  (it asks GitHub for the latest release number). Nothing is written outside the exe folder or the chosen save folder.
+  (it asks GitHub for the latest release number). Nothing is written outside the exe folder (or `%APPDATA%\SnapMeasure` when that folder
+  is read-only) or the chosen save folder.
+* Editable copies of the last 5 closed drawings not saved as `.snapm` are kept in `%LOCALAPPDATA%SnapMeasureClosed drawings`, for
+  *Reopen closed drawing*. They hold the original picture, also under pixelated areas. Switch this off or clear it in
+  *Settings → Output*.
 * PDF pages and text recognition use the components built into Windows 10/11; nothing is downloaded.
 
 ## Greenshot weak spots and what SnapMeasure does instead
@@ -402,7 +449,7 @@ Not included (yet): upload plugins.
 ## Build from source
 Run `build.cmd`. It uses `csc.exe` from `C:\Windows\Microsoft.NET\Framework64\v4.0.30319` and the Windows metadata in
 `C:\Windows\System32\WinMetadata`, so nothing needs installing.
-`build.cmd test` builds a copy that also holds the self-test; `SnapMeasure.exe --selftest <folder>` then runs the 304 built-in checks.
+`build.cmd test` builds a copy that also holds the self-test; `SnapMeasure.exe --selftest <folder>` then runs the 376 built-in checks.
 The normal `build.cmd` leaves the test code out of the exe.
 The icon is drawn in code (`AppIcon.Render` in `src/App.cs`). After changing it, delete `app.ico` and run `build.cmd`:
 it writes a new multi-size `app.ico` (16–256 px) and builds it into the exe. `docs/icon.png` is the 256 px picture used above.

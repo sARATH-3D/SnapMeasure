@@ -82,7 +82,7 @@ namespace SnapMeasure
 
         public static string CountText
         {
-            get { Load(); int n = DemoCount > 0 ? DemoCount : captures; return n.ToString("N0", CultureInfo.CurrentCulture) + " " + Lang.T(n == 1 ? "capture" : "captures"); }
+            get { Load(); int n = DemoCount > 0 ? DemoCount : captures; return string.Format(Lang.T(n == 1 ? "{0} capture" : "{0} captures"), n.ToString("N0", CultureInfo.CurrentCulture)); }
         }
 
         /// <summary>Self-test only: show this count without touching the real stats file.</summary>

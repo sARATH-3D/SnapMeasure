@@ -409,6 +409,8 @@ namespace SnapMeasure
                     if (m != null && m.Enabled) AddCommand(all, m, menu.Text, m.PerformClick);
                 }
             }
+            foreach (ToolStripButton b in new[] { bSnap, bOrtho, bRulers, bLock })      // the switches in the status bar
+                if (b != null) AddCommand(all, b, "", b.PerformClick);
             return all;
         }
 

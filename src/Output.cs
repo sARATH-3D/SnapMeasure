@@ -55,7 +55,7 @@ namespace SnapMeasure
         {
             if (url != RepoUrl && url != ReleasesUrl && url != IssuesUrl && url != StoreUrl && url != SupportUrl) return;   // only our own pages
             try { Process.Start(url); }
-            catch (Exception ex) { MessageBox.Show("Couldn't open the browser: " + ex.Message, Name); }
+            catch (Exception ex) { MessageBox.Show(Lang.T("Couldn't open the browser:") + " " + ex.Message, Name); }
         }
     }
 
