@@ -71,6 +71,11 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
 * Fixed: where the point separates thousands, `1.200` is refused instead of being read as 1.2; a typed length that can't be
   read places nothing.
 * Fixed: a typed name such as `plan.png` no longer saves as `plan.png.png`; more messages are translated.
+* Fixed: when Windows restarts or updates, or the Store updates SnapMeasure, an unsaved drawing no longer holds it up with
+  "Save your drawing?" (Windows reported that as a hang): the drawing is kept under *Reopen closed drawing*.
+* Fixed: with *Keep inside* on, a pasted picture that sticks out over the edge no longer jumps when you drag it.
+* Coordinate points can also show no label (*None*); an oval resized from a corner keeps its centre.
+* Fonts, menus, timers and pictures are freed properly, so long sessions use less memory.
 
 **What's new in 1.4.3:**
 
