@@ -21,8 +21,10 @@
   </Dependencies>
   <Resources>
     <Resource Language="en-us" />
-    <!-- the app has a Korean interface (Settings → General → Language): the Store then asks for a Korean listing too -->
+    <!-- the app's interface languages (Settings → General → Language): the Store then asks for a listing in each -->
     <Resource Language="ko-kr" />
+    <Resource Language="ja-jp" />
+    <Resource Language="es-es" />
   </Resources>
   <Applications>
     <Application Id="SnapMeasure" Executable="SnapMeasure.exe" EntryPoint="Windows.FullTrustApplication">
