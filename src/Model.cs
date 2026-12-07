@@ -155,6 +155,8 @@ namespace SnapMeasure
         // render cache (pixelate); not serialized
         public Bitmap Cache;
         public string CacheKey;
+        /// <summary>Frees the render cache; it is built again at the next paint.</summary>
+        public void ClearCache() { if (Cache != null) Cache.Dispose(); Cache = null; CacheKey = null; }
 
         public Shape Clone()
         {
@@ -392,7 +394,7 @@ namespace SnapMeasure
         }
 
         /// <summary>Start angle and sweep (radians) of the arc from a through b to c around 'centre'.</summary>
-        static void ArcAngles(PointF a, PointF b, PointF c, PointF centre, out double start, out double sweep)
+        internal static void ArcAngles(PointF a, PointF b, PointF c, PointF centre, out double start, out double sweep)
         {
             start = Math.Atan2(a.Y - centre.Y, a.X - centre.X);
             if (Dist(a, c) < 0.01f) { sweep = 2 * Math.PI; return; }
@@ -692,11 +694,11 @@ namespace SnapMeasure
             float tol = Math.Max(1.5f, 0.002f * Geo.Dist(new PointF(minX, minY), new PointF(maxX, maxY)));
             List<PointF> mine = Samples(cut);
             if (mine.Exists(p => !Geo.InPolygon(p, outline) && EdgeDist(p, outline) > tol) || EdgesCross(cut, outline, tol))
-                return "The cut-out must stay inside the area – it was not added";
+                return Lang.T("The cut-out must stay inside the area – it was not added");
             foreach (List<PointF> h in others)
                 if (EdgesCross(cut, h, tol) || mine.Exists(p => Geo.InPolygon(p, h) && EdgeDist(p, h) > tol) ||
                     Samples(h).Exists(p => Geo.InPolygon(p, cut) && EdgeDist(p, cut) > tol))
-                    return "The cut-out overlaps another one – it was not added";
+                    return Lang.T("The cut-out overlaps another one – it was not added");
             return null;
         }
 
@@ -955,6 +957,12 @@ namespace SnapMeasure
             foreach (List<FxCopy> list in new[] { grayCopies, pixCopies, blurCopies })
                 for (int i = list.Count - 1; i >= 0; i--)
                     if (ReferenceEquals(list[i].For, img)) { list[i].Img.Dispose(); list.RemoveAt(i); }
+            if (picsCache != null && ReferenceEquals(picsFor, img))      // the picture-with-pasted-pictures made from it goes too
+            {
+                Bitmap p = picsCache;
+                picsCache = null; picsFor = null; picsKey = null;
+                ReleaseCache(p); p.Dispose();
+            }
         }
 
         /// <summary>A grayscale copy of the picture, kept while the picture is the same.</summary>
@@ -1306,14 +1314,14 @@ namespace SnapMeasure
             return s.LabelShow == 1 ? value : LabelHead(name, s) + value;
         }
 
-        /// <summary>A coordinate point's label. Mode: 0 = name and value, 1 = name only, 2 = value only.
+        /// <summary>A coordinate point's label. Mode: 0 = name and value, 1 = name only, 2 = value only, 3 = none (the cross alone).
         /// A typed label takes the place of the automatic name (C1) on the picture; the list keeps the name.
         /// The origin's Mode 1 = elevation: the value is Z only.</summary>
         internal static string CoordLabel(Shape s, string name, ScaleInfo sc, Shape origin)
         {
             string head = string.IsNullOrEmpty(s.Text) ? name ?? "" : s.Text;
             string val = origin == null ? "no origin – place one with the coordinate tool" : origin.Mode == 1 ? sc.Level(s.Pts[0], origin.Pts[0]) : sc.Coord(s.Pts[0], origin.Pts[0]);
-            return s.Mode == 1 ? head : (s.Mode == 2 ? val : head + "\n" + val);
+            return s.Mode == 3 ? "" : s.Mode == 1 ? head : (s.Mode == 2 ? val : head + "\n" + val);
         }
 
         public static void DrawAll(Graphics g, List<Shape> shapes, Bitmap img, ScaleInfo sc, Shape skip)
@@ -1783,9 +1791,9 @@ namespace SnapMeasure
                         {
                             g.DrawLine(p, c.X - r, c.Y - r, c.X + r, c.Y + r);
                             g.DrawLine(p, c.X - r, c.Y + r, c.X + r, c.Y - r);
-                            using (Pen lp = new Pen(sCol, Math.Max(1f, w * 0.6f))) g.DrawLine(lp, c, lab);
+                            if (s.Mode != 3) using (Pen lp = new Pen(sCol, Math.Max(1f, w * 0.6f))) g.DrawLine(lp, c, lab);
                         }
-                        DrawBoxR(g, name ?? "", lab, GetFont(s.FontSize, false), A(s.Stroke, 100), A(s.Fill, s.FillOpacity));
+                        if (s.Mode != 3) DrawBoxR(g, name ?? "", lab, GetFont(s.FontSize, false), A(s.Stroke, 100), A(s.Fill, s.FillOpacity));
                         break;
                     }
                 case ShapeKind.Stamp:
@@ -2953,7 +2961,7 @@ namespace SnapMeasure
                     }
                 case ShapeKind.Coord:
                     h.Add(new Handle(s.Pts[0], HKind.Point, 0));
-                    if (s.Pts.Count > 1) h.Add(new Handle(s.Pts[1], HKind.Tail, 1));
+                    if (s.Pts.Count > 1 && s.Mode != 3) h.Add(new Handle(s.Pts[1], HKind.Tail, 1));
                     break;
                 case ShapeKind.Arc:
                 case ShapeKind.Radius:
@@ -3036,7 +3044,7 @@ namespace SnapMeasure
                 case HKind.HolePoint:
                     {
                         int hi = h.Index / HoleStride, pi = h.Index % HoleStride;
-                        if (s.Holes != null && hi < s.Holes.Count && pi < s.Holes[hi].Count) { s.Holes[hi][pi] = p; s.Cache = null; }
+                        if (s.Holes != null && hi < s.Holes.Count && pi < s.Holes[hi].Count) { s.Holes[hi][pi] = p; s.ClearCache(); }
                         break;
                     }
                 case HKind.DimOffset:
@@ -3079,7 +3087,7 @@ namespace SnapMeasure
                             float r0 = Renderer.MarkerRadius(orig), hw0 = Renderer.MarkerHalfWidth(orig);
                             float half = Math.Max(Math.Abs(p.X - c.X) * r0 / hw0, Math.Abs(p.Y - c.Y));
                             s.FontSize = Math.Max(6f, Math.Min(300f, half / 0.9f));
-                            s.Cache = null;
+                            s.ClearCache();
                             break;
                         }
                         if (s.Kind == ShapeKind.Text)
@@ -3124,6 +3132,17 @@ namespace SnapMeasure
                             l = Math.Min(ax, ex); rt = Math.Max(ax, ex); t = Math.Min(ay, ey); bt = Math.Max(ay, ey);
                         }
                         RectangleF nr = RectangleF.FromLTRB(Math.Min(l, rt), Math.Min(t, bt), Math.Max(l, rt), Math.Max(t, bt));
+                        if (orig.Kind == ShapeKind.Ellipse)
+                        {
+                            // 1.5.0: a circle or oval grows both ways, its centre stays
+                            float hw = i == 1 || i == 5 ? r.Width / 2f : Math.Abs(lp.X - c0.X), hh = i == 3 || i == 7 ? r.Height / 2f : Math.Abs(lp.Y - c0.Y);
+                            if (shift && i % 2 == 0 && r.Width > 0 && r.Height > 0)
+                            {
+                                float k = Math.Max(hw / r.Width, hh / r.Height);
+                                hw = r.Width * k; hh = r.Height * k;
+                            }
+                            nr = RectangleF.FromLTRB(c0.X - hw, c0.Y - hh, c0.X + hw, c0.Y + hh);
+                        }
                         PointF wc = Geo.Rot(Geo.Center(nr), c0, a);
                         s.Pts[0] = new PointF(wc.X - nr.Width / 2f, wc.Y - nr.Height / 2f);
                         s.Pts[1] = new PointF(wc.X + nr.Width / 2f, wc.Y + nr.Height / 2f);
@@ -3158,7 +3177,7 @@ namespace SnapMeasure
             if (s.Kind == ShapeKind.Coord)
             {
                 RectangleF a = new RectangleF(s.Pts[0].X - s.FontSize, s.Pts[0].Y - s.FontSize, 2 * s.FontSize, 2 * s.FontSize);
-                if (s.Pts.Count > 1)
+                if (s.Pts.Count > 1 && s.Mode != 3)
                 {
                     PointF l = s.Pts[1];
                     RectangleF lb = new RectangleF(l.X - s.FontSize * 5, l.Y - s.FontSize * 1.4f, s.FontSize * 10, s.FontSize * 2.8f);
@@ -3226,7 +3245,7 @@ namespace SnapMeasure
                     }
                 case ShapeKind.Coord:
                     if (Geo.Dist(p, s.Pts[0]) <= s.FontSize * 0.8f + tol) return true;
-                    if (s.Pts.Count > 1)
+                    if (s.Pts.Count > 1 && s.Mode != 3)
                     {
                         RectangleF lb = new RectangleF(s.Pts[1].X - s.FontSize * 4, s.Pts[1].Y - s.FontSize * 1.2f, s.FontSize * 8, s.FontSize * 2.4f);
                         return lb.Contains(p);
@@ -3613,7 +3632,7 @@ namespace SnapMeasure
         public static void CheckImageSize(int w, int h)
         {
             if (w < 1 || h < 1 || w > MaxImageSide || h > MaxImageSide || (long)w * h > MaxImagePixels)
-                throw new InvalidDataException("The image is too large (" + w + " × " + h + " px).");
+                throw new InvalidDataException(string.Format(Lang.T("The image is too large ({0} × {1} px)."), w, h));
         }
 
         static string Trunc(string s, int max) { s = s ?? ""; return s.Length > max ? s.Substring(0, max) : s; }
@@ -3894,12 +3913,17 @@ namespace SnapMeasure
 
         /// <summary>For File Explorer: the stored preview of a project, read from the start of the file without
         /// loading the rest. Older projects have none: then the clean picture is used.</summary>
+        internal const long PreviewMaxChars = 32L * 1024 * 1024;
+
         public static Bitmap ReadPreview(Stream s)
         {
             XmlReaderSettings set = new XmlReaderSettings();
             set.DtdProcessing = DtdProcessing.Prohibit;
             set.XmlResolver = null;
             set.IgnoreWhitespace = true;
+            // runs inside Explorer: a damaged or huge file must not take its memory (the preview is near the start;
+            // an older project's whole picture up to about 24 MB still makes a thumbnail)
+            set.MaxCharactersInDocument = PreviewMaxChars;
             using (XmlReader r = XmlReader.Create(s, set))
             {
                 if (!r.ReadToFollowing("snapmeasure")) return null;
@@ -3927,7 +3951,7 @@ namespace SnapMeasure
             XmlDocument doc;
             using (StreamReader sr = new StreamReader(path)) doc = SafeXml(sr);
             XmlElement root = doc.DocumentElement;
-            if (root == null || root.Name != "snapmeasure") throw new InvalidDataException("Not a SnapMeasure project file.");
+            if (root == null || root.Name != "snapmeasure") throw new InvalidDataException(Lang.T("Not a SnapMeasure project file."));
             sc.Unit = root.GetAttribute("unit");
             if (sc.Unit == "") sc.Unit = "px";
             double upp;
@@ -3955,7 +3979,7 @@ namespace SnapMeasure
             sc.LetterStart = Math.Max(1, Math.Min(18278, sc.LetterStart));
             sc.MarkerStart = Math.Max(0, Math.Min(ScaleInfo.MaxMarkerStart, sc.MarkerStart));
             XmlNode imgNode = root.SelectSingleNode("image");
-            if (imgNode == null) throw new InvalidDataException("The project has no image.");
+            if (imgNode == null) throw new InvalidDataException(Lang.T("The project has no image."));
             Bitmap img = DecodeImage(imgNode.InnerText);
             string[] ar = root.GetAttribute("addedRoom").Split(',');
             if (ar.Length == 4)

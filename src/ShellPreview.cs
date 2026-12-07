@@ -327,15 +327,18 @@ namespace SnapMeasure
                 try
                 {
                     Guid iid = typeof(IShellItemImageFactory).GUID;
-                    IShellItemImageFactory f;
-                    SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out f);
-                    foreach (int size in new[] { 256, 96 })
+                    IShellItemImageFactory f = null;
+                    try
                     {
-                        IntPtr h;
-                        f.GetImage(new ThumbSize { cx = size, cy = size }, 0x8, out h);    // SIIGBF_THUMBNAILONLY
-                        DeleteObject(h);
+                        SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out f);
+                        foreach (int size in new[] { 256, 96 })
+                        {
+                            IntPtr h;
+                            f.GetImage(new ThumbSize { cx = size, cy = size }, 0x8, out h);    // SIIGBF_THUMBNAILONLY
+                            if (h != IntPtr.Zero) DeleteObject(h);
+                        }
                     }
-                    Marshal.ReleaseComObject(f);
+                    finally { if (f != null) Marshal.ReleaseComObject(f); }
                 }
                 catch (Exception) { }        // no thumbnail is not worth a message
             });
@@ -355,7 +358,7 @@ namespace SnapMeasure
     internal sealed class ComReadStream : Stream
     {
         readonly IStream s;
-        readonly IntPtr count = Marshal.AllocCoTaskMem(4);
+        IntPtr count = Marshal.AllocCoTaskMem(4);
         public ComReadStream(IStream s) { this.s = s; }
         public override bool CanRead { get { return true; } }
         public override bool CanSeek { get { return false; } }
@@ -375,7 +378,11 @@ namespace SnapMeasure
             if (offset != 0 && got > 0) Buffer.BlockCopy(tmp, 0, buffer, offset, got);
             return got;
         }
-        protected override void Dispose(bool disposing) { Marshal.FreeCoTaskMem(count); base.Dispose(disposing); }
+        protected override void Dispose(bool disposing)
+        {
+            if (count != IntPtr.Zero) { Marshal.FreeCoTaskMem(count); count = IntPtr.Zero; }     // a second Dispose must not free it again
+            base.Dispose(disposing);
+        }
     }
 
     [ComImport, Guid("b824b49d-22ac-4161-ac8a-9916e8fa3f7f"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -427,6 +434,7 @@ namespace SnapMeasure
 
         void IInitializeWithStream.Initialize(IStream stream, uint mode)
         {
+            if (pic != null) { pic.Dispose(); pic = null; }
             try { pic = ShellPreview.Read(stream); }
             finally { Marshal.ReleaseComObject(stream); }
         }
@@ -470,6 +478,7 @@ namespace SnapMeasure
 
         void IInitializeWithStream.Initialize(IStream stream, uint mode)
         {
+            if (pic != null) { pic.Dispose(); pic = null; }
             try { pic = ShellPreview.Read(stream); }
             catch (Exception) { pic = null; }
             finally { Marshal.ReleaseComObject(stream); }

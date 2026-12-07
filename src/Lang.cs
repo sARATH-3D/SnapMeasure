@@ -24,6 +24,8 @@ namespace SnapMeasure
         }
 
         public static bool Korean { get { return Code == "ko"; } }
+        /// <summary>A translation in Latin letters: a menu's letter key is one of its own letters, never added in brackets.</summary>
+        public static bool OwnLetters { get { return Code == "es"; } }
 
         public static string UiFamily { get { return Korean ? "Malgun Gothic" : Code == "ja" ? "Yu Gothic UI" : "Segoe UI"; } }
 
@@ -46,8 +48,9 @@ namespace SnapMeasure
                 try
                 {
                     using (Stream s = typeof(Lang).Assembly.GetManifestResourceStream("SnapMeasure." + code + ".txt"))
-                    using (StreamReader r = new StreamReader(s, Encoding.UTF8))
                     {
+                        if (s == null) return table;        // not built in: English
+                        StreamReader r = new StreamReader(s, Encoding.UTF8);
                         string line;
                         while ((line = r.ReadLine()) != null)
                         {

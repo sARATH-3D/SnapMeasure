@@ -19,7 +19,7 @@ Start with Windows	Windows起動時に開始
 Start SnapMeasure in the tray when you sign in, so the capture keys always work	サインイン時にSnapMeasureをトレイに起動し、キャプチャキーを常に使えるようにします
 Settings (capture, output)	設定（キャプチャ、出力）
 Open save folder	保存フォルダーを開く
-About SnapMeasure && shortcuts	SnapMeasureについて && ショートカット
+About SnapMeasure && shortcuts	SnapMeasureについて・ショートカット
 Exit	終了
 SnapMeasure – Print Screen to capture	SnapMeasure – Print Screenでキャプチャ
 New capture	新規キャプチャ
@@ -53,7 +53,7 @@ Mirror vertically	上下反転
 Border	枠線
 Shadow	影
 Drop shadow	ドロップシャドウ
-Torn edge	破れた端
+Torn edge	ちぎれた端
 Invert colours	色を反転
 Adjust	画像調整
 View	表示
@@ -318,11 +318,11 @@ Only copy it to the clipboard (default)	クリップボードにコピーのみ�
 Only save it to the save folder	保存フォルダーに保存のみ
 Copy it and save it (no editor)	コピーして保存（エディターは開かない）
 When the editor opens, also copy the capture to the clipboard	エディターを開くとき、キャプチャをクリップボードにもコピー
-Capture the mouse pointer	マウスポインターも撮る
+Capture the mouse pointer	マウスポインターも含める
 Play a camera sound	カメラ音を鳴らす
 Show a notification when a capture is copied or saved	コピーや保存をしたときに通知を表示
 Show the magnifier while picking an area	範囲選択中は拡大鏡を表示
-milliseconds to wait before capturing (lets menus close)	キャプチャ前の待ち時間（ミリ秒。メニューが閉じるのを待てます）
+milliseconds to wait before capturing (lets menus close)	キャプチャ前の待機時間（ミリ秒・メニューが閉じるまで）
 Editor: match the capture size (open the window just big enough for the picture at 100 %)	エディター: キャプチャの大きさに合わせる（画像が100 %で収まる大きさで開く）
 Save folder	保存フォルダー
 File name	ファイル名
@@ -336,7 +336,7 @@ GIF – 256 colours	GIF – 256色
 TIFF – lossless, for print / archives	TIFF – 可逆圧縮、印刷・保管用
 PDF – one page, for documents	PDF – 1ページ、文書用
 ICO – Windows icon (max 256 px)	ICO – Windowsアイコン（最大256 px）
-Ctrl+S also saves an editable .snapm project next to the picture	Ctrl+Sで画像の横に編集可能な.snapmプロジェクトも保存
+Ctrl+S also saves an editable .snapm project next to the picture	Ctrl+Sで編集可能な.snapmプロジェクトも一緒に保存
 Copy the file path to the clipboard after saving	保存後にファイルのパスをクリップボードへコピー
 Show .snapm projects with their picture in File Explorer (thumbnails and preview pane)	エクスプローラーで.snapmプロジェクトを画像付きで表示（縮小版とプレビューウィンドウ）
 Also in the preview pane (Alt+P), and for projects from other PCs – Windows asks for administrator approval once	プレビューウィンドウ (Alt+P) と他のPCのプロジェクトにも対応 – Windowsが一度だけ管理者の承認を求めます
@@ -381,7 +381,7 @@ Save to the save folder	保存フォルダーに保存
 Styles	スタイル
 Your styles	自分のスタイル
 Remember my styles: new editors start with the colours, line widths, arrowheads, text and font, and marker numbering I used last	自分のスタイルを記憶: 新しいエディターは、最後に使った色、線の太さ、矢じり、文字とフォント、マーカー番号で開始します
-They are saved when you close an editor. Off: every editor starts with SnapMeasure's own styles.	エディターを閉じるときに保存されます。オフ: すべてのエディターはSnapMeasure標準のスタイルで開始します。
+They are saved when you close an editor. Off: every editor starts with SnapMeasure's own styles.	エディターを閉じると保存されます。オフ時はSnapMeasure標準のスタイルで開始します。
 Save current styles	現在のスタイルを保存
 Reset to SnapMeasure's styles	SnapMeasure標準に戻す
 Saved. New editors start with these styles.	保存しました。新しいエディターはこのスタイルで開始します。
@@ -471,7 +471,7 @@ or pick a symbol:	または記号を選択:
 Add space around the picture (pixels):	画像の周りに余白を追加（ピクセル）:
 Background	背景
 Enter a positive number, for example 1200	正の数を入力してください（例: 1200）
-(smaller in short windows)	（低いウィンドウでは小さく表示）
+(smaller in short windows)	（低い窓では縮小）
 Language and appearance apply to new windows; the tray menu changes after a restart.	言語と外観は新しいウィンドウから適用されます。トレイメニューは再起動後に変わります。
 Same as Windows	Windowsと同じ
 Fill colour changed – Ctrl+Z to undo	塗りの色を変更しました – Ctrl+Zで元に戻せます
@@ -618,16 +618,16 @@ Bring to front	最前面へ
 Bring forward	前面へ
 Send backward	背面へ
 Send to back	最背面へ
-Start head	始点の矢じり
-End head	終点の矢じり
-Swap start / end heads	始点と終点の矢じりを入れ替え
+Start head	始点の矢印
+End head	終点の矢印
+Flip	反転
 Label…	ラベル…
 Edit note…	メモを編集…
 Edit stamp text…	スタンプの文字を編集…
 double-click	ダブルクリック
 Make this point the origin (0,0)	この点を原点 (0,0) にする
-Add a cut-out (opening)	開口を追加（切り抜き）
-Add a cut-out (hollow section)	開口を追加（中空部）
+Add a cut-out (opening)	開口（切り抜き）を追加
+Add a cut-out (hollow section)	開口（中空部）を追加
 Remove cut-outs	開口を削除
 Remove crop	トリミングを解除
 Clear guides	ガイドを消去
@@ -637,12 +637,12 @@ Drawing scale   1 :	図面の縮尺   1 :
 Units	単位
 PDF page (exact – SnapMeasure knows the paper size)	PDFのページ（正確 – 用紙サイズが分かります）
 Picture resolution	画像の解像度
-The picture shows the whole sheet width of	画像が用紙の幅全体を写している:
+The picture shows the whole sheet width of	用紙の全幅を画像幅に合わせる:
 landscape	横
 portrait	縦
 1:{0}  →  1 pixel = {1} {2}   (picture width = {3} {2})	1:{0}  →  1ピクセル = {1} {2}   （画像の幅 = {3} {2}）
 Saved scales	保存した縮尺
-Use	使う
+Use	適用
 Save current scale as…	現在の縮尺を名前を付けて保存…
 Size	サイズ
 Width × height	幅 × 高さ
@@ -775,6 +775,8 @@ Endpoint	端点
 Midpoint	中点
 Nearest	近接点
 Perpendicular	垂線
+Quadrant	四半円点
+Tangent	接線
 Intersection	交点
 To the line:	線との角度:
 Align markers level	マーカーを水平に揃える
@@ -824,6 +826,7 @@ Set a scale first (calibrate, or pick a drawing scale above and press OK).	先�
 Origin moved – all coordinates now count from this point	原点を移動しました – 以後の座標はこの点が基準です
 Origin 0,0 placed – now click the points you want coordinates for (Y counts upwards, like CAD)	原点 0,0 を置きました – 座標を知りたい点をクリックしてください (Y は CAD と同じく上向き)
 Can't read that number – type it like 1200 or 12.5	数値を読み取れません – 1200 や 12.5 のように入力してください
+Can't read that size – type it like 1200x800 or 1200	サイズを読み取れません – 1200x800 や 1200 のように入力してください
 Could not read the picture's text:	画像の文字を読み取れませんでした:
 Add one in Settings → Time & language → Language & region (e.g. English with “Optical character recognition”).	設定 → 時刻と言語 → 言語と地域 で追加してください (例: “光学式文字認識” を含む英語)。
 Could not save:	保存できませんでした:
@@ -842,6 +845,11 @@ Snap on (F3)	スナップ オン (F3)
 Snap off (F3)	スナップ オフ (F3)
 Ortho on (F8)	直交 オン (F8)
 Ortho off (F8)	直交 オフ (F8)
+Dynamic input	ダイナミック入力
+Dynamic input: length, angle and hints at the pointer (F12)	ダイナミック入力: ポインタ横に長さ・角度・ヒントを表示 (F12)
+Dynamic input on (F12)	ダイナミック入力 オン (F12)
+Dynamic input off (F12)	ダイナミック入力 オフ (F12)
+dynamic input on / off	ダイナミック入力のオン / オフ
 snap on / off	スナップのオン / オフ
 ortho on / off	直交のオン / オフ
 Add node here	ここに頂点を追加
@@ -866,3 +874,50 @@ Select similar	類似オブジェクトを選択
 Text only	テキストのみ
 drag a corner. Double-click a side to add one, the value box to label. Right-click to remove one.	頂点をドラッグ。辺をダブルクリックで頂点を追加、値の枠をダブルクリックでラベル入力。右クリックで削除。
 value box: label  ·  side: add a node	値の枠: ラベル  ·  辺: 頂点を追加
+# 1.5.0 audit: texts that were still English
+Open in editor	エディターで開く
+Undo crop	トリミングを元に戻す
+Rotate / mirror	回転 / 反転
+Rotate 180°	180°回転
+Drag the part to keep · Esc = cancel	残す部分をドラッグ · Esc = キャンセル
+Scrolling…  move the mouse to pause, Esc or Stop to finish	スクロール中…  マウスを動かすと一時停止、Esc または停止で終了
+Paused – Stop to finish, or point back at the page to go on	一時停止中 – 停止で終了、ページを指すと再開
+■  Stop	■  停止
+{0} would block typing – add Ctrl or Alt, or use PrtSc / F-keys.	{0} は文字入力を妨げます – Ctrl か Alt を加えるか、PrtSc / F キーを使ってください。
+Windows has no text-recognition language installed (Settings → Time & language → Language).	Windows に文字認識の言語がインストールされていません（設定 → 時刻と言語 → 言語）。
+No text found in that area.	その範囲に文字が見つかりません。
+Text copied:	文字をコピーしました:
+Windows did not answer in time.	Windows が時間内に応答しませんでした。
+The Windows component reported:	Windows コンポーネントの報告:
+The rendered page is too large.	描画したページが大きすぎます。
+Windows could not open this PDF (it may be password-protected or damaged).	Windows でこの PDF を開けませんでした（パスワード保護または破損の可能性があります）。
+The PDF has {0} page(s).	この PDF は {0} ページです。
+(Shift = 15° steps)	（Shift = 15°刻み）
+Click a point on the curve, then its end	曲線上の点をクリックし、次に終点をクリック
+Arc {0} · click the end to finish	円弧 {0} · 終点をクリックして完了
+Points in a straight line – move the middle point	点が一直線上にあります – 中央の点を動かしてください
+Arm	辺
+Click the vertex, then the end of the second arm	頂点をクリックし、次に2本目の辺の端をクリック
+Click to finish · Shift = 45° steps	クリックで完了 · Shift = 45°刻み
+Segment	区間
+Total	合計
+Double-click / Enter = finish · Backspace = undo point	ダブルクリック / Enter = 完了 · Backspace = 点を戻す
+Release to copy the text inside	離すと中の文字をコピー
+Letter markers count… (e.g. Blind panel)	文字マーカーで数えるもの…（例: ブラインドパネル）
+Number markers count… (e.g. Blind panel)	番号マーカーで数えるもの…（例: ブラインドパネル）
+Point label (e.g. Bracket B3)	点のラベル（例: ブラケット B3）
+Dimension label prefix (e.g. W =)	寸法ラベルの接頭語（例: W =）
+Area label (e.g. Spandrel L01)	面積のラベル（例: スパンドレル L01）
+Length label (e.g. Sealant run)	長さのラベル（例: シーリング目地）
+Perimeter label (e.g. Gasket W12)	周長のラベル（例: ガスケット W12）
+Angle label (e.g. Roof pitch)	角度のラベル（例: 屋根勾配）
+Radius label (e.g. Curved mullion)	半径のラベル（例: 曲面マリオン）
+The image is too large ({0} × {1} px).	画像が大きすぎます（{0} × {1} px）。
+Not a SnapMeasure project file.	SnapMeasure のプロジェクトファイルではありません。
+The project has no image.	プロジェクトに画像がありません。
+The PDF has no pages.	PDF にページがありません。
+Windows did not allow the change:	Windows が変更を許可しませんでした:
+Your organisation starts SnapMeasure with Windows; it can't be switched off here.	組織の設定で SnapMeasure は Windows と一緒に起動します。ここではオフにできません。
+Your organisation does not allow apps to start with Windows on this PC.	組織の設定で、この PC ではアプリを Windows と一緒に起動できません。
+Starting with Windows was switched off in Windows Settings, so only Settings can switch it back on.	Windows の設定でスタートアップがオフにされたため、設定からのみオンに戻せます。
+Settings → Apps → Startup will open now: turn SnapMeasure on there.	設定 → アプリ → スタートアップ を開きます。そこで SnapMeasure をオンにしてください。

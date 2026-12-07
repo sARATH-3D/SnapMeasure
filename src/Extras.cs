@@ -462,31 +462,37 @@ namespace SnapMeasure
             readonly Label l;
             const string RunText = "Scrolling…  move the mouse to pause, Esc or Stop to finish";
             const string PausedText = "Paused – Stop to finish, or point back at the page to go on";
-            public void Paused(bool on) { l.Text = on ? PausedText : RunText; l.Refresh(); }
+            public void Paused(bool on) { l.Text = Lang.T(on ? PausedText : RunText); l.Refresh(); }
             public StopBar(Rectangle r)
             {
                 FormBorderStyle = FormBorderStyle.None;
                 ShowInTaskbar = false; TopMost = true;
                 StartPosition = FormStartPosition.Manual;
                 BackColor = Color.FromArgb(32, 32, 32);
-                float k = 1f;
-                using (Graphics sg = Graphics.FromHwnd(IntPtr.Zero)) k = sg.DpiX / 96f;
+                float k = Native.ScaleAt(r.Location);         // the scaling of the monitor the area is on
                 AutoScaleMode = AutoScaleMode.None;
-                Font = new Font("Segoe UI", 13f * k, GraphicsUnit.Pixel);
-                l = new Label { Text = PausedText, ForeColor = Color.White, AutoSize = true, Location = new Point((int)(12 * k), (int)(10 * k)) };
-                Button b = new Button { Text = "■  Stop", FlatStyle = FlatStyle.Flat, ForeColor = Color.White, BackColor = Color.FromArgb(200, 40, 40), AutoSize = true };
+                Font = Native.UiFont("Segoe UI", 10f, k);
+                string run = Lang.T(RunText), paused = Lang.T(PausedText);
+                l = new Label { Text = paused, ForeColor = Color.White, AutoSize = true, Location = new Point((int)(12 * k), (int)(10 * k)) };
+                Button b = new Button { Text = Lang.T("■  Stop"), FlatStyle = FlatStyle.Flat, ForeColor = Color.White, BackColor = Color.FromArgb(200, 40, 40), AutoSize = true };
                 b.FlatAppearance.BorderSize = 0;
                 b.Click += (s, e) => Stopped = true;
                 Controls.Add(l); Controls.Add(b);
-                int lw = TextRenderer.MeasureText(l.Text, Font).Width;
+                int lw = Math.Max(TextRenderer.MeasureText(run, Font).Width, TextRenderer.MeasureText(paused, Font).Width);
                 b.Location = new Point(l.Left + lw + (int)(12 * k), (int)(5 * k));
                 ClientSize = new Size(b.Right + (int)(6 * k), (int)(36 * k));
-                l.Text = RunText;       // sized for the longer text, so the bar never changes size
+                l.Text = run;       // sized for the longer text, so the bar never changes size
                 // under the area if there is room, else above it, else inside its bottom edge
                 Rectangle wa = Screen.FromRectangle(r).WorkingArea;
                 int x = Math.Max(wa.Left, Math.Min(wa.Right - Width, r.X + (r.Width - Width) / 2));
                 int y = r.Bottom + 8 + Height <= wa.Bottom ? r.Bottom + 8 : r.Top - 8 - Height >= wa.Top ? r.Top - 8 - Height : r.Bottom - Height - 8;
                 Location = new Point(x, y);
+            }
+            protected override void Dispose(bool disposing)
+            {
+                Font f = disposing ? Font : null;
+                base.Dispose(disposing);
+                if (f != null) f.Dispose();
             }
             protected override bool ShowWithoutActivation { get { return true; } }
             protected override CreateParams CreateParams

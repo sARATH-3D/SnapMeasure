@@ -6,20 +6,20 @@ Capture screen under mouse	Capturar la pantalla bajo el ratón
 Capture all screens	Capturar todas las pantallas
 Capture last region again	Repetir la última zona
 Capture region in 3 seconds	Capturar zona en 3 segundos
-Scrolling capture (long page)	Captura con desplazamiento (página larga)
+Scrolling capture (long page)	Captura con desplazamiento
 Capture text (OCR) to clipboard	Capturar texto (OCR) al portapapeles
 New blank canvas	Nuevo lienzo en blanco
 Open image, PDF or project	Abrir imagen, PDF o proyecto
 Open image from clipboard	Abrir imagen del portapapeles
 On-screen ruler	Regla en pantalla
 On-screen protractor	Transportador en pantalla
-Close rulers && protractors	Cerrar reglas && transportadores
+Close rulers && protractors	Cerrar reglas y transportadores
 Copy every capture to clipboard	Copiar cada captura al portapapeles
 Start with Windows	Iniciar con Windows
 Start SnapMeasure in the tray when you sign in, so the capture keys always work	Inicia SnapMeasure en la bandeja al iniciar sesión, para que las teclas de captura funcionen siempre
 Settings (capture, output)	Ajustes (captura, salida)
 Open save folder	Abrir carpeta de guardado
-About SnapMeasure && shortcuts	Acerca de SnapMeasure && atajos
+About SnapMeasure && shortcuts	Acerca de SnapMeasure y atajos
 Exit	Salir
 SnapMeasure – Print Screen to capture	SnapMeasure – Impr Pant para capturar
 New capture	Nueva captura
@@ -35,7 +35,7 @@ Copy picture	Copiar imagen
 Copy the marked-up picture (Ctrl+C with nothing selected) · ▾ = copy text or measurements	Copiar la imagen con anotaciones (Ctrl+C sin nada seleccionado) · ▾ = copiar texto o mediciones
 Copy text (OCR)	Copiar texto (OCR)
 Capture text (OCR)	Capturar texto (OCR)
-Open clipboard picture in the editor	Abrir en el editor la imagen del portapapeles
+Open clipboard picture in the editor	Abrir imagen del portapapeles
 The clipboard doesn't contain an image.	El portapapeles no contiene ninguna imagen.
 Copy text: drag over the text (a click = all).	Copiar texto: arrastra sobre el texto (un clic = todo).
 About SnapMeasure	Acerca de SnapMeasure
@@ -338,7 +338,7 @@ PDF – one page, for documents	PDF – una página, para documentos
 ICO – Windows icon (max 256 px)	ICO – icono de Windows (máx. 256 px)
 Ctrl+S also saves an editable .snapm project next to the picture	Ctrl+S guarda además un proyecto .snapm editable junto a la imagen
 Copy the file path to the clipboard after saving	Copiar la ruta del archivo al portapapeles al guardar
-Show .snapm projects with their picture in File Explorer (thumbnails and preview pane)	Mostrar los proyectos .snapm con su imagen en el Explorador (miniaturas y panel de vista previa)
+Show .snapm projects with their picture in File Explorer (thumbnails and preview pane)	Mostrar proyectos .snapm con su imagen en el Explorador (miniaturas y vista previa)
 Also in the preview pane (Alt+P), and for projects from other PCs – Windows asks for administrator approval once	También en el panel de vista previa (Alt+P) y para proyectos de otros PC – Windows pide permiso de administrador una vez
 Check for updates	Buscar actualizaciones
 Report a problem or ask for a feature	Informar de un problema o pedir una función
@@ -365,7 +365,7 @@ More options for this tool (the window is too narrow to show them all)	Más opci
 SnapMeasure	SnapMeasure
 Save your drawing before closing?	¿Guardar el dibujo antes de cerrar?
 Don't save	No guardar
-Open in the SnapMeasure editor	Abrir en el editor de SnapMeasure
+Open in the SnapMeasure editor	Abrir en el editor
 Copy to clipboard	Copiar al portapapeles
 Copy and save	Copiar y guardar
 Open in Paint	Abrir en Paint
@@ -471,8 +471,8 @@ or pick a symbol:	o elige un símbolo:
 Add space around the picture (pixels):	Añadir espacio alrededor de la imagen (píxeles):
 Background	Fondo
 Enter a positive number, for example 1200	Escribe un número positivo, por ejemplo 1200
-(smaller in short windows)	(menores en ventanas bajas)
-Language and appearance apply to new windows; the tray menu changes after a restart.	El idioma y la apariencia se aplican a las ventanas nuevas; el menú de la bandeja cambia al reiniciar.
+(smaller in short windows)	(menor si es baja)
+Language and appearance apply to new windows; the tray menu changes after a restart.	El idioma y la apariencia se aplican a ventanas nuevas; la bandeja, al reiniciar.
 Same as Windows	Igual que Windows
 Fill colour changed – Ctrl+Z to undo	Color de relleno cambiado – Ctrl+Z para deshacer
 Coordinates: first click = origin 0,0 (double-click it to give it other coordinates), then points show X / Y (I)	Coordenadas: primer clic = origen 0,0 (doble clic para darle otras coordenadas); luego los puntos muestran X / Y (I)
@@ -620,7 +620,7 @@ Send backward	Enviar atrás
 Send to back	Enviar al fondo
 Start head	Punta inicial
 End head	Punta final
-Swap start / end heads	Intercambiar puntas
+Flip	Voltear
 Label…	Etiqueta…
 Edit note…	Editar nota…
 Edit stamp text…	Editar texto del sello…
@@ -775,6 +775,8 @@ Endpoint	Punto final
 Midpoint	Punto medio
 Nearest	Cercano
 Perpendicular	Perpendicular
+Quadrant	Cuadrante
+Tangent	Tangente
 Intersection	Intersección
 To the line:	Con la línea:
 Align markers level	Alinear marcadores en horizontal
@@ -824,6 +826,7 @@ Set a scale first (calibrate, or pick a drawing scale above and press OK).	Prime
 Origin moved – all coordinates now count from this point	Origen movido: ahora todas las coordenadas cuentan desde este punto
 Origin 0,0 placed – now click the points you want coordinates for (Y counts upwards, like CAD)	Origen 0,0 colocado: haz clic en los puntos cuyas coordenadas quieras (Y crece hacia arriba, como en CAD)
 Can't read that number – type it like 1200 or 12.5	No se entiende ese número: escríbelo como 1200 o 12.5
+Can't read that size – type it like 1200x800 or 1200	No se entiende ese tamaño: escríbelo como 1200x800 o 1200
 Could not read the picture's text:	No se pudo leer el texto de la imagen:
 Add one in Settings → Time & language → Language & region (e.g. English with “Optical character recognition”).	Añade uno en Configuración → Hora e idioma → Idioma y región (p. ej. inglés con “Reconocimiento óptico de caracteres”).
 Could not save:	No se pudo guardar:
@@ -842,6 +845,11 @@ Snap on (F3)	Ajuste activado (F3)
 Snap off (F3)	Ajuste desactivado (F3)
 Ortho on (F8)	Orto activado (F8)
 Ortho off (F8)	Orto desactivado (F8)
+Dynamic input	Entrada dinámica
+Dynamic input: length, angle and hints at the pointer (F12)	Entrada dinámica: longitud, ángulo y ayudas junto al puntero (F12)
+Dynamic input on (F12)	Entrada dinámica activada (F12)
+Dynamic input off (F12)	Entrada dinámica desactivada (F12)
+dynamic input on / off	activar / desactivar entrada dinámica
 snap on / off	activar / desactivar el ajuste
 ortho on / off	activar / desactivar orto
 Add node here	Añadir un vértice aquí
@@ -866,3 +874,50 @@ Select similar	Seleccionar similares
 Text only	Solo texto
 drag a corner. Double-click a side to add one, the value box to label. Right-click to remove one.	arrastra un vértice. Doble clic en un lado añade uno; en el cuadro de valor, la etiqueta. Clic derecho para quitar.
 value box: label  ·  side: add a node	cuadro de valor: etiqueta  ·  lado: añadir vértice
+# 1.5.0 audit: texts that were still English
+Open in editor	Abrir en el editor
+Undo crop	Deshacer recorte
+Rotate / mirror	Girar / reflejar
+Rotate 180°	Girar 180°
+Drag the part to keep · Esc = cancel	Arrastra la parte a conservar · Esc = cancelar
+Scrolling…  move the mouse to pause, Esc or Stop to finish	Desplazando…  mueve el ratón para pausar, Esc o Detener para terminar
+Paused – Stop to finish, or point back at the page to go on	En pausa – Detener para terminar, o vuelve a señalar la página para seguir
+■  Stop	■  Detener
+{0} would block typing – add Ctrl or Alt, or use PrtSc / F-keys.	{0} impediría escribir: añade Ctrl o Alt, o usa ImpPant / teclas F.
+Windows has no text-recognition language installed (Settings → Time & language → Language).	Windows no tiene instalado ningún idioma de reconocimiento de texto (Configuración → Hora e idioma → Idioma).
+No text found in that area.	No se encontró texto en esa zona.
+Text copied:	Texto copiado:
+Windows did not answer in time.	Windows no respondió a tiempo.
+The Windows component reported:	El componente de Windows informó:
+The rendered page is too large.	La página generada es demasiado grande.
+Windows could not open this PDF (it may be password-protected or damaged).	Windows no pudo abrir este PDF (puede estar protegido con contraseña o dañado).
+The PDF has {0} page(s).	El PDF tiene {0} página(s).
+(Shift = 15° steps)	(Shift = pasos de 15°)
+Click a point on the curve, then its end	Haz clic en un punto de la curva y luego en su final
+Arc {0} · click the end to finish	Arco {0} · clic en el final para terminar
+Points in a straight line – move the middle point	Puntos en línea recta: mueve el punto central
+Arm	Lado
+Click the vertex, then the end of the second arm	Haz clic en el vértice y luego en el final del segundo lado
+Click to finish · Shift = 45° steps	Clic para terminar · Shift = pasos de 45°
+Segment	Tramo
+Total	Total
+Double-click / Enter = finish · Backspace = undo point	Doble clic / Enter = terminar · Retroceso = deshacer punto
+Release to copy the text inside	Suelta para copiar el texto de dentro
+Letter markers count… (e.g. Blind panel)	Los marcadores de letras cuentan… (p. ej. Panel ciego)
+Number markers count… (e.g. Blind panel)	Los marcadores numéricos cuentan… (p. ej. Panel ciego)
+Point label (e.g. Bracket B3)	Etiqueta del punto (p. ej. Ménsula B3)
+Dimension label prefix (e.g. W =)	Prefijo de la cota (p. ej. W =)
+Area label (e.g. Spandrel L01)	Etiqueta del área (p. ej. Antepecho L01)
+Length label (e.g. Sealant run)	Etiqueta de la longitud (p. ej. Junta de sellado)
+Perimeter label (e.g. Gasket W12)	Etiqueta del perímetro (p. ej. Junta W12)
+Angle label (e.g. Roof pitch)	Etiqueta del ángulo (p. ej. Pendiente de cubierta)
+Radius label (e.g. Curved mullion)	Etiqueta del radio (p. ej. Montante curvo)
+The image is too large ({0} × {1} px).	La imagen es demasiado grande ({0} × {1} px).
+Not a SnapMeasure project file.	No es un archivo de proyecto de SnapMeasure.
+The project has no image.	El proyecto no tiene imagen.
+The PDF has no pages.	El PDF no tiene páginas.
+Windows did not allow the change:	Windows no permitió el cambio:
+Your organisation starts SnapMeasure with Windows; it can't be switched off here.	Tu organización inicia SnapMeasure con Windows; aquí no se puede desactivar.
+Your organisation does not allow apps to start with Windows on this PC.	Tu organización no permite que las aplicaciones se inicien con Windows en este equipo.
+Starting with Windows was switched off in Windows Settings, so only Settings can switch it back on.	El inicio con Windows se desactivó en Configuración de Windows, así que solo Configuración puede volver a activarlo.
+Settings → Apps → Startup will open now: turn SnapMeasure on there.	Ahora se abrirá Configuración → Aplicaciones → Inicio: activa SnapMeasure allí.

@@ -271,14 +271,16 @@ namespace SnapMeasure
         string keptCopy;        // the closed-drawing copy this editor was reopened from
 
         /// <summary>On close: an editable copy of a drawing, kept for "Reopen closed drawing".</summary>
-        void KeepClosed()
+        /// <param name="windowsCloses">Windows closes the app and nobody was asked: unsaved work is kept even with
+        /// Recent files off, and even when an older save of it is on disk.</param>
+        internal void KeepClosed(bool windowsCloses = false)
         {
-            if (!Recent.On || cv.Image == null) return;
+            if ((!Recent.On && !(windowsCloses && UnsavedWork)) || cv.Image == null) return;
             // saved as an editable project: it is on disk and under Recent files, so it takes none of the five places
             bool onDisk = editablePath != null && File.Exists(editablePath);
             try
             {
-                if (onDisk || (cv.Shapes.Count == 0 && !UnsavedWork))
+                if ((onDisk && !(windowsCloses && UnsavedWork)) || (cv.Shapes.Count == 0 && !UnsavedWork))
                 {
                     if (onDisk && keptCopy != null && File.Exists(keptCopy)) File.Delete(keptCopy);
                     return;
@@ -288,7 +290,7 @@ namespace SnapMeasure
                 string to = Path.Combine(Recent.ClosedFolder, Recent.ClosedName(title, DateTime.Now));
                 ProjectFile.SaveQuiet(to, cv.Image, cv.Shapes, cv.Scale, Extras());
                 if (keptCopy != null && File.Exists(keptCopy)) File.Delete(keptCopy);      // replaced by the new copy
-                Recent.Trim();
+                if (!windowsCloses) Recent.Trim();      // Windows closing several unsaved drawings: none may push out another (the next close trims)
             }
             catch (Exception ex) { ErrorLog.Write("keep closed drawing", ex); }       // never keeps the window open
         }

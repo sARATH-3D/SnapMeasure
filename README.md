@@ -39,16 +39,20 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
   colour the label box, and a copy of the origin becomes an ordinary point.
 * **Select similar:** right-click a shape to select every shape of that type; `Ctrl`+click takes one out again.
 * **Letter keys in the right-click menu:** press the underlined letter (`C` copy, `D` duplicate, `S` select similar …).
-* **Snap to the lines you drew:** endpoint, midpoint, nearest, perpendicular and intersection, with a marker and its name,
+* **Snap to the lines you drew:** endpoint, midpoint, nearest, perpendicular, intersection, quadrant and tangent (circles, ovals and arcs), with a marker and its name,
   for Line, Arrow, Dimension, Length, Perimeter, Area and Angle. While drawing, the angle to a touched line is shown.
   `Alt` switches snapping off. Arc, Freehand
-  (start and end), Cut-out and the markers snap too; circles, arcs, clouds, freehand strokes and cut-out edges can be
-  snapped to (nearest and intersection on curves).
+  (start and end), Cut-out, Rectangle, Ellipse, Cloud, Polyline, Polygon and the markers snap too; circles, arcs, clouds, freehand strokes and cut-out edges can be
+  snapped to (nearest and intersection on curves, plus quadrant and tangent on circles, ovals and arcs).
+* **Dynamic input (`F12`):** its status-bar button shows or hides the box at the pointer (length, angle, hints); a number you type still shows.
 * **SNAP (`F3`) and ORTHO (`F8`)** icon buttons in the status bar, beside the capture count, as in CAD: ORTHO keeps lines level or upright and `Shift`
   flips it. With `Shift` holding an angle, the angle wins over snapping. *Rulers* and *Keep inside* moved down beside them.
 * **Add or remove nodes:** right-click a corner or side of an area, perimeter, polygon or cut-out.
 * **Type a length or angle** while drawing, as in CAD: `1200`, `1200<45` or `<45`, then `Enter`. Lengths are in your scale's
   unit; angles run counter-clockwise from the right. Line, Arrow and Dimension also work with two clicks instead of a drag.
+* **Type a rectangle or circle size:** click once with Rectangle or Oval, then type `1200x800` (width x height) or `1200`
+  (a square, or a circle's diameter) and press `Enter`. The rectangle grows toward the mouse; the oval sits around your click.
+  Without typing, a second click ends the shape.
 * **Markers** snap to guides. Select several and right-click to line them up (level or upright) or space them evenly.
 * **Check calibration:** right-click one dimension or line over a second known length → type it → see the difference in %.
 * **Recent files:** in the tray menu and under the `▾` beside *Open*.
@@ -77,7 +81,7 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
   `Enter` zooms to the selected shape (also in the Texts and counts lists); `Home` shows the whole picture again.
 * **Texts and notes:** a note takes several lines (`Enter` or `Shift+Enter`; `Ctrl+Enter` = OK) and is called "Not printed". Symbol markers are
   listed under Texts, where you can edit them. `Ctrl+V` pastes text copied in other programs as a text box.
-* **Coordinate points** can show name + value, name only or value only, and have a text size.
+* **Coordinate points** can show name + value, name only, value only or none (the point alone), and have a text size.
 * **Opacity:** click the % to type a value; double-click the slider for 100 %. Match properties has a paint-roller icon.
 * A bubble can be drawn outside the picture (with the lock on it is hidden there).
 * `Shift` while dragging a corner of a polygon, area or line chain keeps an edge level or upright.
@@ -330,7 +334,7 @@ Open them from the tray menu or **Add-ons ▾ → On-screen ruler / On-screen pr
 | Polyline | `Shift+P` | Open line through any number of points; arrowheads optional. Tick **Closed** to make it a polygon. |
 | Focus | `H` | Spotlight, grayscale, magnify, **pixelate** (`B`) – grayscale and pixelate inside or outside, **Strength** slider for magnify (×1.5 … ×6) and pixelate (4 … 40 px) – as a rectangle (always the start), ellipse, triangle, diamond, rounded box or a **perimeter** (click its corners like an area). The **Cut-out** tool (`X`) cuts holes in a focus, like openings in an area. Every effect also works on **pasted pictures**, also where they lie outside the screenshot. |
 | Highlighter pen | `Shift+H` | Drag over text like a marker pen: see-through yellow, square ends. `Shift` = straight stroke. Colour, width and opacity on the style bar. |
-| Rectangle / Ellipse | `R` `E` | Fill and line colour, each with its own opacity. The centre mark snaps to points. |
+| Rectangle / Ellipse | `R` `E` | Fill and line colour, each with its own opacity. The centre mark snaps to points. An ellipse or circle resizes about its centre, as a radius shape does. |
 | Revision cloud | `U` | Drag a cloud around a change; the line width sets the size of the scallops. **Callout:** none, revision triangle (number) or text box, on a leader |
 | Line / Arrow / Freehand | `L` `A` `F` | **10 line ends** (none, filled / open / hollow arrow, slash, tick, dot, circle, diamond, square) for the start and the end |
 | Arc | `Shift+L` | 3 points: start, a point on the arc, end |
@@ -346,7 +350,7 @@ Open them from the tray menu or **Add-ons ▾ → On-screen ruler / On-screen pr
 | Pixelate | `B` | Hide sensitive information (the `.snapm` keeps the original: share only the picture) |
 | Crop | `C` | **Adjustable crop** (see below) |
 
-**Line ends:** right-click a line, arrow or dimension → *Start head* / *End head* (with pictures), or *Swap start / end heads*.
+**Line ends:** right-click a line, arrow or dimension → *Start head* / *End head* (with pictures), or *Flip* to swap the two ends.
 The same choices are on the style bar.
 
 **Labels and counts:** double-click a measurement to label it (e.g. *Spandrel L01*; on areas and lengths, double-click the value
@@ -449,7 +453,7 @@ Not included (yet): upload plugins.
 ## Build from source
 Run `build.cmd`. It uses `csc.exe` from `C:\Windows\Microsoft.NET\Framework64\v4.0.30319` and the Windows metadata in
 `C:\Windows\System32\WinMetadata`, so nothing needs installing.
-`build.cmd test` builds a copy that also holds the self-test; `SnapMeasure.exe --selftest <folder>` then runs the 376 built-in checks.
+`build.cmd test` builds a copy that also holds the self-test; `SnapMeasure.exe --selftest <folder>` then runs the 399 built-in checks.
 The normal `build.cmd` leaves the test code out of the exe.
 The icon is drawn in code (`AppIcon.Render` in `src/App.cs`). After changing it, delete `app.ico` and run `build.cmd`:
 it writes a new multi-size `app.ico` (16–256 px) and builds it into the exe. `docs/icon.png` is the 256 px picture used above.

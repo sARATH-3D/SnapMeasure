@@ -111,29 +111,38 @@ static class StorePack
                 }
 
                 if (File.Exists(outFile)) File.Delete(outFile);
-                IntPtr sha256;
-                CreateUri("http://www.w3.org/2001/04/xmlenc#sha256", 1, IntPtr.Zero, out sha256);
-                APPX_PACKAGE_SETTINGS st = new APPX_PACKAGE_SETTINGS { forceZip32 = 1, hashMethod = sha256 };
-                IAppxFactory factory = (IAppxFactory)new AppxFactory();
-                IStream output;
-                SHCreateStreamOnFileEx(outFile, STGM_CREATE | STGM_WRITE | STGM_SHARE_EXCLUSIVE, 0x80, true, IntPtr.Zero, out output);
-                IAppxPackageWriter writer;
-                factory.CreatePackageWriter(output, ref st, out writer);
-                foreach (KeyValuePair<string, string> kv in files)
+                // everything opened is released in finally: a failed build must not keep outFile open (it is deleted below)
+                IntPtr sha256 = IntPtr.Zero;
+                IStream output = null, man = null;
+                IAppxPackageWriter writer = null;
+                try
                 {
-                    IStream input;
-                    SHCreateStreamOnFileEx(Path.Combine(work, kv.Key), STGM_READ | STGM_SHARE_DENY_WRITE, 0, false, IntPtr.Zero, out input);
-                    writer.AddPayloadFile(kv.Key, kv.Value, COMPRESS_NORMAL, input);
-                    Marshal.ReleaseComObject(input);
-                    Console.WriteLine("  + " + kv.Key);
+                    CreateUri("http://www.w3.org/2001/04/xmlenc#sha256", 1, IntPtr.Zero, out sha256);
+                    APPX_PACKAGE_SETTINGS st = new APPX_PACKAGE_SETTINGS { forceZip32 = 1, hashMethod = sha256 };
+                    IAppxFactory factory = (IAppxFactory)new AppxFactory();
+                    SHCreateStreamOnFileEx(outFile, STGM_CREATE | STGM_WRITE | STGM_SHARE_EXCLUSIVE, 0x80, true, IntPtr.Zero, out output);
+                    factory.CreatePackageWriter(output, ref st, out writer);
+                    foreach (KeyValuePair<string, string> kv in files)
+                    {
+                        IStream input = null;
+                        try
+                        {
+                            SHCreateStreamOnFileEx(Path.Combine(work, kv.Key), STGM_READ | STGM_SHARE_DENY_WRITE, 0, false, IntPtr.Zero, out input);
+                            writer.AddPayloadFile(kv.Key, kv.Value, COMPRESS_NORMAL, input);
+                        }
+                        finally { if (input != null) Marshal.ReleaseComObject(input); }
+                        Console.WriteLine("  + " + kv.Key);
+                    }
+                    SHCreateStreamOnFileEx(manifestPath, STGM_READ | STGM_SHARE_DENY_WRITE, 0, false, IntPtr.Zero, out man);
+                    writer.Close(man);       // checks the manifest against the schema and writes the block map
                 }
-                IStream man;
-                SHCreateStreamOnFileEx(manifestPath, STGM_READ | STGM_SHARE_DENY_WRITE, 0, false, IntPtr.Zero, out man);
-                writer.Close(man);       // checks the manifest against the schema and writes the block map
-                Marshal.ReleaseComObject(man);
-                Marshal.ReleaseComObject(writer);
-                Marshal.ReleaseComObject(output);
-                Marshal.Release(sha256);
+                finally
+                {
+                    if (man != null) Marshal.ReleaseComObject(man);
+                    if (writer != null) Marshal.ReleaseComObject(writer);
+                    if (output != null) Marshal.ReleaseComObject(output);
+                    if (sha256 != IntPtr.Zero) Marshal.Release(sha256);
+                }
                 Console.WriteLine("Built " + outFile + " (version " + version + ")");
                 return 0;
             }
@@ -224,8 +233,13 @@ static class StorePack
         si.UseShellExecute = false; si.RedirectStandardOutput = true; si.RedirectStandardError = true; si.CreateNoWindow = true;
         using (System.Diagnostics.Process p = System.Diagnostics.Process.Start(si))
         {
-            string output = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
+            // read the error output alongside: a full error pipe would otherwise block makepri while we wait on the other
+            System.Text.StringBuilder err = new System.Text.StringBuilder();
+            p.ErrorDataReceived += (s, e) => { if (e.Data != null) lock (err) err.AppendLine(e.Data); };
+            p.BeginErrorReadLine();
+            string output = p.StandardOutput.ReadToEnd();
             p.WaitForExit();
+            lock (err) output += err.ToString();
             if (p.ExitCode != 0) throw new Exception("makepri failed (" + p.ExitCode + "):\n" + output);
         }
     }

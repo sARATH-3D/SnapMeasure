@@ -118,6 +118,8 @@ namespace SnapMeasure
             // overlay had been dragged (the menu simply did not open), so that message is ignored.
             const int WM_CONTEXTMENU = 0x007B, WM_RBUTTONUP = 0x0205;
             if (m.Msg == WM_CONTEXTMENU) return;
+            // another monitor's scaling: Windows would resize and move the overlay to its suggested box (a jump while dragging)
+            if (m.Msg == Native.WM_DPICHANGED) { m.Result = IntPtr.Zero; return; }
             base.WndProc(ref m);
             if (m.Msg == WM_RBUTTONUP && ContextMenuStrip != null)
                 ContextMenuStrip.Show(Cursor.Position);
@@ -560,12 +562,15 @@ namespace SnapMeasure
             }
 
             // readout
-            double inner = sw > 180 ? 360 - sw : sw;
+            double inner = Inside(sw);
             string t = sw.ToString("0.0", Cc) + "°";
             Pill(g, t, new PointF(c.X, c.Y + radius * 0.38f), F(16f * k, true), Color.FromArgb(230, 35, 35, 35), Color.White);
-            string t2 = Lang.T("inside") + " " + inner.ToString("0.0", Cc) + "°   ·   " + Lang.T("other side") + " " + (360 - sw).ToString("0.0", Cc) + "°";
+            string t2 = Lang.T("inside") + " " + inner.ToString("0.0", Cc) + "°   ·   " + Lang.T("other side") + " " + (360 - inner).ToString("0.0", Cc) + "°";
             Pill(g, t2, new PointF(c.X, c.Y + radius * 0.58f), F(9.5f * k, false), Color.FromArgb(200, 255, 255, 255), Color.FromArgb(40, 40, 40));
         }
+
+        /// <summary>The smaller of the two angles between the arms; the other side is 360 minus it.</summary>
+        internal static double Inside(double sw) { return sw > 180 ? 360 - sw : sw; }
 
         void DrawArm(Graphics g, double a, Color col)
         {

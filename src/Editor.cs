@@ -178,13 +178,17 @@ namespace SnapMeasure
             {
                 cv.Scale.Unit = Settings.Get("Unit", "px");
                 cv.Scale.Upp = Settings.GetDouble("Upp", 1.0);
+                // the ini can be edited by hand: the same limits as a project file
+                if (Array.IndexOf(ScaleInfo.Units, cv.Scale.Unit) < 0) cv.Scale.Unit = "px";
+                if (double.IsInfinity(cv.Scale.Upp) || cv.Scale.Upp > 1e9) cv.Scale.Upp = 1.0;
             }
-            cv.Scale.Decimals = Settings.GetInt("Decimals", 2);
+            cv.Scale.Decimals = Math.Max(0, Math.Min(6, Settings.GetInt("Decimals", 2)));
             cv.Scale.Rounding = 0;          // Ceil / Floor always start unticked (a project keeps its own)
             cv.ShowRulers = Settings.GetBool("ShowRulers", true);
             cv.LockInside = Settings.GetBool("LockInside", false);
             cv.SnapOn = Settings.GetBool("Snap", true);
             cv.OrthoOn = Settings.GetBool("Ortho", false);
+            cv.DynInput = Settings.GetBool("DynInput", true);
             StylePrefs.Apply(cv);           // Settings → Styles → Remember my styles
             cv.AskText = (t, init) => Dialogs.Ask(this, t, init, false);
             cv.AskNote = (t, init) => Dialogs.Ask(this, t, init, true);
@@ -422,6 +426,9 @@ namespace SnapMeasure
             PointF midImg = cv.ToImg(new Point(cv.Width / 2, cv.Height / 2));
             bool panel = props.Visible;
             Control[] old = { props, toolHost, styleHost, bar, status };
+            // the bold totals font and the symbol menu belong to the old bars (old monitor's scale): freed with them
+            Font oldTotal = totalFont; ContextMenuStrip oldSym = symMenu;
+            totalFont = null; symMenu = null;
             Native.SendMessage(Handle, 0x000B, IntPtr.Zero, IntPtr.Zero);       // WM_SETREDRAW off: one clean repaint at the end
             SuspendLayout();
             try
@@ -480,7 +487,12 @@ namespace SnapMeasure
                 Native.RedrawWindow(Handle, IntPtr.Zero, IntPtr.Zero, 0x0485);   // RDW_INVALIDATE | ERASE | ALLCHILDREN | FRAME
             }
             cv.Focus();
-            BeginInvoke((Action)(() => { foreach (Control c in old) c.Dispose(); }));   // after the repaint
+            BeginInvoke((Action)(() =>       // after the repaint
+            {
+                foreach (Control c in old) c.Dispose();
+                if (oldSym != null) oldSym.Dispose();
+                if (oldTotal != null) oldTotal.Dispose();
+            }));
         }
 
         internal Canvas CanvasControl { get { return cv; } }
@@ -1197,7 +1209,7 @@ namespace SnapMeasure
                 string name = c.SelectedItem as string;
                 if (loading || string.IsNullOrEmpty(name)) return;
                 string v = name == Renderer.DefaultFont ? null : name;
-                ApplyStyle(x => { if (x.HasTextStyle) { x.FontName = v; x.Cache = null; } });
+                ApplyStyle(x => { if (x.HasTextStyle) { x.FontName = v; x.ClearCache(); } });
             };
             tip.SetToolTip(c, Lang.T("Font"));
             return c;
@@ -1219,7 +1231,7 @@ namespace SnapMeasure
             c.CheckedChanged += (s, e) =>
             {
                 if (loading || !c.Checked) { if (!loading && !c.Checked) { loading = true; c.Checked = true; loading = false; } return; }
-                ApplyStyle(x => { if (x.Kind == ShapeKind.Text) { x.VAlign = valign; x.Cache = null; } });
+                ApplyStyle(x => { if (x.Kind == ShapeKind.Text) { x.VAlign = valign; x.ClearCache(); } });
                 LoadStyle();
                 cv.Invalidate();
             };
@@ -1340,7 +1352,7 @@ namespace SnapMeasure
             {
                 ShowStrength();
                 int v = tStr.Value;
-                ApplyStyle(x => { if (x.Kind == ShapeKind.Highlight || x.Kind == ShapeKind.Pixelate) { x.Strength = v; x.Cache = null; } });
+                ApplyStyle(x => { if (x.Kind == ShapeKind.Highlight || x.Kind == ShapeKind.Pixelate) { x.Strength = v; x.ClearCache(); } });
             };
             tip.SetToolTip(tStr, Lang.T("Strength: how much to magnify, or how big the pixel blocks are"));
             cWhere = Combo(80, "Inside", "Outside");
@@ -1488,8 +1500,9 @@ namespace SnapMeasure
             lSym.Cursor = Cursors.Hand;
             lSym.Margin = new Padding(S(2), S(1), S(2), 0);
             tip.SetToolTip(lSym, Lang.T("Insert a symbol: Ø ° ± × ≈ ≤ ≥ √ Δ π µ ² ³ ½ … (also on the text's right-click menu)"));
-            ContextMenuStrip symMenu = new ContextMenuStrip();
+            symMenu = new ContextMenuStrip();
             cv.AddSymbolItems(symMenu.Items);
+            ContextMenuStrip sm = symMenu;
             lSym.MouseUp += (s, e) =>
             {
                 if (!cv.IsEditingText)
@@ -1499,7 +1512,7 @@ namespace SnapMeasure
                     if (t != null && (t.Kind == ShapeKind.Text || t.Kind == ShapeKind.Bubble || t.Kind == ShapeKind.Stamp)) cv.BeginTextEdit(t, false);
                     else { Flash(Lang.T("Click into a text first, then pick a symbol")); return; }
                 }
-                symMenu.Show(lSym, new Point(0, lSym.Height));
+                sm.Show(lSym, new Point(0, lSym.Height));
             };
             cTop = VAlignToggle(0, "Align top");
             cMid = VAlignToggle(1, "Align middle");
@@ -1543,7 +1556,7 @@ namespace SnapMeasure
             rowShow = Grp("Show", cShow);
             // 1.4.2: where a dimension's value sits: on the line (in a gap), above or below it
             cLabelAt = Combo(110, "On the line", "Above", "Below");
-            cLabelAt.SelectedIndexChanged += (s, e) => { int v = cLabelAt.SelectedIndex; if (v >= 0) ApplyStyle(x => { if (x.Kind == ShapeKind.Dimension) { x.LabelAt = v; x.Cache = null; } }); };
+            cLabelAt.SelectedIndexChanged += (s, e) => { int v = cLabelAt.SelectedIndex; if (v >= 0) ApplyStyle(x => { if (x.Kind == ShapeKind.Dimension) { x.LabelAt = v; x.ClearCache(); } }); };
             tip.SetToolTip(cLabelAt, Lang.T("Where the value sits: on the dimension line, above it or below it"));
             rowLabelAt = Grp("Text", cLabelAt);
             rowFrame = Grp("", cFrame);
@@ -1940,7 +1953,7 @@ namespace SnapMeasure
         static readonly string[] RadiusShow = { "All", "Diameter", "Radius", "Arc length", "Diameter + Arc length", "Radius + Arc length", "Text only", "None" };
         static readonly int[] RadiusShowMode = { 7, 2, 1, 6, 3, 4, -2, -3 };
         static readonly string[] LengthShow = { "All", "Perimeter only", "Text only", "None" };      // position = LabelShow
-        static readonly string[] CoordShow = { "Name + value", "Name only", "Value only" };
+        static readonly string[] CoordShow = { "Name + value", "Name only", "Value only", "None" };
         static readonly int[] CalloutModes = { 1, 2, 0 };
         string[] showList;                // the list now in cShow
 
@@ -1953,7 +1966,7 @@ namespace SnapMeasure
         internal static void SetShow(Shape x, string[] list, int i)
         {
             if (ShowListFor(x.Kind) != list) return;
-            if (list == CoordShow) x.Mode = Math.Min(i, 2);
+            if (list == CoordShow) x.Mode = Math.Min(i, 3);
             else if (list == LengthShow) x.LabelShow = i;
             else
             {
@@ -1969,7 +1982,7 @@ namespace SnapMeasure
         /// <summary>The Show entry x stands on (-1: an old radius setting that is no longer offered).</summary>
         internal static int ShowIndex(Shape x)
         {
-            if (x.Kind == ShapeKind.Coord) return Math.Max(0, Math.Min(2, x.Mode));
+            if (x.Kind == ShapeKind.Coord) return Math.Max(0, Math.Min(3, x.Mode));
             if (ShowListFor(x.Kind) == LengthShow) return x.LabelShow;
             int code = x.LabelShow == 3 || IsOldNone(x) ? -3 : x.LabelShow == 2 ? -2 : x.Mode;
             return Array.IndexOf(x.Kind == ShapeKind.Radius ? RadiusShowMode : AreaShowMode, code);
@@ -2003,7 +2016,7 @@ namespace SnapMeasure
                 }
             }
             x.Form = form;
-            x.Cache = null;
+            x.ClearCache();
         }
 
         /// <summary>Focus: the mode picked in the list (spotlight, grayscale, magnify, pixelate) without its side.</summary>
@@ -2087,7 +2100,7 @@ namespace SnapMeasure
             Flash(parts.Count + (parts.Count == 1 ? " text copied" : " texts copied"));
         }
 
-        ToolStripButton bSnap, bOrtho;
+        ToolStripButton bSnap, bOrtho, bDyn;
 
         /// <summary>An on/off icon button in the status bar; the text is its name in the tool search.</summary>
         ToolStripButton Switch(string text, string icon, string tipText, bool on, Action click)
@@ -2118,6 +2131,16 @@ namespace SnapMeasure
             bOrtho.Checked = cv.OrthoOn;
             Settings.Set("Ortho", cv.OrthoOn ? "1" : "0");
             Flash(cv.OrthoOn ? "Ortho on (F8)" : "Ortho off (F8)");
+            cv.Focus();
+        }
+
+        void ToggleDynInput()
+        {
+            cv.DynInput = !cv.DynInput;
+            bDyn.Checked = cv.DynInput;
+            Settings.Set("DynInput", cv.DynInput ? "1" : "0");
+            Flash(cv.DynInput ? "Dynamic input on (F12)" : "Dynamic input off (F12)");
+            cv.Invalidate();
             cv.Focus();
         }
 
@@ -2173,6 +2196,7 @@ namespace SnapMeasure
             // the on/off switches, as in AutoCAD: snap, ortho, rulers, and the lock (work stays inside the picture)
             bSnap = Switch("SNAP", "snap", "Snap to points and lines (F3)", cv.SnapOn, () => ToggleSnap());
             bOrtho = Switch("ORTHO", "ortho", "Ortho: level or upright lines, Shift flips it (F8)", cv.OrthoOn, () => ToggleOrtho());
+            bDyn = Switch("Dynamic input", "dyn", "Dynamic input: length, angle and hints at the pointer (F12)", cv.DynInput, () => ToggleDynInput());
             bRulers = Switch("Rulers", "rulers", "Rulers along the top and left edge (Ctrl+R)", cv.ShowRulers, () => ToggleRulers());
             bLock = Switch("Keep inside", "lock", "Keep inside the picture: drawing, moving, pasting and resizing stay within the screenshot (Ctrl+L)", cv.LockInside, () => ToggleLock());
             status.Items.Add(lCount);
@@ -2245,7 +2269,7 @@ namespace SnapMeasure
         internal string SwitchPlaces()
         {
             string r = "";
-            foreach (ToolStripButton b in new[] { bSnap, bOrtho, bRulers, bLock }) r += b.Placement == ToolStripItemPlacement.Main ? "1" : "0";
+            foreach (ToolStripButton b in new[] { bSnap, bOrtho, bDyn, bRulers, bLock }) r += b.Placement == ToolStripItemPlacement.Main ? "1" : "0";
             return r + "|" + (status.Items.IndexOf(lCount) - status.Items.IndexOf(bLock) == 1);
         }
 
@@ -2845,6 +2869,9 @@ namespace SnapMeasure
         }
 
         Font totalFont;
+        ContextMenuStrip symMenu;       // Insert a symbol (style bar)
+        Image searchFindIcon;           // the Find row of the tool search, made once per search drop-down
+        Timer flashTimer;
         Font TotalFont { get { if (totalFont == null) totalFont = new Font(lv.Font, FontStyle.Bold); return totalFont; } }
 
         void RefreshMeasurements()
@@ -3230,7 +3257,7 @@ namespace SnapMeasure
                 if (changed == null) { lb.SelectedIndex = lb.Items.IndexOf(h); step(1); note(Lang.T(SymbolKept)); return; }
                 cv.PushUndo(cv.Snapshot());
                 h.Shape.Text = changed;
-                h.Shape.Cache = null;
+                h.Shape.ClearCache();
                 int idx = lb.SelectedIndex;
                 replacing = true; try { cv.NotifyDocChanged(); } finally { replacing = false; }
                 cv.Invalidate();
@@ -3259,7 +3286,7 @@ namespace SnapMeasure
                 }
                 if (n == 0) { note(Lang.T(kept ? SymbolKept : "Nothing to replace")); return; }
                 cv.PushUndo(cv.Snapshot());
-                foreach (KeyValuePair<Shape, string> c in changes) { c.Key.Text = c.Value; c.Key.Cache = null; }
+                foreach (KeyValuePair<Shape, string> c in changes) { c.Key.Text = c.Value; c.Key.ClearCache(); }
                 replacing = true; try { cv.NotifyDocChanged(); } finally { replacing = false; }
                 cv.Invalidate();
                 afterReplace = Lang.T("Replaced") + " " + n + (kept ? " · " + Lang.T(SymbolKept) : "");
@@ -3538,10 +3565,13 @@ namespace SnapMeasure
         {
             lHint.Text = Lang.T(msg);
             flashUntil = DateTime.Now.AddMilliseconds(3900);
-            Timer t = new Timer();
-            t.Interval = 4000;
-            t.Tick += (s, e) => { t.Stop(); t.Dispose(); if (!IsDisposed) SyncToolButtons(); };
-            t.Start();
+            if (flashTimer == null)
+            {
+                flashTimer = new Timer();
+                flashTimer.Interval = 4000;
+                flashTimer.Tick += (s, e) => { flashTimer.Stop(); if (!IsDisposed) SyncToolButtons(); };
+            }
+            flashTimer.Stop(); flashTimer.Start();      // a new message: its own 4 seconds
         }
 
         // ---------------- commands ----------------
@@ -3686,7 +3716,18 @@ namespace SnapMeasure
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { tip.Dispose(); if (stepTimer != null) stepTimer.Dispose(); }
+            if (disposing)
+            {
+                tip.Dispose();
+                if (stepTimer != null) stepTimer.Dispose();
+                foreach (Image im in toolIconCache.Values) im.Dispose();
+                toolIconCache.Clear();
+                if (totalFont != null) { totalFont.Dispose(); totalFont = null; }
+                if (noteTimer != null) { noteTimer.Dispose(); noteTimer = null; }
+                if (flashTimer != null) { flashTimer.Dispose(); flashTimer = null; }
+                if (symMenu != null) { symMenu.Dispose(); symMenu = null; }
+                if (searchFindIcon != null) { searchFindIcon.Dispose(); searchFindIcon = null; }
+            }
             try { base.Dispose(disposing); }
             catch (Exception ex) { CloseLog(ex); }     // a clean-up problem must never keep the editor on screen
         }
@@ -3712,8 +3753,8 @@ namespace SnapMeasure
                 if (projectPath != null)
                 {
                     SaveTo(projectPath);
-                    if (Output.CopyPath) { try { Clipboard.SetText(projectPath); } catch { } }
-                    Flash("Saved " + Path.GetFileName(projectPath) + (Output.CopyPath ? "  (path copied)" : ""));
+                    bool copied = Output.CopyPath && App.TrySetClipboardText(projectPath);
+                    Flash("Saved " + Path.GetFileName(projectPath) + (copied ? "  (path copied)" : ""));
                     return;
                 }
                 string dir = Settings.SaveFolder;
@@ -3735,9 +3776,9 @@ namespace SnapMeasure
                 if (proj) { SaveTo(b + ".snapm"); quickBase = b; }
                 SaveTo(b + "." + ext, !proj);            // with a project too, only that one is a "recent file"
                 quickBase = b;
-                if (Output.CopyPath) { try { Clipboard.SetText(b + "." + ext); } catch { } }
+                bool pathCopied = Output.CopyPath && App.TrySetClipboardText(b + "." + ext);
                 Text = "SnapMeasure – " + Path.GetFileName(b + "." + ext);
-                Flash("Saved " + Path.GetFileName(b) + "." + ext + (proj ? " + .snapm" : "") + " in " + dir + (Output.CopyPath ? "  (path copied)" : ""));
+                Flash("Saved " + Path.GetFileName(b) + "." + ext + (proj ? " + .snapm" : "") + " in " + dir + (pathCopied ? "  (path copied)" : ""));
             }
             catch (Exception ex)
             {
@@ -3869,6 +3910,7 @@ namespace SnapMeasure
                 case Keys.Control | Keys.K: if (!cv.IsEditingText && !textListEditing) { FocusSearch(); return true; } break;
                 case Keys.F3: if (!inText) { ToggleSnap(); return true; } break;
                 case Keys.F8: if (!inText) { ToggleOrtho(); return true; } break;
+                case Keys.F12: if (!inText) { ToggleDynInput(); return true; } break;
                 case Keys.F4: TogglePanel(); return true;
                 case Keys.Alt | Keys.L: if (!cv.IsEditingText) { PickColor(true); return true; } break;
                 case Keys.Alt | Keys.F: if (!cv.IsEditingText) { PickColor(false); return true; } break;
@@ -3906,7 +3948,10 @@ namespace SnapMeasure
         {
             if (closeConfirmed) { e.Cancel = false; base.OnFormClosing(e); e.Cancel = false; return; }
             try { cv.EndTextEdit(true); cv.EndMatch(); } catch (Exception ex) { CloseLog(ex); }
-            if (UnsavedWork)
+            // Windows closes the app (restart, update, sign-out, Store update): a question here is never answered and
+            // Windows records a hang, so the drawing is kept under "Closed drawings" without asking
+            bool windowsCloses = e.CloseReason == CloseReason.WindowsShutDown;
+            if (UnsavedWork && !windowsCloses)
             {
                 if (WindowState == FormWindowState.Minimized) Native.SendMessage(Handle, 0x112, (IntPtr)0xF120, IntPtr.Zero);   // restore, as it was
                 Activate();
@@ -3915,7 +3960,7 @@ namespace SnapMeasure
                 if (r == 2 || r < 0 || (r == 0 && !SaveAs())) { e.Cancel = true; return; }
             }
             if (StylePrefs.On) StylePrefs.Save(cv);       // the styles used here become the ones new editors start with
-            KeepClosed();       // also after "Don't save": it can be reopened from the tray
+            KeepClosed(windowsCloses);       // also after "Don't save": it can be reopened from the tray
             // the choice is made: nothing may keep the window open any more
             closeConfirmed = true;
             e.Cancel = false;

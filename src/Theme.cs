@@ -199,8 +199,10 @@ namespace SnapMeasure
                 if (ticked.TryGetValue(c, out seen)) continue;
                 ticked.Add(c, c);
                 Control cc = c;
+                bool hooked = false;         // the handle can be made again (e.g. a changed style): pad and hook only once
                 Action setUp = () =>
                 {
+                    if (hooked) return;
                     // scale by the text, not the screen: SnapMeasure also enlarges its windows itself (large text, big
                     // screens), and the 13 px glyph matches a 9 pt Segoe UI line of about 16 px
                     float k = cc.Font.Height / 16f;
@@ -211,6 +213,7 @@ namespace SnapMeasure
                     catch (Exception) { }
                     if (size - native < 3) return;
                     int extra = size - native;
+                    hooked = true;
                     cc.Padding = new Padding(cc.Padding.Left + extra, cc.Padding.Top, cc.Padding.Right, cc.Padding.Bottom);
                     cc.Paint += (s, e) => DrawTick(cc, e.Graphics, size, extra, native);
                     cc.Invalidate();

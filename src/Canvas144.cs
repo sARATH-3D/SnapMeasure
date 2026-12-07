@@ -9,7 +9,7 @@ namespace SnapMeasure
     // 1.4.4: snapping to drawn lines, typed length / angle, marker alignment, calibration check
     public partial class Canvas
     {
-        internal enum SnapKind { None, End, Mid, Nearest, Perp, Intersect }
+        internal enum SnapKind { None, End, Mid, Nearest, Perp, Intersect, Quad, Tan }
 
         SnapKind snapKind;
 
@@ -27,7 +27,7 @@ namespace SnapMeasure
         static bool LineSnapShape(ShapeKind k)
         {
             return k == ShapeKind.Line || k == ShapeKind.Arrow || k == ShapeKind.Dimension || k == ShapeKind.Perimeter || k == ShapeKind.Polyline ||
-                   k == ShapeKind.Area || k == ShapeKind.Angle;
+                   k == ShapeKind.Area || k == ShapeKind.Angle || k == ShapeKind.Polygon;
         }
 
         /// <summary>Drawing or point-dragging with one of the tools that gets the object snaps.</summary>
@@ -37,11 +37,32 @@ namespace SnapMeasure
             {
                 if (tool == Tool.Select)
                     return (dragBody && markerDrag != null) || (dragH.HasValue && Selected != null && (dragH.Value.Kind == HKind.HolePoint ||
+                           (dragH.Value.Kind == HKind.Box && (Selected.Kind == ShapeKind.Rect || Selected.Kind == ShapeKind.Ellipse || Selected.Kind == ShapeKind.Cloud)) ||
                            (dragH.Value.Kind == HKind.Point && (LineSnapShape(Selected.Kind) || Selected.Kind == ShapeKind.Arc || Selected.Kind == ShapeKind.Radius))));
                 Tool t = PolyAs;
                 return t == Tool.Line || t == Tool.Arrow || t == Tool.Dimension || t == Tool.Perimeter || t == Tool.Polyline || t == Tool.Area || t == Tool.Angle ||
-                       t == Tool.Cutout || t == Tool.Arc || t == Tool.Radius || t == Tool.Freehand || MarkerSnap;
+                       t == Tool.Cutout || t == Tool.Arc || t == Tool.Radius || t == Tool.Freehand || MarkerSnap ||
+                       t == Tool.Rect || t == Tool.Ellipse || t == Tool.Cloud || t == Tool.Polygon || t == Tool.PolyDraw;
             }
+        }
+
+        /// <summary>The points joined to the line end or corner being dragged (empty when none is).</summary>
+        List<PointF> DragAnchors()
+        {
+            List<PointF> r = new List<PointF>();
+            if (tool != Tool.Select || !dragH.HasValue || Selected == null) return r;
+            Handle h = dragH.Value;
+            Shape s = Selected;
+            List<PointF> pts = s.Pts;
+            int i = h.Index, n = pts.Count;
+            bool closed = s.IsPoly && !s.IsOpenPath;
+            if (h.Kind == HKind.HolePoint && s.Holes != null) { pts = s.Holes[i / ShapeOps.HoleStride]; i %= ShapeOps.HoleStride; n = pts.Count; closed = true; }
+            else if (h.Kind != HKind.Point || !LineSnapShape(s.Kind)) return r;
+            else if (s.Kind == ShapeKind.Line || s.Kind == ShapeKind.Arrow || s.Kind == ShapeKind.Dimension) n = Math.Min(n, 2);     // a dimension's third point is its offset
+            if (i >= n || n < 2) return r;
+            if (i > 0 || closed) r.Add(pts[(i + n - 1) % n]);
+            if (i < n - 1 || closed) r.Add(pts[(i + 1) % n]);
+            return r;
         }
 
         /// <summary>The straight pieces of a drawn shape (curves and cloud outlines have none).</summary>
@@ -120,6 +141,65 @@ namespace SnapMeasure
             return null;
         }
 
+        // ---------- quadrant and tangent: circles, ovals, arcs and radius shapes ----------
+        /// <summary>The shape as part of an oval: centre, half axes, turn (degrees) and the drawn sweep (radians). False for anything else.</summary>
+        static bool Round(Shape s, out PointF c, out float rx, out float ry, out float turn, out double start, out double sweep)
+        {
+            c = PointF.Empty; rx = ry = turn = 0; start = 0; sweep = 2 * Math.PI;
+            if (s.Kind == ShapeKind.Ellipse && s.Pts.Count >= 2 && Renderer.CloudOutline(s) == null)
+            {
+                RectangleF r = Geo.Rect(s.Pts[0], s.Pts[1]);
+                c = Geo.Center(r); rx = r.Width / 2f; ry = r.Height / 2f; turn = s.Angle;
+            }
+            else if ((s.Kind == ShapeKind.Arc || s.Kind == ShapeKind.Radius) && s.Pts.Count >= 3 && Geo.Circle3(s.Pts[0], s.Pts[1], s.Pts[2], out c, out rx))
+            {
+                ry = rx;
+                Geo.ArcAngles(s.Pts[0], s.Pts[1], s.Pts[2], c, out start, out sweep);
+            }
+            return rx >= 0.5f && ry >= 0.5f;
+        }
+
+        static bool InSweep(double t, double start, double sweep)
+        {
+            double d = (sweep >= 0 ? t - start : start - t) % (2 * Math.PI);
+            if (d < 0) d += 2 * Math.PI;
+            return d <= Math.Abs(sweep) + 1e-4 || d >= 2 * Math.PI - 1e-4;
+        }
+
+        static PointF OnOval(PointF c, float rx, float ry, float turn, double t)
+        {
+            return Geo.Rot(new PointF(c.X + rx * (float)Math.Cos(t), c.Y + ry * (float)Math.Sin(t)), c, turn);
+        }
+
+        /// <summary>The ends of the two axes (they turn with the oval); on an arc only those that are drawn.</summary>
+        internal static List<PointF> Quadrants(Shape s)
+        {
+            List<PointF> r = new List<PointF>();
+            PointF c; float rx, ry, turn; double start, sweep;
+            if (!Round(s, out c, out rx, out ry, out turn, out start, out sweep)) return r;
+            for (int i = 0; i < 4; i++)
+                if (InSweep(i * Math.PI / 2, start, sweep)) r.Add(OnOval(c, rx, ry, turn, i * Math.PI / 2));
+            return r;
+        }
+
+        /// <summary>Where a line from 'from' just touches the shape: none from inside, otherwise one each side.</summary>
+        internal static List<PointF> Tangents(Shape s, PointF from)
+        {
+            List<PointF> r = new List<PointF>();
+            PointF c; float rx, ry, turn; double start, sweep;
+            if (!Round(s, out c, out rx, out ry, out turn, out start, out sweep)) return r;
+            // squeezed to a circle of radius 1: touching stays touching
+            PointF f = Geo.Rot(from, c, -turn);
+            double ux = (f.X - c.X) / rx, uy = (f.Y - c.Y) / ry, d = Math.Sqrt(ux * ux + uy * uy);
+            if (d <= 1.001) return r;
+            foreach (double side in new[] { -1.0, 1.0 })
+            {
+                double t = Math.Atan2(uy, ux) + side * Math.Acos(1 / d);
+                if (InSweep(t, start, sweep)) r.Add(OnOval(c, rx, ry, turn, t));
+            }
+            return r;
+        }
+
         List<PointF[]> DrawnSegments()
         {
             List<PointF[]> segs = new List<PointF[]>();
@@ -150,6 +230,7 @@ namespace SnapMeasure
 
         // ---------- SNAP (F3) and ORTHO (F8), as in AutoCAD ----------
         internal bool SnapOn = true, OrthoOn;
+        internal bool DynInput = true;      // F12: the box at the pointer (length, angle, hints); typing shows it even when off
 
         /// <summary>The angle step in force: ORTHO = level or upright, Shift flips it; without ORTHO, Shift = 15°. 0 = free.</summary>
         internal static double AngleStep(bool ortho, bool shift) { return ortho ? (shift ? 0 : 90) : (shift ? 15 : 0); }
@@ -160,11 +241,11 @@ namespace SnapMeasure
             get
             {
                 if (OrthoOn || (ModifierKeys & Keys.Shift) == 0) return false;
-                if (dragH.HasValue) return dragH.Value.Kind == HKind.Point || dragH.Value.Kind == HKind.HolePoint;
+                if (dragH.HasValue) return dragH.Value.Kind == HKind.Point || dragH.Value.Kind == HKind.HolePoint || dragH.Value.Kind == HKind.Box;
                 if (creating == null) return false;
                 Tool t = PolyAs;
                 return TwoPointTool || t == Tool.Calibrate || t == Tool.Area || t == Tool.Polyline || t == Tool.Perimeter || t == Tool.PolyDraw || t == Tool.Polygon ||
-                       t == Tool.Cutout || t == Tool.Angle || t == Tool.Arc || t == Tool.Radius;
+                       t == Tool.Cutout || t == Tool.Angle || t == Tool.Arc || t == Tool.Radius || t == Tool.Rect || t == Tool.Ellipse || t == Tool.Cloud;
             }
         }
 
@@ -234,6 +315,13 @@ namespace SnapMeasure
                     case SnapKind.Nearest:
                         g.DrawPolygon(p, new[] { new PointF(s.X - r, s.Y - r), new PointF(s.X + r, s.Y - r), new PointF(s.X - r, s.Y + r), new PointF(s.X + r, s.Y + r) });
                         break;
+                    case SnapKind.Quad:
+                        g.DrawPolygon(p, new[] { new PointF(s.X, s.Y - r), new PointF(s.X + r, s.Y), new PointF(s.X, s.Y + r), new PointF(s.X - r, s.Y) });
+                        break;
+                    case SnapKind.Tan:
+                        g.DrawEllipse(p, s.X - r * 0.7f, s.Y - r * 0.5f, r * 1.4f, r * 1.4f);
+                        g.DrawLine(p, s.X - r, s.Y - r * 0.5f, s.X + r, s.Y - r * 0.5f);
+                        break;
                     case SnapKind.Intersect:
                         g.DrawLine(p, s.X - r, s.Y - r, s.X + r, s.Y + r);
                         g.DrawLine(p, s.X - r, s.Y + r, s.X + r, s.Y - r);
@@ -248,7 +336,7 @@ namespace SnapMeasure
                 }
             if (snapKind == SnapKind.None) return;
             string name = Lang.T(snapKind == SnapKind.End ? "Endpoint" : snapKind == SnapKind.Mid ? "Midpoint" : snapKind == SnapKind.Nearest ? "Nearest" :
-                                 snapKind == SnapKind.Perp ? "Perpendicular" : "Intersection");
+                                 snapKind == SnapKind.Perp ? "Perpendicular" : snapKind == SnapKind.Quad ? "Quadrant" : snapKind == SnapKind.Tan ? "Tangent" : "Intersection");
             SizeF sz = g.MeasureString(name, Font);
             RectangleF box = new RectangleF(s.X - sz.Width - r - 4, s.Y - sz.Height - r - 2, sz.Width + 4, sz.Height);     // up-left: the readout sits down-right
             using (SolidBrush bg = new SolidBrush(Color.FromArgb(225, 40, 40, 40))) g.FillRectangle(bg, box);
@@ -265,31 +353,80 @@ namespace SnapMeasure
 
         bool TwoPointTool { get { return tool == Tool.Line || tool == Tool.Arrow || tool == Tool.Dimension; } }
 
+        // ---------- 1.5.0: a rectangle or oval by click, move, click, with a typed size "1200" or "1200x800" ----------
+        Shape clickBox;      // the rectangle or oval started by a click (not a drag)
+        PointF boxStart;     // its first click: a corner of a rectangle, the centre of an oval
+
+        /// <summary>"1200" or "1200x800": a width (and height) read like a typed length, so "1,200" is refused and "2,5" is 2.5
+        /// in Spanish. With upp, a size too big to draw is refused too.</summary>
+        internal static bool BoxReadable(string text, double upp = 0)
+        {
+            string[] p = text.Split('x');
+            double d;
+            if (p.Length > 2) return false;
+            foreach (string s in p) if (!Geo.TryNumber(s, out d) || d <= 0 || !Drawable(d, upp)) return false;
+            return true;
+        }
+
+        /// <summary>A typed length of this many pixels can still be drawn (Windows' drawing gives up far beyond).</summary>
+        static bool Drawable(double len, double upp) { return upp <= 0 || len / upp <= 1e6; }
+
+        /// <summary>The two corners for a typed size (one number = a square or circle). A rectangle grows from 'from' toward the mouse;
+        /// an oval sits around 'from'. Null when the text can't be read.</summary>
+        internal static PointF[] TypedBox(string text, PointF from, PointF mouse, double upp, bool centred)
+        {
+            if (upp <= 0 || !BoxReadable(text, upp)) return null;
+            string[] p = text.Split('x');
+            double w, h;
+            Geo.TryNumber(p[0], out w);
+            if (p.Length == 2) Geo.TryNumber(p[1], out h); else h = w;
+            float x = (float)(w / upp), y = (float)(h / upp);
+            if (centred) return new[] { new PointF(from.X - x / 2, from.Y - y / 2), new PointF(from.X + x / 2, from.Y + y / 2) };
+            return new[] { from, new PointF(from.X + (mouse.X < from.X ? -x : x), from.Y + (mouse.Y < from.Y ? -y : y)) };
+        }
+
+        /// <summary>Sets the click-started rectangle or oval for the mouse at p: a typed size wins, Shift = square or circle.</summary>
+        void BoxFollow(PointF p, bool shift)
+        {
+            PointF[] t = Typed.Length > 0 ? TypedBox(Typed, boxStart, p, Scale.Upp, tool == Tool.Ellipse) : null;
+            if (t == null)
+            {
+                if (shift)
+                {
+                    float dx = p.X - boxStart.X, dy = p.Y - boxStart.Y, d = Math.Max(Math.Abs(dx), Math.Abs(dy));
+                    p = new PointF(boxStart.X + (dx < 0 ? -d : d), boxStart.Y + (dy < 0 ? -d : d));
+                }
+                t = tool == Tool.Ellipse ? new[] { new PointF(2 * boxStart.X - p.X, 2 * boxStart.Y - p.Y), p } : new[] { boxStart, p };
+            }
+            creating.Pts[0] = t[0]; creating.Pts[1] = t[1];
+        }
+
         bool CanType
         {
             get
             {
                 if (creating == null || creating.Pts.Count < 2) return false;
                 Tool t = PolyAs;
-                return TwoPointTool || t == Tool.Area || t == Tool.Polyline || t == Tool.Perimeter || t == Tool.PolyDraw || t == Tool.Polygon || t == Tool.Cutout || t == Tool.Angle;
+                return TwoPointTool || creating == clickBox || t == Tool.Area || t == Tool.Polyline || t == Tool.Perimeter || t == Tool.PolyDraw || t == Tool.Polygon || t == Tool.Cutout || t == Tool.Angle;
             }
         }
 
         /// <summary>Whether every part that was typed ("length", "length&lt;angle", "&lt;angle") can be read.</summary>
-        internal static bool TypedReadable(string text)
+        internal static bool TypedReadable(string text, double upp = 0)
         {
             int lt = text.IndexOf('<');
             string len = lt < 0 ? text : text.Substring(0, lt), ang = lt < 0 ? "" : text.Substring(lt + 1);
             double d;
             if (len.Length == 0 && ang.Length == 0) return false;
-            return (len.Length == 0 || (Geo.TryNumber(len, out d) && d > 0)) && (ang.Length == 0 || Geo.TryNumber(ang, out d));
+            return (len.Length == 0 || (Geo.TryNumber(len, out d) && d > 0 && Drawable(d, upp))) && (ang.Length == 0 || Geo.TryNumber(ang, out d));
         }
 
         /// <summary>True (and said so) when something is typed that can't be read: no point may then be placed.</summary>
         bool TypedRefused()
         {
-            if (Typed.Length == 0 || TypedReadable(Typed)) return false;
-            if (Message != null) Message("Can't read that number – type it like 1200 or 12.5");
+            bool box = creating == clickBox;
+            if (Typed.Length == 0 || (box ? BoxReadable(Typed, Scale.Upp) : TypedReadable(Typed, Scale.Upp))) return false;
+            if (Message != null) Message(box ? "Can't read that size – type it like 1200x800 or 1200" : "Can't read that number – type it like 1200 or 12.5");
             return true;
         }
 
@@ -320,6 +457,7 @@ namespace SnapMeasure
         void SetTyped(string t)
         {
             typed = t; typedFor = creating; typedAt = creating.Pts.Count;
+            if (creating == clickBox) { BoxFollow(mouseImg, false); Invalidate(); return; }
             int i = TwoPointTool ? 1 : creating.Pts.Count - 1;
             creating.Pts[i] = WithTyped(TypedAim());
             Invalidate();
@@ -366,6 +504,7 @@ namespace SnapMeasure
         {
             if (!CanType) return false;
             if (k == Keys.D0 || k == Keys.NumPad0) return true;          // part of a number, not Fit (the character still arrives)
+            if (creating == clickBox && (k == Keys.X || k == Keys.Multiply)) return true;       // width x height, not the Cut-out tool
             string t = Typed;
             if (t.Length == 0) return false;
             if (k == Keys.Escape) SetTyped("");
@@ -373,6 +512,7 @@ namespace SnapMeasure
             else if (k == Keys.Enter)
             {
                 if (TypedRefused()) return true;
+                if (creating == clickBox) { BoxFollow(mouseImg, false); EndTwoPoint(creating.Pts[1]); return true; }
                 PointF p = WithTyped(TypedAim());
                 if (TwoPointTool) EndTwoPoint(p); else PlaceCorner(p);
                 typedFor = null;
@@ -386,7 +526,8 @@ namespace SnapMeasure
             base.OnKeyPress(e);
             if (!CanType) return;
             char c = e.KeyChar;
-            if (!(char.IsDigit(c) || c == '.' || c == ',' || c == '<' || c == '-')) return;
+            if (creating == clickBox && (c == 'x' || c == 'X' || c == '*' || c == '×')) c = 'x';
+            else if (!(char.IsDigit(c) || c == '.' || c == ',' || c == '<' || c == '-')) return;
             if (Typed.Length < 20) SetTyped(Typed + c);
             e.Handled = true;
         }

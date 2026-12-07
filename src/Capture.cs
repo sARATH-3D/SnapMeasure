@@ -210,8 +210,8 @@ namespace SnapMeasure
         {
             this.shot = shot; this.vs = vs; this.wins = wins;
             k = Native.ScaleAt(Cursor.Position);
-            font = new Font("Segoe UI", 13f * k, FontStyle.Bold, GraphicsUnit.Pixel);
-            small = new Font("Segoe UI", 12f * k, FontStyle.Regular, GraphicsUnit.Pixel);
+            font = new Font(Lang.UiFamily, 13f * k, FontStyle.Bold, GraphicsUnit.Pixel);       // Korean / Japanese hints need their own font
+            small = new Font(Lang.UiFamily, 12f * k, FontStyle.Regular, GraphicsUnit.Pixel);
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
             ShowInTaskbar = false;
@@ -301,11 +301,24 @@ namespace SnapMeasure
             return new Rectangle(x, y, w, h);
         }
 
+        string LabelText(Rectangle r) { return r.Width + " × " + r.Height + " px" + (dragging ? "" : "   (" + clickHint + ")"); }
+
+        /// <summary>The size badge: as wide as its text (a long translated hint is repainted in full, no trails),
+        /// kept on the monitor the area starts on.</summary>
         Rectangle LabelRect(Rectangle r)
         {
             int hh = (int)(26 * k), y = r.Y - hh - (int)(2 * k);
             if (y < 0) y = r.Y + (int)(4 * k);
-            return new Rectangle(r.X, y, (int)(260 * k), hh);
+            int w = TextRenderer.MeasureText(LabelText(r), font).Width + 12;
+            int x = r.X;
+            try
+            {
+                Rectangle s = Screen.FromPoint(new Point(r.X + vs.X, r.Y + vs.Y)).Bounds;
+                s.Offset(-vs.X, -vs.Y);
+                x = Math.Max(s.Left, Math.Min(x, s.Right - w));
+            }
+            catch (Exception) { }
+            return new Rectangle(x, y, w, hh);
         }
 
         void Dirty()
@@ -335,10 +348,8 @@ namespace SnapMeasure
                 Rectangle ir = Rectangle.Intersect(r, clip);
                 if (ir.Width > 0 && ir.Height > 0) g.DrawImage(shot, ir, ir, GraphicsUnit.Pixel);
                 using (Pen p = new Pen(Color.FromArgb(0, 162, 255), 2f)) g.DrawRectangle(p, r.X, r.Y, r.Width - 1, r.Height - 1);
-                string t = r.Width + " × " + r.Height + " px" + (dragging ? "" : "   (" + clickHint + ")");
+                string t = LabelText(r);
                 Rectangle lr = LabelRect(r);
-                Size ts = TextRenderer.MeasureText(t, font);
-                lr.Width = ts.Width + 12;
                 using (SolidBrush b = new SolidBrush(Color.FromArgb(220, 20, 20, 20))) g.FillRectangle(b, lr);
                 TextRenderer.DrawText(g, t, font, lr, Color.White, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
             }

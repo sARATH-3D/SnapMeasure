@@ -78,15 +78,19 @@ Pick a tool from the column on the left (or press its key), click the points, an
 | Coordinates | `I` | First click = origin 0,0 (double-click it to give it other values); then click points. On an elevation: right-click the origin → *Show Z only* | X / Y, Y up like CAD; or Z only |
 | Symbol | `Shift+M` | Click, then type or pick a symbol or short text | A mark such as Ø or "Type B-3"; it does not count up |
 
-**Snap to your own lines:** while you draw, a green marker and its name show an endpoint, midpoint, intersection, perpendicular or nearest point on a line you drew earlier. Hold `Alt` to switch it off.
+**Snap to your own lines:** while you draw, a green marker and its name show an endpoint, midpoint, intersection, perpendicular or nearest point on a line you drew earlier, and the quadrant or tangent point of a circle, oval or arc. Hold `Alt` to switch it off.
 
 **Type an exact length:** after the first click, type `1200` (length), `1200<45` (length and angle) or `<45` (angle only) and press `Enter`. The length is in your scale's unit; the angle runs counter-clockwise from the right, as in CAD.
+
+**Type a rectangle or circle size:** with Rectangle or Oval, click once (don't drag), then type `1200x800` (width x height) or `1200` (a square, or a circle's diameter) and press `Enter`. A rectangle grows from your click toward the mouse; an oval is centred on your click. Without typing, a second click ends the shape.
 
 **Tidy markers:** select two or more, right-click one → *Align markers level* or *upright*; with three or more, *Space markers evenly*. Markers also snap to guides.
 
 **Name what you measure:** double-click the value box (or a dimension, angle, radius or marker) and type a label, for example *Spandrel L01* or *Blind panel*. Your label takes the place of *A1*, *L1* … on the picture; the list keeps both. *Show → Text only* (area, radius, length) shows just your label. Labels go to Excel with the values.
 
 **Add a node:** double-click a side of a length, perimeter, area or cut-out.
+
+**Resize a circle:** drag any handle of an ellipse, circle or radius shape; the centre stays put.
 
 **Full circle:** drag one end of an arc or radius onto the other. To draw one: click the start, the opposite side, then the start again. `Ctrl+Z` opens it again.
 
@@ -132,6 +136,7 @@ One click copies every value; `Ctrl+S` keeps the work.
 | `Backspace` while drawing | Remove the last point |
 | `F3` | SNAP on or off (button in the status bar) |
 | `F8` | ORTHO on or off: lines stay level or upright |
+| `F12` | Dynamic input on or off: the length and angle box at the pointer |
 | `Shift` while drawing | Hold a 15° angle (45° for the angle tool); with ORTHO on, draw freely |
 | `Alt` while drawing | No snapping |
 | Digits and `<`, then `Enter`, while drawing | Exact length and angle |

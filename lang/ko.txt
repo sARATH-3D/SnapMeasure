@@ -643,7 +643,7 @@ Send backward	뒤로 보내기
 Send to back	맨 뒤로 보내기
 Start head	시작 화살촉
 End head	끝 화살촉
-Swap start / end heads	시작/끝 화살촉 바꾸기
+Flip	뒤집기
 Label…	라벨…
 Edit note…	메모 편집…
 Edit stamp text…	도장 문구 편집…
@@ -808,6 +808,8 @@ Endpoint	끝점
 Midpoint	중간점
 Nearest	근처점
 Perpendicular	직교
+Quadrant	사분점
+Tangent	접점
 Intersection	교차점
 To the line:	선과의 각도:
 Align markers level	마커 수평 맞춤
@@ -858,6 +860,7 @@ Set a scale first (calibrate, or pick a drawing scale above and press OK).	먼�
 Origin moved – all coordinates now count from this point	원점을 옮겼습니다 – 이제 모든 좌표를 이 점에서 셉니다
 Origin 0,0 placed – now click the points you want coordinates for (Y counts upwards, like CAD)	원점 0,0을 놓았습니다 – 좌표가 필요한 점을 클릭하세요(CAD처럼 Y는 위로 증가)
 Can't read that number – type it like 1200 or 12.5	숫자를 읽을 수 없습니다 – 1200 또는 12.5처럼 입력하세요
+Can't read that size – type it like 1200x800 or 1200	크기를 읽을 수 없습니다 – 1200x800 또는 1200처럼 입력하세요
 Could not read the picture's text:	이미지의 글자를 읽을 수 없습니다:
 Add one in Settings → Time & language → Language & region (e.g. English with “Optical character recognition”).	설정 → 시간 및 언어 → 언어 및 지역에서 추가하세요(예: “광학 문자 인식”이 포함된 영어).
 Could not save:	저장할 수 없습니다:
@@ -876,6 +879,11 @@ Snap on (F3)	스냅 켜짐 (F3)
 Snap off (F3)	스냅 꺼짐 (F3)
 Ortho on (F8)	직교 켜짐 (F8)
 Ortho off (F8)	직교 꺼짐 (F8)
+Dynamic input	동적 입력
+Dynamic input: length, angle and hints at the pointer (F12)	동적 입력: 포인터 옆에 길이, 각도, 안내 표시 (F12)
+Dynamic input on (F12)	동적 입력 켜짐 (F12)
+Dynamic input off (F12)	동적 입력 꺼짐 (F12)
+dynamic input on / off	동적 입력 켜기 / 끄기
 snap on / off	스냅 켜기 / 끄기
 ortho on / off	직교 켜기 / 끄기
 Add node here	여기에 점 추가
@@ -900,3 +908,50 @@ Select similar	유사한 항목 선택
 Text only	텍스트만
 drag a corner. Double-click a side to add one, the value box to label. Right-click to remove one.	꼭짓점을 끌어 옮깁니다. 변을 두 번 클릭하면 꼭짓점 추가, 값 상자를 두 번 클릭하면 라벨 입력. 오른쪽 클릭으로 삭제.
 value box: label  ·  side: add a node	값 상자: 라벨  ·  변: 꼭짓점 추가
+# 1.5.0 audit: texts that were still English
+Open in editor	편집기에서 열기
+Undo crop	자르기 취소
+Rotate / mirror	회전 / 반전
+Rotate 180°	180° 회전
+Drag the part to keep · Esc = cancel	남길 부분을 드래그 · Esc = 취소
+Scrolling…  move the mouse to pause, Esc or Stop to finish	스크롤 중…  마우스를 움직이면 일시 정지, Esc 또는 중지로 끝내기
+Paused – Stop to finish, or point back at the page to go on	일시 정지 – 중지로 끝내거나, 페이지를 다시 가리키면 계속
+■  Stop	■  중지
+{0} would block typing – add Ctrl or Alt, or use PrtSc / F-keys.	{0}은(는) 입력을 막습니다 – Ctrl 또는 Alt를 더하거나 PrtSc / F 키를 쓰세요.
+Windows has no text-recognition language installed (Settings → Time & language → Language).	Windows에 텍스트 인식 언어가 설치되어 있지 않습니다 (설정 → 시간 및 언어 → 언어).
+No text found in that area.	그 영역에서 텍스트를 찾지 못했습니다.
+Text copied:	텍스트 복사됨:
+Windows did not answer in time.	Windows가 제때 응답하지 않았습니다.
+The Windows component reported:	Windows 구성 요소 보고:
+The rendered page is too large.	렌더링된 페이지가 너무 큽니다.
+Windows could not open this PDF (it may be password-protected or damaged).	Windows에서 이 PDF를 열 수 없습니다 (암호로 보호되었거나 손상되었을 수 있음).
+The PDF has {0} page(s).	PDF의 페이지 수: {0}
+(Shift = 15° steps)	(Shift = 15° 단위)
+Click a point on the curve, then its end	곡선 위의 한 점을 클릭한 다음 끝점을 클릭
+Arc {0} · click the end to finish	호 {0} · 끝점을 클릭하면 완료
+Points in a straight line – move the middle point	점이 일직선입니다 – 가운데 점을 옮기세요
+Arm	팔
+Click the vertex, then the end of the second arm	꼭짓점을 클릭한 다음 두 번째 팔의 끝을 클릭
+Click to finish · Shift = 45° steps	클릭하면 완료 · Shift = 45° 단위
+Segment	구간
+Total	합계
+Double-click / Enter = finish · Backspace = undo point	더블클릭 / Enter = 완료 · Backspace = 점 취소
+Release to copy the text inside	놓으면 안의 텍스트를 복사
+Letter markers count… (e.g. Blind panel)	문자 마커가 세는 것… (예: 블라인드 패널)
+Number markers count… (e.g. Blind panel)	번호 마커가 세는 것… (예: 블라인드 패널)
+Point label (e.g. Bracket B3)	점 라벨 (예: 브래킷 B3)
+Dimension label prefix (e.g. W =)	치수 라벨 앞말 (예: W =)
+Area label (e.g. Spandrel L01)	면적 라벨 (예: 스팬드럴 L01)
+Length label (e.g. Sealant run)	길이 라벨 (예: 실런트 줄눈)
+Perimeter label (e.g. Gasket W12)	둘레 라벨 (예: 개스킷 W12)
+Angle label (e.g. Roof pitch)	각도 라벨 (예: 지붕 경사)
+Radius label (e.g. Curved mullion)	반지름 라벨 (예: 곡선 멀리언)
+The image is too large ({0} × {1} px).	이미지가 너무 큽니다 ({0} × {1} px).
+Not a SnapMeasure project file.	SnapMeasure 프로젝트 파일이 아닙니다.
+The project has no image.	프로젝트에 이미지가 없습니다.
+The PDF has no pages.	PDF에 페이지가 없습니다.
+Windows did not allow the change:	Windows에서 변경을 허용하지 않았습니다:
+Your organisation starts SnapMeasure with Windows; it can't be switched off here.	조직에서 SnapMeasure를 Windows와 함께 시작하도록 설정했습니다. 여기서는 끌 수 없습니다.
+Your organisation does not allow apps to start with Windows on this PC.	조직에서 이 PC의 앱이 Windows와 함께 시작되는 것을 허용하지 않습니다.
+Starting with Windows was switched off in Windows Settings, so only Settings can switch it back on.	Windows 설정에서 시작 프로그램이 꺼져 있어 설정에서만 다시 켤 수 있습니다.
+Settings → Apps → Startup will open now: turn SnapMeasure on there.	이제 설정 → 앱 → 시작 프로그램이 열립니다. 거기서 SnapMeasure를 켜세요.

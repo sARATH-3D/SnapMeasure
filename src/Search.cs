@@ -279,7 +279,7 @@ namespace SnapMeasure
                 searchList.Items.Add(new ToolSearch.Entry
                 {
                     Name = string.Format(Lang.T("Find \"{0}\" in the drawing's text"), words), Key = "Ctrl+F",
-                    Icon = Icons.Cmd("find", S(16)), Run = () => FindInDrawing(words, false)
+                    Icon = searchFindIcon ?? (searchFindIcon = Icons.Cmd("find", S(16))), Run = () => FindInDrawing(words, false)
                 });
             }
             searchList.EndUpdate();
@@ -363,6 +363,7 @@ namespace SnapMeasure
             try { Controls.Remove(searchDrop); searchDrop.Dispose(); }
             finally { closingSearch = false; }
             searchDrop = null; searchOwn = null; searchList = null;
+            if (searchFindIcon != null) { searchFindIcon.Dispose(); searchFindIcon = null; }     // made again at the new scale
         }
 
         void FindInDrawing(string words, bool replace)
@@ -409,7 +410,7 @@ namespace SnapMeasure
                     if (m != null && m.Enabled) AddCommand(all, m, menu.Text, m.PerformClick);
                 }
             }
-            foreach (ToolStripButton b in new[] { bSnap, bOrtho, bRulers, bLock })      // the switches in the status bar
+            foreach (ToolStripButton b in new[] { bSnap, bOrtho, bDyn, bRulers, bLock })      // the switches in the status bar
                 if (b != null) AddCommand(all, b, "", b.PerformClick);
             return all;
         }

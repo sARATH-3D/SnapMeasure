@@ -23,10 +23,10 @@ namespace SnapMeasure
             using (ManualResetEvent ev = new ManualResetEvent(false))
             {
                 op.Completed = (i, s) => { try { ev.Set(); } catch (ObjectDisposedException) { } };
-                if (!ev.WaitOne(60000)) throw new TimeoutException("Windows did not answer in time.");
+                if (!ev.WaitOne(60000)) throw new TimeoutException(Lang.T("Windows did not answer in time."));
             }
             if (op.Status != AsyncStatus.Completed)
-                throw new IOException(op.ErrorCode != null ? op.ErrorCode.Message : "The Windows component reported: " + op.Status);
+                throw new IOException(op.ErrorCode != null ? op.ErrorCode.Message : Lang.T("The Windows component reported:") + " " + op.Status);
             return op.GetResults();
         }
 
@@ -35,10 +35,10 @@ namespace SnapMeasure
             using (ManualResetEvent ev = new ManualResetEvent(false))
             {
                 op.Completed = (i, s) => { try { ev.Set(); } catch (ObjectDisposedException) { } };
-                if (!ev.WaitOne(60000)) throw new TimeoutException("Windows did not answer in time.");
+                if (!ev.WaitOne(60000)) throw new TimeoutException(Lang.T("Windows did not answer in time."));
             }
             if (op.Status != AsyncStatus.Completed)
-                throw new IOException(op.ErrorCode != null ? op.ErrorCode.Message : "The Windows component reported: " + op.Status);
+                throw new IOException(op.ErrorCode != null ? op.ErrorCode.Message : Lang.T("The Windows component reported:") + " " + op.Status);
         }
 
         /// <summary>Runs f on a background (MTA) thread and returns its result; exceptions are passed on.</summary>
@@ -58,7 +58,7 @@ namespace SnapMeasure
         public static byte[] ReadAll(IRandomAccessStream ms)
         {
             ulong n = ms.Size;
-            if (n > 400UL * 1024 * 1024) throw new InvalidDataException("The rendered page is too large.");
+            if (n > 400UL * 1024 * 1024) throw new InvalidDataException(Lang.T("The rendered page is too large."));
             using (IInputStream input = ms.GetInputStreamAt(0))
             using (DataReader dr = new DataReader(input))
             {
@@ -117,7 +117,7 @@ namespace SnapMeasure
         {
             Windows.Storage.StorageFile f = WinRt.Wait(Windows.Storage.StorageFile.GetFileFromPathAsync(Path.GetFullPath(path)));
             try { return WinRt.Wait(Windows.Data.Pdf.PdfDocument.LoadFromFileAsync(f)); }
-            catch (Exception ex) { throw new InvalidDataException("Windows could not open this PDF (it may be password-protected or damaged).\n" + ex.Message); }
+            catch (Exception ex) { throw new InvalidDataException(Lang.T("Windows could not open this PDF (it may be password-protected or damaged).") + "\n" + ex.Message); }
         }
 
         /// <summary>Largest resolution that keeps the page inside SnapMeasure's picture size limits.</summary>
@@ -163,7 +163,7 @@ namespace SnapMeasure
             byte[] png = WinRt.Run(() =>
             {
                 Windows.Data.Pdf.PdfDocument d = Open(path);
-                if (index < 0 || index >= d.PageCount) throw new ArgumentOutOfRangeException("index", "The PDF has " + d.PageCount + " page(s).");
+                if (index < 0 || index >= d.PageCount) throw new ArgumentOutOfRangeException("index", string.Format(Lang.T("The PDF has {0} page(s)."), d.PageCount));
                 using (Windows.Data.Pdf.PdfPage p = d.GetPage((uint)index))
                 {
                     double w = p.Size.Width, h = p.Size.Height;          // 1/96 inch (DIPs), not PDF points
@@ -191,11 +191,15 @@ namespace SnapMeasure
                 dpi = mm.Width > 0 ? im.Width * 25.4 / mm.Width : useDpi;
                 // flatten onto white: PDF pages may come out transparent
                 Bitmap b = new Bitmap(im.Width, im.Height, PixelFormat.Format32bppArgb);
-                using (Graphics g = Graphics.FromImage(b))
+                try
                 {
-                    g.Clear(Color.White);
-                    g.DrawImage(im, new Rectangle(0, 0, im.Width, im.Height), new Rectangle(0, 0, im.Width, im.Height), GraphicsUnit.Pixel);
+                    using (Graphics g = Graphics.FromImage(b))
+                    {
+                        g.Clear(Color.White);
+                        g.DrawImage(im, new Rectangle(0, 0, im.Width, im.Height), new Rectangle(0, 0, im.Width, im.Height), GraphicsUnit.Pixel);
+                    }
                 }
+                catch { b.Dispose(); throw; }
                 return b;
             }
         }
@@ -232,19 +236,20 @@ namespace SnapMeasure
             }
         }
 
-        static int available = -1;
+        static bool available;
 
-        /// <summary>True if Windows has a text-recognition language installed.</summary>
+        /// <summary>True if Windows has a text-recognition language installed. Only a yes is remembered: a language
+        /// installed while SnapMeasure runs is found at the next try, without a restart.</summary>
         public static bool Available
         {
             get
             {
-                if (available < 0)
+                if (!available)
                 {
-                    try { available = WinRt.Run(() => Windows.Media.Ocr.OcrEngine.TryCreateFromUserProfileLanguages() != null) ? 1 : 0; }
-                    catch (Exception) { available = 0; }
+                    try { available = WinRt.Run(() => Windows.Media.Ocr.OcrEngine.TryCreateFromUserProfileLanguages() != null); }
+                    catch (Exception) { }
                 }
-                return available == 1;
+                return available;
             }
         }
 
@@ -278,7 +283,7 @@ namespace SnapMeasure
             Windows.Media.Ocr.OcrResult ocr = WinRt.Run(() =>
             {
                 Windows.Media.Ocr.OcrEngine eng = Windows.Media.Ocr.OcrEngine.TryCreateFromUserProfileLanguages();
-                if (eng == null) throw new InvalidOperationException("Windows has no text-recognition language installed (Settings → Time & language → Language).");
+                if (eng == null) throw new InvalidOperationException(Lang.T("Windows has no text-recognition language installed (Settings → Time & language → Language)."));
                 using (InMemoryRandomAccessStream s = WinRt.FromBytes(png))
                 {
                     Windows.Graphics.Imaging.BitmapDecoder dec = WinRt.Wait(Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(s));

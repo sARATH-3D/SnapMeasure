@@ -172,8 +172,7 @@ namespace SnapMeasure
                     TouchHandles(f);       // create the windows of every bar and box, without showing them
                     using (Bitmap shot = new Bitmap(Math.Max(1, f.Width), Math.Max(1, f.Height)))
                         f.DrawToBitmap(shot, new Rectangle(0, 0, shot.Width, shot.Height));
-                }
-                pic.Dispose();
+                }       // the editor disposes pic
             }
             catch (Exception ex) { ErrorLog.Write("warm-up", ex); }
         }
@@ -355,6 +354,7 @@ namespace SnapMeasure
             m.Font = Native.UiFont("Segoe UI", 9f, k);
             m.ImageScalingSize = new Size(ic, ic);
             bool taken = false;
+            Font bold = null;
             for (int i = 0; i < MenuKeys.Length; i++)
             {
                 string key = MenuKeys[i];
@@ -362,7 +362,7 @@ namespace SnapMeasure
                 if (key == "paint" && m.Items.Count > 0) m.Items.Add(new ToolStripSeparator());     // other programs below the line
                 ToolStripMenuItem it = new ToolStripMenuItem(Lang.T(MenuNames[i]));
                 it.Image = Icons.Cmd(key == "editor" ? "edit" : key, ic);
-                if (key == "editor") it.Font = new Font(m.Font, FontStyle.Bold);
+                if (key == "editor") it.Font = bold = new Font(m.Font, FontStyle.Bold);
                 it.Click += (s, e) => { taken = true; RunCaptureChoice(key, b, title, cur, curAt); };
                 m.Items.Add(it);
             }
@@ -389,7 +389,10 @@ namespace SnapMeasure
                         if (back != null) back();
                     }
                     foreach (ToolStripItem it in m.Items) if (it.Image != null) it.Image.Dispose();
+                    Font mf = m.Font;
                     m.Dispose();
+                    mf.Dispose();
+                    if (bold != null) bold.Dispose();
                     if (taken) return;
                     // Esc, Close and a click elsewhere are the user's own; losing the focus is how it vanished over CAD
                     if (e.CloseReason == ToolStripDropDownCloseReason.AppFocusChange) ErrorLog.Write("capture menu closed without a choice: " + why, null);
@@ -409,7 +412,7 @@ namespace SnapMeasure
         {
             using (SaveFileDialog d = new SaveFileDialog())
             {
-                d.Title = "Save the capture as";
+                d.Title = Lang.T("Save the capture as");
                 d.Filter = Output.PictureFilter;
                 d.FilterIndex = Array.IndexOf(Output.Formats, Output.Format) + 1;
                 try { d.InitialDirectory = Settings.SaveFolder; } catch (Exception) { }
@@ -544,6 +547,7 @@ namespace SnapMeasure
                         else GiveFocusBack(back);
                     }
                     ScreenCapture.Target = IntPtr.Zero;
+                    ScreenCapture.ForgetCursor();       // a cancelled capture (Esc) never used the pointer picture
                     busy = false;
                 }
             };
@@ -638,7 +642,8 @@ namespace SnapMeasure
                 // only read: the clipboard (and Windows clipboard history) is left exactly as it was
                 Bitmap b = ClipboardPicture();
                 if (b == null) { MessageBox.Show(Lang.T("The clipboard doesn't contain an image."), "SnapMeasure"); return; }
-                ProjectFile.CheckImageSize(b.Width, b.Height);
+                try { ProjectFile.CheckImageSize(b.Width, b.Height); }
+                catch { b.Dispose(); throw; }
                 EditorForm f = new EditorForm(b, "Clipboard");
                 f.Show();
                 f.Activate();
@@ -699,7 +704,7 @@ namespace SnapMeasure
         static Form LoadPdf(string path)
         {
             PdfImport.Info info = PdfImport.Read(path);
-            if (info.Pages < 1) throw new InvalidDataException("The PDF has no pages.");
+            if (info.Pages < 1) throw new InvalidDataException(Lang.T("The PDF has no pages."));
             int page, dpi;
             if (!Dialogs.PdfPage(null, path, info.Pages, out page, out dpi)) return null;
             double useDpi = dpi;
@@ -764,16 +769,16 @@ namespace SnapMeasure
                 if (b == null) return;
                 using (b)
                 {
-                    if (!TextRecognition.Available) msg = "Windows has no text-recognition language installed (Settings → Time & language → Language).";
+                    if (!TextRecognition.Available) msg = Lang.T("Windows has no text-recognition language installed (Settings → Time & language → Language).");
                     else
                     {
                         string t = TextRecognition.Read(b, null).Text;
-                        if (t.Trim().Length == 0) msg = "No text found in that area.";
-                        else if (!TrySetClipboardText(t)) msg = "The clipboard is busy (another program has it open). Try again.";
+                        if (t.Trim().Length == 0) msg = Lang.T("No text found in that area.");
+                        else if (!TrySetClipboardText(t)) msg = Lang.T("The clipboard is busy (another program has it open). Try again.");
                         else
                         {
                             string one = t.Replace("\r", "").Replace("\n", " · ");
-                            msg = "Text copied: " + (one.Length > 120 ? one.Substring(0, 120) + "…" : one);
+                            msg = Lang.T("Text copied:") + " " + (one.Length > 120 ? one.Substring(0, 120) + "…" : one);
                         }
                     }
                 }
@@ -993,7 +998,7 @@ namespace SnapMeasure
             Keys code = k & Keys.KeyCode;
             if ((code == Keys.Delete || code == Keys.Back) && (k & Keys.Modifiers) == 0) { Value = Keys.None; Say(""); return; }
             if (code == Keys.ControlKey || code == Keys.ShiftKey || code == Keys.Menu) return;     // still choosing modifiers
-            if (!Hotkeys.Usable(k)) { Say(Hotkeys.Text(k) + " would block typing – add Ctrl or Alt, or use PrtSc / F-keys."); return; }
+            if (!Hotkeys.Usable(k)) { Say(string.Format(Lang.T("{0} would block typing – add Ctrl or Alt, or use PrtSc / F-keys."), Hotkeys.Text(k))); return; }
             Value = k; Say("");
         }
 
@@ -1302,6 +1307,7 @@ namespace SnapMeasure
             row("Alt", "no snapping");
             row("F3", "snap on / off");
             row("F8", "ortho on / off");
+            row("F12", "dynamic input on / off");
             row("Ctrl+R", "rulers");
             row("F4", "scale panel");
             row("Ctrl+L", "keep inside the picture (lock)");
@@ -1370,7 +1376,7 @@ namespace SnapMeasure
             {
                 // every Lang.T() asks for the language: a file look each time (about 40 us) made windows open slowly
                 int now = Environment.TickCount;
-                if (!force && lastLook != 0 && now - lastLook < 500) return;
+                if (!force && lastLook != 0 && unchecked((uint)(now - lastLook)) < 500u) return;     // TickCount wraps after 24.9 days
                 lastLook = now == 0 ? 1 : now;
                 if (FilePath != null && File.Exists(FilePath) && File.GetLastWriteTimeUtc(FilePath) != readStamp) ReadFile();
             }
@@ -1517,6 +1523,7 @@ namespace SnapMeasure
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add("Unpin – back to the editor", Icons.Cmd("close", 16), (s, e) => Close()).ToolTipText = "Ctrl+P / Esc";
             m.Opening += (s, e) => reset.Enabled = src.Width != img.Width || src.Height != img.Height;
+            Lang.Apply(m.Items);
             ContextMenuStrip = m;
         }
 
@@ -1605,7 +1612,7 @@ namespace SnapMeasure
                     g.FillRegion(dim, rg);
                 }
                 if (r.Width > 0) using (Pen p = new Pen(Color.White, 1.5f)) { p.DashStyle = DashStyle.Dash; g.DrawRectangle(p, r); }
-                g.DrawString("Drag the part to keep · Esc = cancel", Renderer.GetFont(12f, false), Brushes.White, 6, 6);
+                g.DrawString(Lang.T("Drag the part to keep · Esc = cancel"), Renderer.GetFont(12f, false), Brushes.White, 6, 6);
             }
         }
 
@@ -1738,7 +1745,21 @@ namespace SnapMeasure
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) img.Dispose();
+            if (disposing)
+            {
+                img.Dispose();
+                ContextMenuStrip m = ContextMenuStrip;
+                if (m != null)
+                {
+                    ContextMenuStrip = null;
+                    List<Image> icons = new List<Image>();
+                    foreach (ToolStripItem i in m.Items) if (i.Image != null) icons.Add(i.Image);
+                    Font mf = m.Font;
+                    m.Dispose();
+                    foreach (Image ic in icons) ic.Dispose();
+                    mf.Dispose();
+                }
+            }
             base.Dispose(disposing);
         }
     }
@@ -1845,6 +1866,30 @@ namespace SnapMeasure
             f.ClientSize = new Size((int)(w * k), (int)(h * k));
             f.Load += (s, e) => { Lang.Apply(f, null); Theme.Apply(f); };       // translated, then dark if wanted, once all its boxes and buttons are in
             return f;
+        }
+
+        /// <summary>Once translated: a control that a longer text on its left now runs into moves right, and what stands
+        /// right of it moves along. Text boxes and lists keep their right edge and get narrower. Only one-line texts push.</summary>
+        internal static void MakeRoom(Control page, int gap)
+        {
+            List<Control> cs = new List<Control>();
+            foreach (Control c in page.Controls) cs.Add(c);
+            cs.Sort((x, y) => x.Left.CompareTo(y.Left));
+            int line = page.Font.Height * 2;
+            foreach (Control a in cs)
+            {
+                if (a.Height > line) continue;
+                int right = a.Left + (a.AutoSize ? a.PreferredSize.Width : a.Width);
+                foreach (Control b in cs)
+                {
+                    int mid = b.Top + b.Height / 2;
+                    if (b == a || b.Left <= a.Left || mid < a.Top || mid > a.Bottom) continue;
+                    int need = right + gap - b.Left;
+                    if (need <= 0) continue;
+                    b.Left += need;
+                    if (b is TextBoxBase || b is ComboBox || b is TrackBar || (b is Label && !b.AutoSize)) b.Width = Math.Max(gap * 6, b.Width - need);
+                }
+            }
         }
 
         /// <summary>A tick box with a long text: a fixed box the text wraps in (an auto-sized tick box never wraps,
@@ -2097,13 +2142,15 @@ namespace SnapMeasure
                 tabs.TabPages.Add(tGen); tabs.TabPages.Add(tCap); tabs.TabPages.Add(tOut); tabs.TabPages.Add(tSty); tabs.TabPages.Add(tAbout);
                 f.Controls.Add(tabs);
                 f.FormClosed += (s, e) => { if (Hotkeys.Pause != null) Hotkeys.Pause(false); };   // never leave the keys switched off
+                ToolTip tip = new ToolTip();          // one for the whole window, freed with it
+                f.FormClosed += (s, e) => tip.Dispose();
 
                 Action saveLook;
                 Func<bool> saveKeys = GeneralTab(f, tGen, S, out saveLook);
                 Action saveCapture = CaptureTab(f, tCap, S);
                 Func<bool> saveOutput = OutputTab(f, tOut, S);
-                Action saveStyles = StylesTab(f, owner, tSty, S);
-                AboutTab(f, tAbout, k, S);
+                Action saveStyles = StylesTab(f, owner, tSty, S, tip);
+                AboutTab(f, tAbout, k, S, tip);
 
                 tabs.SelectedIndex = Math.Max(0, Math.Min(tabs.TabCount - 1, startTab));
                 Buttons(f, k);
@@ -2178,6 +2225,7 @@ namespace SnapMeasure
                 cCount.Text = "Show the capture count in the editor's status bar";
                 cCount.Checked = Usage.ShowCount;
                 tGen.Controls.AddRange(new Control[] { reset, sepG, li, iconSize, lin, cLock, lLang, lang, lLangN, lTheme, theme, cCount });
+                f.Load += (s, e) => cCount.Top = Math.Max(cCount.Top, lLangN.Bottom + S(4));      // the note may wrap to two lines once translated
             }
 
             saveLook = () =>
@@ -2311,6 +2359,7 @@ namespace SnapMeasure
                 Label l = new Label(); l.Text = t; l.AutoSize = true; l.Location = new Point(S(12), S(y + 4)); tp.Controls.Add(l); return l;
             };
             lab("Save folder", 14); lab("File name", 48); lab("Example", 80); lab("Image format", 112);
+            f.Load += (s, e) => MakeRoom(tp, S(8));     // a longer translated label pushes its box right
             Label lq = lab("JPEG quality", 146);
 
             TextBox folder = new TextBox(); folder.Text = Settings.SaveFolder; folder.SetBounds(S(120), S(14), S(340), S(26));
@@ -2426,7 +2475,7 @@ namespace SnapMeasure
             };
         }
 
-        static Action StylesTab(Form f, IWin32Window owner, TabPage tSty, Func<float, int> S)
+        static Action StylesTab(Form f, IWin32Window owner, TabPage tSty, Func<float, int> S, ToolTip tip)
         {
             // ---------- Styles (1.4): remember the user's own colours, line ends, text and numbering ----------
             {
@@ -2443,7 +2492,7 @@ namespace SnapMeasure
                 st.ForeColor = Color.FromArgb(0, 110, 60);
                 Button bSaveNow = new Button(); bSaveNow.Text = "Save current styles"; bSaveNow.SetBounds(S(12), S(126), S(190), S(30));
                 bSaveNow.Enabled = ed != null;
-                if (ed == null) new ToolTip().SetToolTip(bSaveNow, "Open an editor first: its styles are the ones saved");
+                if (ed == null) tip.SetToolTip(bSaveNow, Lang.T("Open an editor first: its styles are the ones saved"));
                 bSaveNow.Click += (s, e) =>
                 {
                     if (ed == null || ed.IsDisposed) return;
@@ -2467,7 +2516,7 @@ namespace SnapMeasure
             };
         }
 
-        static void AboutTab(Form f, TabPage tAbout, float k, Func<float, int> S)
+        static void AboutTab(Form f, TabPage tAbout, float k, Func<float, int> S, ToolTip tip)
         {
             // ---------- About ----------
             {
@@ -2492,13 +2541,13 @@ namespace SnapMeasure
                 LinkLabel store = new LinkLabel(); store.Text = "Microsoft Store"; store.AutoSize = true;
                 store.Location = new Point(S(84) + TextRenderer.MeasureText(repo.Text, f.Font).Width + S(24), S(84));
                 store.LinkClicked += (s, e) => AppInfo.OpenUrl(AppInfo.StoreUrl);
-                new ToolTip().SetToolTip(store, "SnapMeasure in the Microsoft Store: signed, and it updates itself");
+                tip.SetToolTip(store, Lang.T("SnapMeasure in the Microsoft Store: signed, and it updates itself"));
                 LinkLabel upd = new LinkLabel(); upd.Text = "Check for updates"; upd.AutoSize = true; upd.Location = new Point(S(84), S(106));
                 LinkLabel iss = new LinkLabel(); iss.Text = "Report a problem or ask for a feature"; iss.AutoSize = true; iss.Location = new Point(S(220), S(106));
                 iss.LinkClicked += (s, e) => AppInfo.OpenUrl(AppInfo.IssuesUrl);
                 LinkLabel coffee = new LinkLabel(); coffee.Text = "☕ Buy me a coffee — keep SnapMeasure free"; coffee.AutoSize = true; coffee.Location = new Point(S(84), S(128));
                 coffee.LinkClicked += (s, e) => AppInfo.OpenUrl(AppInfo.SupportUrl);
-                new ToolTip().SetToolTip(coffee, "Optional. Nothing in SnapMeasure is locked.");
+                tip.SetToolTip(coffee, Lang.T("Optional. Nothing in SnapMeasure is locked."));
                 // 1.4.2: the user's own total (kept only on this PC), plain and small: "Captures: 28"
                 Label thanks = new Label(); thanks.AutoSize = true; thanks.UseMnemonic = false;
                 thanks.Font = Native.UiFont("Segoe UI", 8f, k);
@@ -2507,7 +2556,7 @@ namespace SnapMeasure
                 int nCap = Usage.Captures;
                 thanks.Text = Lang.T("Captures:") + " " + nCap.ToString("N0", CultureInfo.CurrentCulture);
                 thanks.Visible = nCap > 0;
-                new ToolTip().SetToolTip(thanks, Lang.T("Captures on this PC. Never sent anywhere."));
+                tip.SetToolTip(thanks, Lang.T("Captures on this PC. Never sent anywhere."));
                 thanks.Name = "thanks";
                 Label us = new Label(); us.AutoSize = true; us.ForeColor = Color.FromArgb(90, 90, 90); us.Location = new Point(S(84), S(150));
                 upd.LinkClicked += (s, e) => { us.Text = Lang.T("Checking GitHub…"); UpdateCheck.Start(f, m => us.Text = m); };
@@ -2528,7 +2577,7 @@ namespace SnapMeasure
                 prt.Text = Lang.T("Print Screen is taken by another app. Snipping Tool? Click here.");
                 prt.Location = new Point(S(12), S(174));
                 prt.LinkClicked += (s, e) => PrtScHint.OpenSetting();
-                new ToolTip().SetToolTip(prt, string.Format(Lang.T("Opens Windows Settings. Turn off “Use the Print screen key to open screen capture”. SnapMeasure also captures with {0}."), Hotkeys.Text(Hotkeys.Get(0, 1))));
+                tip.SetToolTip(prt, string.Format(Lang.T("Opens Windows Settings. Turn off “Use the Print screen key to open screen capture”. SnapMeasure also captures with {0}."), Hotkeys.Text(Hotkeys.Get(0, 1))));
                 hide.Name = "prthide"; hide.Text = Lang.T("Hide"); hide.AutoSize = true;
                 hide.Location = new Point(prt.Left + TextRenderer.MeasureText(prt.Text, f.Font).Width + S(24), S(174));
                 hide.LinkClicked += (s, e) => { SnapMeasure.Settings.Set("PrtScHint", "hidden"); prt.Visible = hide.Visible = false; keys.SetBounds(S(12), S(176), S(512), S(220)); };
@@ -2637,6 +2686,7 @@ namespace SnapMeasure
                     Label l = new Label(); l.Text = t; l.AutoSize = true; l.Location = new Point(S(x), S(y + 4)); f.Controls.Add(l); return l;
                 };
                 lab("Drawing scale   1 :", 12, 12);
+                f.Load += (s, e) => MakeRoom(f, S(8));
                 ComboBox ratio = new ComboBox();
                 foreach (int r in ScalePresets.Ratios) ratio.Items.Add(r.ToString(CultureInfo.InvariantCulture));
                 ratio.SetBounds(S(140), S(12), S(90), S(26));
@@ -3346,6 +3396,11 @@ namespace SnapMeasure
                         case "ortho":       // upright and level lines with the right-angle mark
                             using (Pen op = new Pen(ink, 1.8f)) { op.LineJoin = LineJoin.Round; g.DrawLines(op, new PointF[] { new PointF(3, 1.5f), new PointF(3, 13), new PointF(14.5f, 13) }); }
                             g.DrawLines(pb, new PointF[] { new PointF(3, 8), new PointF(8, 8), new PointF(8, 13) });
+                            break;
+                        case "dyn":         // pointer with its value box
+                            using (SolidBrush ab = new SolidBrush(ink)) g.FillPolygon(ab, new PointF[] { new PointF(2, 1), new PointF(2, 10), new PointF(4.5f, 7.8f), new PointF(8.5f, 7.5f) });
+                            g.DrawRectangle(pb, 6.5f, 9.5f, 8.5f, 5.5f);
+                            g.DrawLine(pb, 8.5f, 12.2f, 13f, 12.2f);
                             break;
                         case "lock":
                             // padlock: shackle and body with a keyhole

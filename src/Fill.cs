@@ -15,21 +15,6 @@ namespace SnapMeasure
 
         static bool IsClosed(List<PointF> p) { return p.Count >= 4 && Geo.Dist(p[0], p[p.Count - 1]) < 0.5f; }
 
-        static bool Inside(List<PointF> p, PointF q)
-        {
-            bool inside = false;
-            for (int i = 0, j = p.Count - 1; i < p.Count; j = i++)
-                if ((p[i].Y > q.Y) != (p[j].Y > q.Y) && q.X < (p[j].X - p[i].X) * (q.Y - p[i].Y) / (p[j].Y - p[i].Y) + p[i].X) inside = !inside;
-            return inside;
-        }
-
-        static double Area(List<PointF> p)
-        {
-            double a = 0;
-            for (int i = 0, j = p.Count - 1; i < p.Count; j = i++) a += (double)p[j].X * p[i].Y - (double)p[i].X * p[j].Y;
-            return a / 2;
-        }
-
         /// <summary>One straight piece of an outline: which line it came from, its place in it, where it is cut.</summary>
         class Seg
         {
@@ -147,10 +132,10 @@ namespace SnapMeasure
                         int w = at[(at.IndexOf(u) + at.Count - 1) % at.Count];
                         u = v; v = w;
                     }
-                    double a = Area(face);
+                    double a = Geo.SignedArea(face);
                     if (a > 0)
                     {
-                        if (a < bestArea && Inside(face, seed)) { best = face; bestArea = a; bestPart = part[i]; }
+                        if (a < bestArea && Geo.InPolygon(seed, face)) { best = face; bestArea = a; bestPart = part[i]; }
                     }
                     else if (outline[part[i]] == null || -a > outlineArea[part[i]]) { outline[part[i]] = face; outlineArea[part[i]] = -a; }
                 }
@@ -159,15 +144,15 @@ namespace SnapMeasure
             // outlines lying inside the area are holes (only the outermost of nested ones)
             List<int> inside = new List<int>();
             for (int k = 0; k < parts; k++)
-                if (k != bestPart && outline[k] != null && outlineArea[k] > 2 && outlineArea[k] < bestArea && Inside(best, outline[k][0])) inside.Add(k);
+                if (k != bestPart && outline[k] != null && outlineArea[k] > 2 && outlineArea[k] < bestArea && Geo.InPolygon(outline[k][0], best)) inside.Add(k);
             List<List<PointF>> loops = new List<List<PointF>> { Clean(best) };
             foreach (int k in inside)
             {
                 bool nested = false;
-                foreach (int m in inside) if (m != k && outlineArea[m] > outlineArea[k] && Inside(outline[m], outline[k][0])) nested = true;
+                foreach (int m in inside) if (m != k && outlineArea[m] > outlineArea[k] && Geo.InPolygon(outline[k][0], outline[m])) nested = true;
                 if (!nested) loops.Add(Clean(outline[k]));
             }
-            loops.RemoveAll(l => l.Count < 3 || Math.Abs(Area(l)) < 2);
+            loops.RemoveAll(l => l.Count < 3 || Math.Abs(Geo.SignedArea(l)) < 2);
             if (loops.Count == 0 || bestArea < 4) { why = "Nothing to fill there"; return null; }
             return loops;
         }

@@ -58,7 +58,7 @@ namespace SnapMeasure
             catch (Exception ex)
             {
                 ErrorLog.Write("startup set", ex);
-                message = "Windows did not allow the change: " + ex.Message;
+                message = Lang.T("Windows did not allow the change:") + " " + ex.Message;
                 return IsOn;
             }
         }
@@ -97,19 +97,19 @@ namespace SnapMeasure
             {
                 if (st == Windows.ApplicationModel.StartupTaskState.Enabled) WinRt.Run(() => { task.Disable(); return 0; });
                 else if (st == Windows.ApplicationModel.StartupTaskState.EnabledByPolicy)
-                    message = "Your organisation starts SnapMeasure with Windows; it can't be switched off here.";
+                    message = Lang.T("Your organisation starts SnapMeasure with Windows; it can't be switched off here.");
                 return IsOn;
             }
             if (st == Windows.ApplicationModel.StartupTaskState.Disabled)
                 st = WinRt.Run(() => WinRt.Wait(task.RequestEnableAsync()));
             if (st == Windows.ApplicationModel.StartupTaskState.DisabledByUser)
             {
-                message = "Starting with Windows was switched off in Windows Settings, so only Settings can switch it back on.\n\n" +
-                          "Settings → Apps → Startup will open now: turn SnapMeasure on there.";
+                message = Lang.T("Starting with Windows was switched off in Windows Settings, so only Settings can switch it back on.") + "\n\n" +
+                          Lang.T("Settings → Apps → Startup will open now: turn SnapMeasure on there.");
                 OpenStartupSettings();
             }
             else if (st == Windows.ApplicationModel.StartupTaskState.DisabledByPolicy)
-                message = "Your organisation does not allow apps to start with Windows on this PC.";
+                message = Lang.T("Your organisation does not allow apps to start with Windows on this PC.");
             return st == Windows.ApplicationModel.StartupTaskState.Enabled || st == Windows.ApplicationModel.StartupTaskState.EnabledByPolicy;
         }
 
