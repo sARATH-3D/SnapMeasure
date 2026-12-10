@@ -921,3 +921,7 @@ Your organisation starts SnapMeasure with Windows; it can't be switched off here
 Your organisation does not allow apps to start with Windows on this PC.	組織の設定で、この PC ではアプリを Windows と一緒に起動できません。
 Starting with Windows was switched off in Windows Settings, so only Settings can switch it back on.	Windows の設定でスタートアップがオフにされたため、設定からのみオンに戻せます。
 Settings → Apps → Startup will open now: turn SnapMeasure on there.	設定 → アプリ → スタートアップ を開きます。そこで SnapMeasure をオンにしてください。
+Magnifier	拡大鏡
+Magnifier at the pointer while placing points (Polyline, Area, Dimension, Polygon, Rectangle …)	点を置くときポインタ横に拡大鏡を表示 (ポリライン、面積、寸法、多角形、四角形 …)
+Magnifier on	拡大鏡 オン
+Magnifier off	拡大鏡 オフ

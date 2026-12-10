@@ -955,3 +955,7 @@ Your organisation starts SnapMeasure with Windows; it can't be switched off here
 Your organisation does not allow apps to start with Windows on this PC.	조직에서 이 PC의 앱이 Windows와 함께 시작되는 것을 허용하지 않습니다.
 Starting with Windows was switched off in Windows Settings, so only Settings can switch it back on.	Windows 설정에서 시작 프로그램이 꺼져 있어 설정에서만 다시 켤 수 있습니다.
 Settings → Apps → Startup will open now: turn SnapMeasure on there.	이제 설정 → 앱 → 시작 프로그램이 열립니다. 거기서 SnapMeasure를 켜세요.
+Magnifier	돋보기
+Magnifier at the pointer while placing points (Polyline, Area, Dimension, Polygon, Rectangle …)	점을 찍을 때 포인터 옆에 돋보기 표시 (폴리선, 면적, 치수, 다각형, 사각형 …)
+Magnifier on	돋보기 켜짐
+Magnifier off	돋보기 꺼짐

@@ -17,14 +17,15 @@ set REFS=%REFS% /r:"%FW%\System.Runtime.dll" /r:"%FW%\System.Runtime.WindowsRunt
 set REFS=%REFS% /r:"%WM%\Windows.Foundation.winmd" /r:"%WM%\Windows.Data.winmd" /r:"%WM%\Windows.Storage.winmd"
 set REFS=%REFS% /r:"%WM%\Windows.Graphics.winmd" /r:"%WM%\Windows.Media.winmd" /r:"%WM%\Windows.Globalization.winmd" /r:"%WM%\Windows.ApplicationModel.winmd"
 set OPTS=/nologo /target:winexe /optimize+ /highentropyva+ /platform:anycpu /codepage:65001 /win32manifest:app.manifest
-rem "build.cmd test" also builds in the self-test (SnapMeasure.exe --selftest <folder>); the normal build leaves it out
-if /i "%~1"=="test" set OPTS=%OPTS% /define:SELFTEST
+rem "build.cmd test" builds SnapMeasure.test.exe with the self-test (SnapMeasure.test.exe --selftest <folder>); SnapMeasure.exe, the one that is released, never holds it
+set OUT=SnapMeasure.exe
+if /i "%~1"=="test" (set OPTS=%OPTS% /define:SELFTEST& set OUT=SnapMeasure.test.exe)
 rem user-interface translations (lang\<code>.txt)
 set OPTS=%OPTS% /resource:lang\ko.txt,SnapMeasure.ko.txt /resource:lang\ja.txt,SnapMeasure.ja.txt /resource:lang\es.txt,SnapMeasure.es.txt
 
 if not exist app.ico (
-  "%CSC%" %OPTS% %REFS% /out:SnapMeasure.exe src\*.cs || exit /b 1
-  .\SnapMeasure.exe --write-icon app.ico
+  "%CSC%" %OPTS% %REFS% /out:%OUT% src\*.cs || exit /b 1
+  .\%OUT% --write-icon app.ico
 )
-"%CSC%" %OPTS% /win32icon:app.ico %REFS% /out:SnapMeasure.exe src\*.cs || exit /b 1
-echo Built %CD%\SnapMeasure.exe
+"%CSC%" %OPTS% /win32icon:app.ico %REFS% /out:%OUT% src\*.cs || exit /b 1
+echo Built %CD%\%OUT%

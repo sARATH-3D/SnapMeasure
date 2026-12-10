@@ -113,10 +113,46 @@ namespace SnapMeasure
             });
         }
 
+        static string longPdf, longCopy;       // the last long-path PDF and its short-named copy (one copy, reused for every page)
+        static DateTime longStamp;
+        static readonly List<string> allCopies = new List<string>();      // every copy made: one still open in Windows can only be deleted later
+
+        /// <summary>Deletes the copies it can (all of them at exit; those still open are tried again at the next one).</summary>
+        static void DeleteCopies(bool keepCurrent)
+        {
+            allCopies.RemoveAll(c =>
+            {
+                if (keepCurrent && c == longCopy) return false;
+                try { File.Delete(c); return true; } catch (Exception) { return !File.Exists(c); }
+            });
+        }
+
+        /// <summary>Windows' file API refuses paths of 260+ characters: a copy under a short name in the temp folder is opened instead.</summary>
+        static string ShortCopy(string path)
+        {
+            lock (typeof(PdfImport))
+            {
+                string src = Output.LongPath(path);
+                DateTime stamp = File.GetLastWriteTimeUtc(src);
+                if (longPdf == path && longStamp == stamp && longCopy != null && File.Exists(longCopy)) return longCopy;
+                if (allCopies.Count == 0 && longCopy == null) AppDomain.CurrentDomain.ProcessExit += (s, e) => DeleteCopies(false);
+                string copy = Path.Combine(Path.GetTempPath(), "SnapMeasure-pdf-" + Guid.NewGuid().ToString("N") + ".pdf");
+                File.Copy(src, copy, true);
+                allCopies.Add(copy);
+                longPdf = path; longStamp = stamp; longCopy = copy;
+                DeleteCopies(true);        // the older ones, now that a new one is in use
+                return copy;
+            }
+        }
+
         static Windows.Data.Pdf.PdfDocument Open(string path)
         {
-            Windows.Storage.StorageFile f = WinRt.Wait(Windows.Storage.StorageFile.GetFileFromPathAsync(Path.GetFullPath(path)));
-            try { return WinRt.Wait(Windows.Data.Pdf.PdfDocument.LoadFromFileAsync(f)); }
+            try
+            {
+                Windows.Storage.StorageFile f = WinRt.Wait(Windows.Storage.StorageFile.GetFileFromPathAsync(Path.GetFullPath(path.Length >= 240 ? ShortCopy(path) : path)));
+                return WinRt.Wait(Windows.Data.Pdf.PdfDocument.LoadFromFileAsync(f));
+            }
+            catch (FileNotFoundException) { throw; }
             catch (Exception ex) { throw new InvalidDataException(Lang.T("Windows could not open this PDF (it may be password-protected or damaged).") + "\n" + ex.Message); }
         }
 

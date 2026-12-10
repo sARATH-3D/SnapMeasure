@@ -1,6 +1,6 @@
 <img src="docs/icon.png" alt="SnapMeasure icon: a capture frame with an amber measuring arrow" width="96" align="right">
 
-# SnapMeasure 1.5.0
+# SnapMeasure 1.5.1
 
 Portable screenshot and **quantity takeoff** tool: **dimensions, areas with cut-outs, path lengths, perimeters, angles, counts,
 drawing scales**, mark-up (clouds, stamps, text markup, notes), **PDF pages**, **OCR** and **scrolling capture**,
@@ -25,6 +25,13 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
   for the quick check, the markup for a colleague, and the takeoff from a screenshot.
 
 **See it in 40 seconds:** [the trailer](docs/SnapMeasure-trailer.mp4) · **New to SnapMeasure?** Read the [Quick user guide](docs/USER-GUIDE.md).
+
+**What's new in 1.5.1:**
+
+* **Long paths:** pictures, PDFs and projects open and save from folders whose full path is longer than 259 characters (deep network or OneDrive folders).
+* **Magnifier button:** a status-bar button turns the magnifier at the pointer on or off. The drawing tools (Line, Arrow, Polyline, Curve, Rectangle, Oval, Polygon, Cloud) have the magnifier now too.
+* **One line width:** drawing and measuring tools all start at line width 2 (was 1.5 to 3); styles you saved yourself are kept.
+* **Half-pixel guides:** zoomed in to 200% or more, a guide dragged from the ruler can land on half a picture pixel.
 
 **What's new in 1.5.0:**
 
@@ -458,7 +465,7 @@ Not included (yet): upload plugins.
 ## Build from source
 Run `build.cmd`. It uses `csc.exe` from `C:\Windows\Microsoft.NET\Framework64\v4.0.30319` and the Windows metadata in
 `C:\Windows\System32\WinMetadata`, so nothing needs installing.
-`build.cmd test` builds a copy that also holds the self-test; `SnapMeasure.exe --selftest <folder>` then runs the 399 built-in checks.
+`build.cmd test` builds `SnapMeasure.test.exe`, a copy that also holds the self-test (the released `SnapMeasure.exe` never does); `SnapMeasure.test.exe --selftest <folder>` then runs the 399 built-in checks.
 The normal `build.cmd` leaves the test code out of the exe.
 The icon is drawn in code (`AppIcon.Render` in `src/App.cs`). After changing it, delete `app.ico` and run `build.cmd`:
 it writes a new multi-size `app.ico` (16–256 px) and builds it into the exe. `docs/icon.png` is the 256 px picture used above.

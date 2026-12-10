@@ -230,7 +230,8 @@ namespace SnapMeasure
 
         // ---------- SNAP (F3) and ORTHO (F8), as in AutoCAD ----------
         internal bool SnapOn = true, OrthoOn;
-        internal bool DynInput = true;      // F12: the box at the pointer (length, angle, hints); typing shows it even when off
+        internal bool LoupeOn = true;       // the magnifier at the pointer (status-bar button)
+        internal bool DynInput = true;     // F12: the box at the pointer (length, angle, hints); typing shows it even when off
 
         /// <summary>The angle step in force: ORTHO = level or upright, Shift flips it; without ORTHO, Shift = 15°. 0 = free.</summary>
         internal static double AngleStep(bool ortho, bool shift) { return ortho ? (shift ? 0 : 90) : (shift ? 15 : 0); }

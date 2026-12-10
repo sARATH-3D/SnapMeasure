@@ -44,7 +44,7 @@ namespace SnapMeasure
             if (!On || string.IsNullOrEmpty(path)) return;
             try
             {
-                string full = Path.GetFullPath(path);
+                string full = Output.PlainPath(Path.GetFullPath(path));
                 List<string> f = Files();
                 f.RemoveAll(x => string.Equals(x, full, StringComparison.OrdinalIgnoreCase));
                 f.Insert(0, full);
@@ -55,6 +55,7 @@ namespace SnapMeasure
 
         public static void Forget(string path)
         {
+            path = Output.PlainPath(path);
             List<string> f = Files();
             f.RemoveAll(x => string.Equals(x, path, StringComparison.OrdinalIgnoreCase));
             Store(f);
@@ -176,7 +177,7 @@ namespace SnapMeasure
                 string path = p;
                 Add(items, Path.GetFileName(path), path, () =>
                 {
-                    if (File.Exists(path)) App.OpenFile(path);
+                    if (File.Exists(Output.LongPath(path))) App.OpenFile(path);
                     else { Forget(path); MessageBox.Show(Lang.T("The file is no longer there:") + "\n" + path, "SnapMeasure"); }
                 });
             }

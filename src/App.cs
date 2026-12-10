@@ -14,10 +14,12 @@ using System.Xml;
 [assembly: System.Reflection.AssemblyTitle("SnapMeasure")]
 [assembly: System.Reflection.AssemblyProduct("SnapMeasure")]
 [assembly: System.Reflection.AssemblyDescription("Screenshot tool with dimensions, area and scale")]
-[assembly: System.Reflection.AssemblyVersion("1.5.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.5.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.5.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.5.1.0")]
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 sARATH – MIT licence – github.com/sARATH-3D/SnapMeasure")]
 // P/Invoke DLLs (user32, gdi32, dwmapi, kernel32) only from System32, never from the exe's folder
+// Tells .NET this program targets 4.6.2, the first version with long-path (\\?\) support (newer ones would change more); without it paths over 259 characters fail everywhere.
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 [assembly: System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
 
 namespace SnapMeasure
@@ -332,7 +334,7 @@ namespace SnapMeasure
             try
             {
                 string dir = Settings.SaveFolder;
-                Directory.CreateDirectory(dir);
+                Directory.CreateDirectory(Output.LongPath(dir));
                 string ext = Output.Format;
                 string name = Output.MakeName(Output.Pattern, DateTime.Now, title, Output.Pattern.Contains("${n") ? Output.NextNumber() : 0);
                 string path = Output.UniqueBase(dir, name, ext, false) + "." + ext;
@@ -790,6 +792,7 @@ namespace SnapMeasure
         {
             try
             {
+                path = Output.LongPath(path);
                 if (Path.GetExtension(path).ToLowerInvariant() == ".snapm")
                 {
                     Form project = EditorForm.OpenProject(path);
@@ -2446,7 +2449,7 @@ namespace SnapMeasure
             {
                 string dir = folder.Text.Trim();
                 bool okDir = false;
-                try { okDir = dir.Length > 0 && Path.IsPathRooted(dir); if (okDir) Directory.CreateDirectory(dir); }
+                try { okDir = dir.Length > 0 && Path.IsPathRooted(dir); if (okDir) Directory.CreateDirectory(Output.LongPath(dir)); }
                 catch (Exception) { okDir = false; }
                 if (!okDir) { ((TabControl)tOut.Parent).SelectedTab = tOut; MessageBox.Show(f, Lang.T("Choose a folder that exists or can be created.") + "\nC:\\Users\\you\\Pictures\\SnapMeasure", Lang.T("Settings")); return false; }
                 SnapMeasure.Settings.Set("SaveFolder", dir);
@@ -3401,6 +3404,15 @@ namespace SnapMeasure
                             using (SolidBrush ab = new SolidBrush(ink)) g.FillPolygon(ab, new PointF[] { new PointF(2, 1), new PointF(2, 10), new PointF(4.5f, 7.8f), new PointF(8.5f, 7.5f) });
                             g.DrawRectangle(pb, 6.5f, 9.5f, 8.5f, 5.5f);
                             g.DrawLine(pb, 8.5f, 12.2f, 13f, 12.2f);
+                            break;
+                        case "loupe":       // magnifying glass with a cross-hair
+                            using (Pen lp = new Pen(ink, 1.6f))
+                            {
+                                g.DrawEllipse(lp, 1.5f, 1.5f, 9f, 9f);
+                                lp.Width = 2.4f; lp.StartCap = lp.EndCap = LineCap.Round;
+                                g.DrawLine(lp, 9.5f, 9.5f, 14f, 14f);
+                            }
+                            g.DrawLine(pb, 6f, 3.5f, 6f, 8.5f); g.DrawLine(pb, 3.5f, 6f, 8.5f, 6f);
                             break;
                         case "lock":
                             // padlock: shackle and body with a keyhole

@@ -130,11 +130,25 @@ namespace SnapMeasure
             return r.Length == 0 ? "SnapMeasure" : r;
         }
 
+        /// <summary>Windows refuses plain paths of 260+ characters; the \\?\ form works (the program is marked 4.6.2 so .NET accepts it).</summary>
+        public static string LongPath(string p)
+        {
+            if (p.Length < 240 || p.StartsWith(@"\\?\")) return p;
+            return p.StartsWith(@"\\") ? @"\\?\UNC\" + p.Substring(2) : @"\\?\" + p;
+        }
+
+        /// <summary>The way a person writes the path: without the \\?\ form that LongPath adds.</summary>
+        public static string PlainPath(string p)
+        {
+            if (p.StartsWith(@"\\?\UNC\")) return @"\\" + p.Substring(8);
+            return p.StartsWith(@"\\?\") ? p.Substring(4) : p;
+        }
+
         /// <summary>Folder + name, with " (2)", " (3)" … added so no existing picture or project is overwritten.</summary>
         public static string UniqueBase(string folder, string name, string ext, bool withProject)
         {
             string b = Path.Combine(folder, name);
-            for (int i = 2; File.Exists(b + "." + ext) || (withProject && File.Exists(b + ".snapm")); i++)
+            for (int i = 2; File.Exists(LongPath(b + "." + ext)) || (withProject && File.Exists(LongPath(b + ".snapm"))); i++)
                 b = Path.Combine(folder, name + " (" + i + ")");
             return b;
         }
@@ -153,13 +167,17 @@ namespace SnapMeasure
         /// (disk full, USB stick pulled, encoder error) never leaves a broken or half-written file behind.</summary>
         public static void WriteSafely(string path, Action<string> write)
         {
+            path = LongPath(path);
             // a retry must not write over (and then delete) a copy an earlier failure kept: only then a longer name
             string tmp = path + ".saving";
             if (File.Exists(tmp)) tmp = path + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".saving";
             bool keep = false;      // while copying over the old file, tmp may be the only good copy
+            // picture encoders (GDI+) cannot write to a long path: they write a short temporary file first
+            string local = path.StartsWith(@"\\?\") ? Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".saving") : null;
             try
             {
-                write(tmp);
+                if (local == null) write(tmp);
+                else { write(local); File.Copy(local, tmp, true); }
                 if (File.Exists(path))
                 {
                     bool copy = false;
@@ -178,6 +196,7 @@ namespace SnapMeasure
             finally
             {
                 try { if (!keep && File.Exists(tmp)) File.Delete(tmp); } catch { }
+                try { if (local != null) File.Delete(local); } catch { }
             }
         }
 

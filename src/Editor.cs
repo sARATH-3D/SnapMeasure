@@ -189,6 +189,7 @@ namespace SnapMeasure
             cv.SnapOn = Settings.GetBool("Snap", true);
             cv.OrthoOn = Settings.GetBool("Ortho", false);
             cv.DynInput = Settings.GetBool("DynInput", true);
+            cv.LoupeOn = Settings.GetBool("Loupe", true);
             StylePrefs.Apply(cv);           // Settings → Styles → Remember my styles
             cv.AskText = (t, init) => Dialogs.Ask(this, t, init, false);
             cv.AskNote = (t, init) => Dialogs.Ask(this, t, init, true);
@@ -2100,7 +2101,7 @@ namespace SnapMeasure
             Flash(parts.Count + (parts.Count == 1 ? " text copied" : " texts copied"));
         }
 
-        ToolStripButton bSnap, bOrtho, bDyn;
+        ToolStripButton bSnap, bOrtho, bDyn, bLoupe;
 
         /// <summary>An on/off icon button in the status bar; the text is its name in the tool search.</summary>
         ToolStripButton Switch(string text, string icon, string tipText, bool on, Action click)
@@ -2131,6 +2132,16 @@ namespace SnapMeasure
             bOrtho.Checked = cv.OrthoOn;
             Settings.Set("Ortho", cv.OrthoOn ? "1" : "0");
             Flash(cv.OrthoOn ? "Ortho on (F8)" : "Ortho off (F8)");
+            cv.Focus();
+        }
+
+        void ToggleLoupe()
+        {
+            cv.LoupeOn = !cv.LoupeOn;
+            bLoupe.Checked = cv.LoupeOn;
+            Settings.Set("Loupe", cv.LoupeOn ? "1" : "0");
+            Flash(cv.LoupeOn ? "Magnifier on" : "Magnifier off");
+            cv.Invalidate();
             cv.Focus();
         }
 
@@ -2197,6 +2208,7 @@ namespace SnapMeasure
             bSnap = Switch("SNAP", "snap", "Snap to points and lines (F3)", cv.SnapOn, () => ToggleSnap());
             bOrtho = Switch("ORTHO", "ortho", "Ortho: level or upright lines, Shift flips it (F8)", cv.OrthoOn, () => ToggleOrtho());
             bDyn = Switch("Dynamic input", "dyn", "Dynamic input: length, angle and hints at the pointer (F12)", cv.DynInput, () => ToggleDynInput());
+            bLoupe = Switch("Magnifier", "loupe", "Magnifier at the pointer while placing points (Polyline, Area, Dimension, Polygon, Rectangle …)", cv.LoupeOn, () => ToggleLoupe());
             bRulers = Switch("Rulers", "rulers", "Rulers along the top and left edge (Ctrl+R)", cv.ShowRulers, () => ToggleRulers());
             bLock = Switch("Keep inside", "lock", "Keep inside the picture: drawing, moving, pasting and resizing stay within the screenshot (Ctrl+L)", cv.LockInside, () => ToggleLock());
             status.Items.Add(lCount);
@@ -2269,7 +2281,7 @@ namespace SnapMeasure
         internal string SwitchPlaces()
         {
             string r = "";
-            foreach (ToolStripButton b in new[] { bSnap, bOrtho, bDyn, bRulers, bLock }) r += b.Placement == ToolStripItemPlacement.Main ? "1" : "0";
+            foreach (ToolStripButton b in new[] { bSnap, bOrtho, bDyn, bLoupe, bRulers, bLock }) r += b.Placement == ToolStripItemPlacement.Main ? "1" : "0";
             return r + "|" + (status.Items.IndexOf(lCount) - status.Items.IndexOf(bLock) == 1);
         }
 
@@ -3758,7 +3770,7 @@ namespace SnapMeasure
                     return;
                 }
                 string dir = Settings.SaveFolder;
-                Directory.CreateDirectory(dir);
+                Directory.CreateDirectory(Output.LongPath(dir));
                 string ext = Output.Format;
                 bool proj = Output.SaveProject;
                 string name = Output.MakeName(Output.Pattern, captureTime, captureTitle, Output.Pattern.Contains("${n") ? Output.NextNumber() : 0);

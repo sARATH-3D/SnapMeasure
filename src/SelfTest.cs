@@ -595,6 +595,21 @@ namespace SnapMeasure
                 Send(cv, "OnMouseMove", at(150, 340)); Send(cv, "OnMouseDown", at(150, 340)); Send(cv, "OnMouseUp", at(150, 340));
                 check("Rectangle: click, move, click", cv.Shapes.Count == 5 ? Near(cv.Shapes[4].Pts[1], 150, 340).ToString() : cv.Shapes.Count + " shapes", "True");
 
+                // Polygon and Polyline snap to the end of a line already drawn
+                string poly3 = "";
+                foreach (Tool pt in new[] { Tool.Polygon, Tool.PolyDraw })
+                {
+                    cv.Shapes.Clear(); Mk(cv, Tool.Line, 100, 100, 200, 100);
+                    cv.CurrentTool = pt;
+                    Send(cv, "OnMouseMove", at(203, 104));
+                    Send(cv, "OnMouseDown", at(203, 104)); Send(cv, "OnMouseUp", at(203, 104));
+                    Send(cv, "OnMouseMove", at(260, 160)); Send(cv, "OnMouseDown", at(260, 160)); Send(cv, "OnMouseUp", at(260, 160));
+                    Shape ps = cv.CreatingShape;
+                    poly3 += (ps != null && ps.Pts.Count > 0 ? Xy(ps.Pts[0]) : "none") + ";";
+                    cv.CurrentTool = Tool.Select;      // leaves the unfinished shape
+                }
+                check("Polygon and Polyline snap to the end of a line", poly3, "200,100;200,100;");
+
                 // markers snap to a guide, then line up and space out
                 cv.Shapes.Clear(); cv.VGuides.Add(150); if (!cv.ShowRulers) cv.ShowRulers = true;
                 Application.DoEvents(); cv.Zoom = 1; cv.Pan = new PointF(60, 60);
@@ -926,7 +941,7 @@ namespace SnapMeasure
 
                 List<ToolSearch.Entry> found = ed.SearchEntries();
                 check("Search finds the status-bar switches", found.Exists(x => x.Name == "SNAP") + "|" + found.Exists(x => x.Name == "ORTHO") + "|" + found.Exists(x => x.Name == "Rulers") + "|" + found.Exists(x => x.Name == "Keep inside"), "True|True|True|True");
-                check("Switches sit beside the capture count", ed.SwitchPlaces(), "11111|True");
+                check("Switches sit beside the capture count", ed.SwitchPlaces(), "111111|True");
                 bool dyn = ed.CanvasControl.DynInput;
                 object[] f12 = { new Message(), Keys.F12 };
                 System.Reflection.MethodInfo cmd = typeof(EditorForm).GetMethod("ProcessCmdKey", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
@@ -935,7 +950,7 @@ namespace SnapMeasure
                 cmd.Invoke(ed, f12);
                 check("F12 turns dynamic input off and on", flipped + "|" + (ed.CanvasControl.DynInput == dyn), "True|True");
                 ed.Size = ed.MinimumSize; Application.DoEvents();
-                check("Switches stay on a narrow window", ed.SwitchPlaces(), "11111|True");
+                check("Switches stay on a narrow window", ed.SwitchPlaces(), "111111|True");
 
                 // the value box never goes under the magnifier, in the middle or near an edge
                 cv.CurrentTool = Tool.Area;
@@ -948,6 +963,46 @@ namespace SnapMeasure
                     under += lens.HasValue ? (cv.ReadoutRect(new SizeF(330, 60)).IntersectsWith(lens.Value) ? "under;" : "clear;") : "no lens;";
                 }
                 check("Value box is not hidden by the magnifier", under, "clear;clear;clear;");
+
+                // 1.5.1: the magnifier button (also for Polygon and Rectangle) and half-pixel guides when zoomed in
+                string lenses = "";
+                Action<Tool, bool> lensAt = (t, on) =>
+                {
+                    cv.CurrentTool = t; cv.LoupeOn = on;
+                    Send(cv, "OnMouseMove", new MouseEventArgs(MouseButtons.None, 0, 150, 120, 0));
+                    lenses += cv.LoupeRect().HasValue + ";";
+                };
+                lensAt(Tool.Polygon, true); lensAt(Tool.Rect, true); lensAt(Tool.Line, true); lensAt(Tool.Arrow, true); lensAt(Tool.Ellipse, true); lensAt(Tool.Freehand, true); lensAt(Tool.PolyDraw, true); lensAt(Tool.Cloud, true); lensAt(Tool.Rect, false); lensAt(Tool.Dimension, false); lensAt(Tool.Select, true);
+                cv.LoupeOn = true;
+                check("Magnifier: the drawing tools have it, the button turns it off", lenses, "True;True;True;True;True;True;True;True;False;False;False;");
+                float z0 = cv.Zoom;
+                cv.Zoom = 1f; string g1 = cv.GuideRound(10.6f).ToString(CultureInfo.InvariantCulture);
+                cv.Zoom = 3f; string g3 = cv.GuideRound(10.6f).ToString(CultureInfo.InvariantCulture) + "," + cv.GuideRound(10.2f).ToString(CultureInfo.InvariantCulture);
+                cv.Zoom = z0;
+                check("Draw and measuring tools start at line width 2", cv.Styles[Tool.Line].Width + "|" + cv.Styles[Tool.Rect].Width + "|" + cv.Styles[Tool.Cloud].Width + "|" + cv.Styles[Tool.Dimension].Width + "|" + cv.Styles[Tool.Polyline].Width + "|" + cv.Styles[Tool.Arc].Width, "2|2|2|2|2|2");
+                check("Guides: whole pixels, half pixels from 200% zoom", g1 + "|" + g3, "11|10.5,10");
+                string pg = Path.Combine(Path.GetTempPath(), "selftest-halfguide-" + Guid.NewGuid().ToString("N") + ".snapm");
+                ProjectExtras halfEx = new ProjectExtras(); halfEx.HGuides.Add(10.5f);
+                using (Bitmap img = Canvas.BlankImage(20, 20, Color.White)) ProjectFile.Save(pg, img, new List<Shape>(), new ScaleInfo(), halfEx);
+                ProjectExtras halfBack;
+                using (ProjectFile.Load(pg, new List<Shape>(), new ScaleInfo(), out halfBack)) { }
+                check("A half-pixel guide is saved and read back", halfBack.HGuides.Count + "|" + halfBack.HGuides[0].ToString(CultureInfo.InvariantCulture), "1|10.5");
+                File.Delete(pg);
+                // dragging a guide out of the top ruler at 300%: it lands on a half pixel (80.33 → 80.5), at 100% on a whole one
+                bool rulersWere = cv.ShowRulers;
+                cv.ShowRulers = true; cv.HGuides.Clear(); cv.CurrentTool = Tool.Select;
+                string dragged = "";
+                foreach (float zz in new[] { 3f, 1f })
+                {
+                    cv.Zoom = zz; cv.Pan = new PointF(60, 60);
+                    int sy = (int)Math.Round(60 + 80.33f * zz);
+                    Send(cv, "OnMouseDown", new MouseEventArgs(MouseButtons.Left, 1, 200, 5, 0));
+                    Send(cv, "OnMouseMove", new MouseEventArgs(MouseButtons.Left, 0, 200, sy, 0));
+                    Send(cv, "OnMouseUp", new MouseEventArgs(MouseButtons.Left, 1, 200, sy, 0));
+                    dragged += (cv.HGuides.Count > 0 ? cv.HGuides[cv.HGuides.Count - 1].ToString(CultureInfo.InvariantCulture) : "none") + ";";
+                }
+                cv.HGuides.Clear(); cv.ShowRulers = rulersWere; cv.Zoom = z0;
+                check("A guide dragged from the ruler lands on a half pixel when zoomed in", dragged, "80.5;80;");
             }
         }
 
@@ -2806,6 +2861,45 @@ namespace SnapMeasure
             check("L-polygon area (px2)", Math.Abs(Geo.SignedArea(poly.Pts)).ToString("F0"), (250 * 150 + 150 * 150).ToString());
             check("Hit inside polygon", ShapeOps.Hit(poly, new PointF(650, 400), 3).ToString(), "True");
             check("Hit in L-notch (outside)", ShapeOps.Hit(poly, new PointF(800, 400), 3).ToString(), "False");
+
+            // ---- long paths (over 259 characters) ----
+            {
+                string lp = Path.GetFullPath(dir), lpRoot = Path.Combine(lp, "long-folder-name-for-test");
+                while (lp.Length < 320) lp = Path.Combine(lp, "long-folder-name-for-test");
+                // Explorer and Directory.Delete cannot remove a path this long from the top: wipe it from the deepest folder upwards
+                Action wipe = () => { for (string w = lp; Directory.Exists(Output.LongPath(w)); w = Path.GetDirectoryName(w)) { Directory.Delete(Output.LongPath(w), true); if (w == lpRoot) break; } };
+                wipe();       // left by an earlier run
+                Directory.CreateDirectory(Output.LongPath(lp));
+                string pic = Path.Combine(lp, "p.png");
+                using (Bitmap t = new Bitmap(8, 6))
+                using (MemoryStream ms = new MemoryStream()) { t.Save(ms, ImageFormat.Png); File.WriteAllBytes(Output.LongPath(pic), ms.ToArray()); }
+                Bitmap got = Canvas.LoadImageFile(pic);
+                check("Picture opens from a path over 259 characters", pic.Length > 259 && got != null ? got.Width + "x" + got.Height : "failed", "8x6");
+                if (got != null) got.Dispose();
+                // saving there: a picture (twice, so the swap over an existing file runs) and a project
+                string pic2 = Path.Combine(lp, "saved.png"), prj = Path.Combine(lp, "saved.snapm");
+                using (Bitmap t = new Bitmap(10, 4)) { Output.SaveBitmap(t, pic2); Output.SaveBitmap(t, pic2); ProjectFile.Save(prj, t, new List<Shape>(), new ScaleInfo()); }
+                Bitmap got2 = Canvas.LoadImageFile(pic2);
+                check("Picture saves to a path over 259 characters", got2 != null ? got2.Width + "x" + got2.Height : "failed", "10x4");
+                if (got2 != null) got2.Dispose();
+                // a PDF in a long folder opens (Windows' own PDF reader only takes short paths: a short copy is made)
+                string shortPdf = Path.Combine(Path.GetTempPath(), "selftest-long-" + Guid.NewGuid().ToString("N") + ".pdf");
+                using (Bitmap t = new Bitmap(60, 40)) Output.SavePdf(t, shortPdf, 80);
+                string longPdf = Path.Combine(lp, "plan.pdf");
+                File.Copy(shortPdf, Output.LongPath(longPdf), true);
+                string pdfSeen;
+                try { PdfImport.Info pi = PdfImport.Read(longPdf); double mmDpi = 96; SizeF mm; using (Bitmap pb = PdfImport.Render(longPdf, 0, ref mmDpi, out mm)) pdfSeen = pi.Pages + "|" + (pb.Width > 0); }
+                catch (Exception ex) { pdfSeen = ex.Message; }
+                File.Delete(shortPdf);
+                check("A PDF opens from a path over 259 characters", longPdf.Length > 259 ? pdfSeen : "path too short", "1|True");
+                // names are still checked in a folder over 259 characters: the second one gets a number
+                string uniq = Path.GetFileName(Output.UniqueBase(lp, "p", "png", false));
+                check("A name already taken is found in a long folder", uniq, "p (2)");
+                string unc = @"\\server\share\" + new string('x', 250) + @"\a.pdf";
+                check("The \\\\?\\ form is added and taken off again", (Output.PlainPath(Output.LongPath(lp)) == lp) + "|" + (Output.PlainPath(Output.LongPath(unc)) == unc) + "|" + Output.LongPath(unc).StartsWith(@"\\?\UNC\server\"), "True|True|True");
+                check("Project saves to a path over 259 characters, no .saving left", File.Exists(Output.LongPath(prj)) + " " + Directory.GetFiles(Output.LongPath(lp), "*.saving").Length, "True 0");
+                wipe();
+            }
 
             // ---- markers renumber + letters ----
             Func<Shape, string> lab = s => Renderer.Labels(cv.Shapes, cv.Scale)[s];

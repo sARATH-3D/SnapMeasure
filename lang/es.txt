@@ -921,3 +921,7 @@ Your organisation starts SnapMeasure with Windows; it can't be switched off here
 Your organisation does not allow apps to start with Windows on this PC.	Tu organización no permite que las aplicaciones se inicien con Windows en este equipo.
 Starting with Windows was switched off in Windows Settings, so only Settings can switch it back on.	El inicio con Windows se desactivó en Configuración de Windows, así que solo Configuración puede volver a activarlo.
 Settings → Apps → Startup will open now: turn SnapMeasure on there.	Ahora se abrirá Configuración → Aplicaciones → Inicio: activa SnapMeasure allí.
+Magnifier	Lupa
+Magnifier at the pointer while placing points (Polyline, Area, Dimension, Polygon, Rectangle …)	Lupa junto al puntero al colocar puntos (Polilínea, Área, Cota, Polígono, Rectángulo …)
+Magnifier on	Lupa activada
+Magnifier off	Lupa desactivada

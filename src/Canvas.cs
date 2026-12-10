@@ -120,14 +120,14 @@ namespace SnapMeasure
         {
             Color red = Color.FromArgb(230, 30, 30), blue = Color.FromArgb(0, 120, 215), amber = Color.FromArgb(255, 190, 0);
             Dictionary<Tool, Shape> d = new Dictionary<Tool, Shape>();
-            d[Tool.Rect] = St(ShapeKind.Rect, red, 3, Color.Yellow, 0, 16);
-            d[Tool.Ellipse] = St(ShapeKind.Ellipse, red, 3, Color.Yellow, 0, 16);
-            d[Tool.Line] = St(ShapeKind.Line, red, 3, Color.Yellow, 0, 16);
+            d[Tool.Rect] = St(ShapeKind.Rect, red, 2, Color.Yellow, 0, 16);
+            d[Tool.Ellipse] = St(ShapeKind.Ellipse, red, 2, Color.Yellow, 0, 16);
+            d[Tool.Line] = St(ShapeKind.Line, red, 2, Color.Yellow, 0, 16);
             d[Tool.Line].Heads = 0;
-            d[Tool.Arrow] = St(ShapeKind.Arrow, red, 3, Color.Yellow, 0, 16);
+            d[Tool.Arrow] = St(ShapeKind.Arrow, red, 2, Color.Yellow, 0, 16);
             d[Tool.Arrow].HeadStart = (int)HeadStyle.ClosedFilled;      // like an AutoCAD leader: the head sits where you click first
             d[Tool.Arrow].HeadEnd = 0;
-            d[Tool.Freehand] = St(ShapeKind.Freehand, red, 3, Color.Yellow, 0, 16);
+            d[Tool.Freehand] = St(ShapeKind.Freehand, red, 2, Color.Yellow, 0, 16);
             d[Tool.Freehand].HeadEnd = 0;                     // plain stroke; arrowheads are optional
             Shape marker = St(ShapeKind.Freehand, Color.FromArgb(255, 225, 0), 14, Color.Yellow, 0, 16);
             marker.Mode = 1;                                  // highlighter pen: thick, see-through yellow
@@ -140,23 +140,23 @@ namespace SnapMeasure
             d[Tool.PolyDraw] = St(ShapeKind.Polygon, red, 2, Color.Yellow, 0, 16);
             d[Tool.PolyDraw].Mode = 1;                        // open polyline; heads optional; tick Closed for a polygon
             d[Tool.PolyDraw].HeadEnd = 0;
-            d[Tool.Dimension] = St(ShapeKind.Dimension, red, 1.5f, Color.White, 0, 15);
+            d[Tool.Dimension] = St(ShapeKind.Dimension, red, 2, Color.White, 0, 15);
             d[Tool.Dimension].HeadStart = d[Tool.Dimension].HeadEnd = (int)HeadStyle.ClosedFilled;
             Color purple = Color.FromArgb(130, 60, 200), green = Color.FromArgb(30, 140, 60);
-            d[Tool.Polyline] = St(ShapeKind.Polyline, purple, 2.5f, Color.White, 0, 15);
-            d[Tool.Perimeter] = St(ShapeKind.Perimeter, green, 2.5f, Color.White, 0, 15);
+            d[Tool.Polyline] = St(ShapeKind.Polyline, purple, 2, Color.White, 0, 15);
+            d[Tool.Perimeter] = St(ShapeKind.Perimeter, green, 2, Color.White, 0, 15);
             d[Tool.Perimeter].Mode = 1;                       // open path by default; tick "Closed" for a perimeter
-            d[Tool.Coord] = St(ShapeKind.Coord, Color.FromArgb(20, 90, 170), 1.5f, Color.White, 0, 14);
+            d[Tool.Coord] = St(ShapeKind.Coord, Color.FromArgb(20, 90, 170), 2, Color.White, 0, 14);
             d[Tool.Cutout] = St(ShapeKind.Polygon, red, 2, red, 15, 15);
-            d[Tool.Cloud] = St(ShapeKind.Cloud, red, 2.5f, Color.Yellow, 0, 22);      // text size = callout size
+            d[Tool.Cloud] = St(ShapeKind.Cloud, red, 2, Color.Yellow, 0, 22);      // text size = callout size
             d[Tool.Stamp] = St(ShapeKind.Stamp, Stamps.Colors[0], 3, Color.White, 0, 16);
             d[Tool.Note] = St(ShapeKind.Note, Color.FromArgb(150, 110, 0), 1, Color.FromArgb(255, 214, 64), 100, 16);
             d[Tool.Markup] = St(ShapeKind.Markup, red, 2, Color.Yellow, 45, 16);
             d[Tool.Area] = St(ShapeKind.Area, blue, 2, blue, 22, 15);
             d[Tool.Angle] = St(ShapeKind.Angle, blue, 2, Color.White, 0, 15);
-            d[Tool.Radius] = St(ShapeKind.Radius, Color.FromArgb(0, 130, 140), 1.8f, Color.White, 0, 15);
+            d[Tool.Radius] = St(ShapeKind.Radius, Color.FromArgb(0, 130, 140), 2, Color.White, 0, 15);
             d[Tool.Radius].Mode = 2;      // new radius measurements show the diameter (first entry of Show)
-            d[Tool.Arc] = St(ShapeKind.Arc, red, 3, Color.Yellow, 0, 16);
+            d[Tool.Arc] = St(ShapeKind.Arc, red, 2, Color.Yellow, 0, 16);
             // markers look like their buttons: numbers white on a violet disc, letters violet in a violet ring
             d[Tool.Counter] = St(ShapeKind.Counter, Color.White, 2.5f, Icons.CountCol, 100, 18);
             Shape letter = St(ShapeKind.Counter, Icons.CountCol, 2.5f, Color.White, 100, 18);
@@ -760,7 +760,7 @@ namespace SnapMeasure
             {
                 string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
                 if (Array.IndexOf(new string[] { ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff" }, ext) < 0) return null;
-                using (System.IO.FileStream fs = System.IO.File.OpenRead(path))
+                using (System.IO.FileStream fs = System.IO.File.OpenRead(Output.LongPath(path)))
                 using (System.Drawing.Image im = System.Drawing.Image.FromStream(fs, false, true))
                 {
                     ProjectFile.CheckImageSize(im.Width, im.Height);
@@ -2309,6 +2309,7 @@ namespace SnapMeasure
         // ---------- mouse ----------
         /// <summary>For the status-bar guide: -1 = not drawing, otherwise how many points the shape being drawn has.</summary>
         public int CreatingPoints { get { return creating == null ? -1 : creating.Pts.Count; } }
+        internal Shape CreatingShape { get { return creating; } }      // self-test
         public bool HasOrigin { get { return Renderer.Origin(Shapes) != null; } }
 
         void FireState() { if (StateChanged != null) StateChanged(this, EventArgs.Empty); }
@@ -2353,8 +2354,8 @@ namespace SnapMeasure
                 if (e.Button == MouseButtons.Right) { ShowRulerMenu(e.Location); return; }
                 if (e.Button == MouseButtons.Left && Image != null)
                 {
-                    if (InTopRuler(e.Location)) { guideAxis = 1; guideIdx = -1; guideVal = (float)Math.Round(ip.Y); guideOverRuler = true; }
-                    else if (InLeftRuler(e.Location)) { guideAxis = 2; guideIdx = -1; guideVal = (float)Math.Round(ip.X); guideOverRuler = true; }
+                    if (InTopRuler(e.Location)) { guideAxis = 1; guideIdx = -1; guideVal = GuideRound(ip.Y); guideOverRuler = true; }
+                    else if (InLeftRuler(e.Location)) { guideAxis = 2; guideIdx = -1; guideVal = GuideRound(ip.X); guideOverRuler = true; }
                 }
                 return;
             }
@@ -2696,7 +2697,7 @@ namespace SnapMeasure
             mouseImg = ip;
             mouseScr = e.Location;
             InvalidateRulers();
-            if (LoupeTool(tool)) InvalidateLight();     // the magnifier follows the pointer (drawn on top of the cached layer)
+            if (LoupeOn && LoupeTool(tool)) InvalidateLight();     // the magnifier follows the pointer (drawn on top of the cached layer)
             if (CursorMoved != null) CursorMoved(ip);
             if (panning)
             {
@@ -2707,7 +2708,7 @@ namespace SnapMeasure
             }
             if (guideAxis != 0)
             {
-                guideVal = (float)Math.Round(guideAxis == 1 ? ip.Y : ip.X);
+                guideVal = GuideRound(guideAxis == 1 ? ip.Y : ip.X);
                 guideOverRuler = guideAxis == 1 ? e.Y < RulerSize : e.X < RulerSize;
                 Cursor = guideAxis == 1 ? Cursors.HSplit : Cursors.VSplit;
                 Invalidate();
@@ -3787,11 +3788,12 @@ namespace SnapMeasure
             DrawRulers(g);
         }
 
-        /// <summary>Tools that place exact points: they get the magnifier at the pointer.</summary>
+        /// <summary>Tools that place exact points (measuring and drawing): they get the magnifier at the pointer, if the button is on.</summary>
         static bool LoupeTool(Tool t)
         {
             return t == Tool.Calibrate || t == Tool.Dimension || t == Tool.Area || t == Tool.Polyline || t == Tool.Perimeter ||
-                   t == Tool.Coord || t == Tool.Angle || t == Tool.Cutout || t == Tool.Radius;
+                   t == Tool.Coord || t == Tool.Angle || t == Tool.Cutout || t == Tool.Radius ||
+                   t == Tool.Polygon || t == Tool.Rect || t == Tool.Ellipse || t == Tool.Line || t == Tool.Arrow || t == Tool.Freehand || t == Tool.PolyDraw || t == Tool.Cloud || t == Tool.Arc;
         }
 
         /// <summary>Magnifier for the measuring tools: the picture around the pointer (or the point it snaps to) at 4× the
@@ -3843,7 +3845,7 @@ namespace SnapMeasure
         {
             // also while dragging a point of a dimension, area, length, angle, coordinate … to put it somewhere exact
             bool draggingPoint = dragH.HasValue && dragH.Value.Kind == HKind.Point && Selected != null && (Selected.IsMeasure || Selected.IsPoly);
-            if ((!LoupeTool(tool) && !draggingPoint) || Image == null || panning || editBox != null) return null;
+            if (!LoupeOn || (!LoupeTool(tool) && !draggingPoint) || Image == null || panning || editBox != null) return null;
             float rs = RulerSize;
             if (mouseScr.X < rs || mouseScr.Y < rs || mouseScr.X >= Width || mouseScr.Y >= Height) return null;
             int size = (int)(132 * Dpi);
@@ -3855,7 +3857,14 @@ namespace SnapMeasure
             return new RectangleF(x, y, size, size);
         }
 
-        string LenOrPx(float v) { return Scale.Calibrated ? Scale.Len(v) : v.ToString("N0") + " px"; }
+        string LenOrPx(float v) { return Scale.Calibrated ? Scale.Len(v) : v.ToString(v == Math.Floor(v) ? "N0" : "N1") + " px"; }
+
+        /// <summary>Guides land on whole picture pixels, or on half pixels once zoomed in to 200% or more.</summary>
+        internal float GuideRound(float v)
+        {
+            float step = Zoom >= 2f ? 0.5f : 1f;
+            return (float)(Math.Round(v / step) * step);
+        }
 
         void DrawCropOverlay(Graphics g)
         {
