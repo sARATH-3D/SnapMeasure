@@ -371,6 +371,7 @@ namespace SnapMeasure
             {
                 int n = h - footer - d - header;
                 if (n < 12) break;
+                if (d % 32 == 0 && (GetAsyncKeyState(0x1B) & 0x8000) != 0) return -1;      // Esc: this search can take a second or two on a tall area
                 double err = 0;
                 int cnt = 0;
                 int step = n > 400 ? 2 : 1;

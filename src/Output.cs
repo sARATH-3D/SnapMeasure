@@ -134,6 +134,7 @@ namespace SnapMeasure
         public static string LongPath(string p)
         {
             if (p.Length < 240 || p.StartsWith(@"\\?\")) return p;
+            p = Path.GetFullPath(p);
             return p.StartsWith(@"\\") ? @"\\?\UNC\" + p.Substring(2) : @"\\?\" + p;
         }
 

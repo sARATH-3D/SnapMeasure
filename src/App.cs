@@ -1407,7 +1407,8 @@ namespace SnapMeasure
                 lines.AddRange(kept);
                 foreach (KeyValuePair<string, string> kv in d) lines.Add(kv.Key + "=" + kv.Value);
                 // write a temporary file next to it and swap it in, so another SnapMeasure process never reads half a file
-                string tmp = FilePath + "." + Process.GetCurrentProcess().Id + ".tmp";
+                int pid; using (Process me = Process.GetCurrentProcess()) pid = me.Id;
+                string tmp = FilePath + "." + pid + ".tmp";
                 try
                 {
                     File.WriteAllLines(tmp, lines.ToArray());
