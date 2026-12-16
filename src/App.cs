@@ -774,7 +774,7 @@ namespace SnapMeasure
                     if (!TextRecognition.Available) msg = Lang.T("Windows has no text-recognition language installed (Settings → Time & language → Language).");
                     else
                     {
-                        string t = TextRecognition.Read(b, null).Text;
+                        string t = TextRecognition.Read(b, null, true).Text;
                         if (t.Trim().Length == 0) msg = Lang.T("No text found in that area.");
                         else if (!TrySetClipboardText(t)) msg = Lang.T("The clipboard is busy (another program has it open). Try again.");
                         else

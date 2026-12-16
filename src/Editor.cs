@@ -3527,7 +3527,7 @@ namespace SnapMeasure
                         "Copy text", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
-                string t = TextRecognition.Read(cv.Image, r).Text;
+                string t = TextRecognition.Read(cv.Image, r, true).Text;
                 if (t.Trim().Length == 0) { Flash("No text found there"); return; }
                 if (!App.TrySetClipboardText(t)) { Flash(ClipboardBusy); return; }
                 string one = t.Replace("\r", "").Replace("\n", " · ");

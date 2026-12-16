@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -290,7 +290,8 @@ namespace SnapMeasure
         }
 
         /// <summary>Reads the text in 'area' of the picture (null = all). Boxes are returned in picture coordinates.</summary>
-        public static Result Read(Bitmap img, Rectangle? area)
+        /// <param name="reread">also read again, in short pieces, the text Windows skipped beside words it did read</param>
+        public static Result Read(Bitmap img, Rectangle? area, bool reread = false)
         {
             Rectangle r = area.HasValue ? area.Value : new Rectangle(0, 0, img.Width, img.Height);
             r.Intersect(new Rectangle(0, 0, img.Width, img.Height));
@@ -341,7 +342,125 @@ namespace SnapMeasure
                 }
                 if (words.Count > 0) res.Lines.Add(words);
             }
+            if (reread)
+            {
+                int reads = 30;     // shared by all lines, so a busy picture cannot take for ever
+                foreach (List<Word> l in res.Lines)
+                    // the extra pass must never cost the text Windows already returned
+                    try { ReadSkipped(img, r, l, res.Lines, ref reads); }
+                    catch (Exception) { }
+            }
             return res;
+        }
+
+        // Windows leaves out long codes such as "QPAC_REF_JG" or "Metal-AJSHS:RS175X75" but reads short pieces of
+        // them. So: walk outwards and between the words it did read, and read the ink there again piece by piece.
+        // shortcut: a line Windows skipped completely stays skipped; scan for unread rows if that is ever reported.
+        static void ReadSkipped(Bitmap img, Rectangle area, List<Word> line, List<List<Word>> all, ref int reads)
+        {
+            Rectangle band = line[0].Box;
+            foreach (Word w in line) band = Rectangle.Union(band, w.Box);
+            int h = band.Height;
+            if (h < 6) return;
+            int top = Math.Max(area.Top, band.Top - 3), bottom = Math.Min(area.Bottom, band.Bottom + 3);
+            Color bg = img.GetPixel(Math.Min(img.Width - 1, Math.Max(0, line[0].Box.Left)), top);
+            float back = bg.GetBrightness();
+            Func<int, int, bool> dark = (x, y) => Math.Abs(img.GetPixel(x, y).GetBrightness() - back) > 0.25f;
+            List<int> rows = new List<int>();
+            for (int y = top; y < bottom; y++)
+            {
+                int n = 0;
+                for (int x = Math.Max(0, band.Left); x < band.Right && x < img.Width; x++) if (dark(x, y)) n++;
+                if (n < band.Width * 9 / 10) rows.Add(y);      // a row inked nearly all along is an underline or table line
+            }
+            Func<int, bool> ink = x =>
+            {
+                int n = 0;
+                foreach (int y in rows) if (dark(x, y)) n++;
+                return n > 0 && n < rows.Count;      // ink from edge to edge is a ruled line, not a letter
+            };
+            int space = Math.Max(3, h / 4);          // blank columns that make a space; inside a word there are fewer
+
+            // words Windows put on another "line" at the same height are read already: stop in front of them
+            List<Rectangle> others = new List<Rectangle>();
+            foreach (List<Word> l in all)
+                if (l != line) foreach (Word w in l) if (w.Box.Bottom > band.Top && w.Box.Top < band.Bottom) others.Add(w.Box);
+
+            List<Word> found = new List<Word>();
+            int from = area.Left;
+            for (int i = 0; i <= line.Count; i++)
+            {
+                int to = i < line.Count ? line[i].Box.Left : area.Right;
+                // the ink in this hole that runs on from the neighbouring word (a wider blank ends it)
+                bool backwards = i == 0;
+                int first = -1, last = -1, blank = 0;
+                for (int k = 0; k < to - from && blank <= h * 3 / 2; k++)
+                {
+                    int x = backwards ? to - 1 - k : from + k;
+                    if (others.Exists(o => x >= o.Left && x < o.Right)) break;
+                    if (!ink(x)) { blank++; continue; }
+                    blank = 0;
+                    if (first < 0 || x < first) first = x;
+                    if (x > last) last = x;
+                }
+                int end = from;      // the column after the text so far
+                if (i < line.Count) from = Math.Max(from, line[i].Box.Right);
+                if (first < 0 || last - first < h * 2) continue;
+
+                int start = first, piece = h * 7 / 2;
+                Word joined = i > 0 ? line[i - 1] : null;      // text that touches a word is part of it
+                while (start <= last && reads > 0)
+                {
+                    int cut = last;
+                    if (last - start > piece * 13 / 10)
+                    {
+                        cut = start + piece;
+                        for (int d = 0; d < piece / 2; d++)     // the blank column nearest the wanted width
+                        {
+                            if (!ink(start + piece - d)) { cut = start + piece - d; break; }
+                            if (start + piece + d <= last && !ink(start + piece + d)) { cut = start + piece + d; break; }
+                        }
+                    }
+                    int lead = start, tail = cut;
+                    while (lead < cut && !ink(lead)) lead++;
+                    while (tail > lead && !ink(tail)) tail--;
+                    int gap = lead - end;
+                    end = tail + 1;
+                    Rectangle part = new Rectangle(start, top, cut - start + 1, bottom - top);
+                    start = cut + 1;
+                    reads--;
+                    string text = ReadPiece(img, part, bg);
+                    if (text.Trim('1', 'l', 'I', '|', '-', '.', ' ').Length == 0) { joined = null; continue; }
+                    if (joined != null && gap < space)
+                    {
+                        joined.Text += text;
+                        joined.Box = Rectangle.Union(joined.Box, part);
+                    }
+                    else found.Add(joined = new Word { Text = text, Box = part });
+                }
+                if (i < line.Count && joined != null && found.Contains(joined) && line[i].Box.Left - end < space)
+                {
+                    line[i].Text = joined.Text + line[i].Text;
+                    line[i].Box = Rectangle.Union(joined.Box, line[i].Box);
+                    found.Remove(joined);
+                }
+            }
+            line.AddRange(found);
+            line.Sort((a, b) => a.Box.Left.CompareTo(b.Box.Left));
+        }
+
+        /// <summary>One piece of a line, with a wide margin around it: without the margin Windows reads much less.</summary>
+        static string ReadPiece(Bitmap img, Rectangle part, Color bg)
+        {
+            using (Bitmap b = new Bitmap(part.Width + 80, part.Height + 80, PixelFormat.Format32bppArgb))
+            {
+                using (Graphics g = Graphics.FromImage(b))
+                {
+                    g.Clear(bg);
+                    g.DrawImage(img, new Rectangle(40, 40, part.Width, part.Height), part, GraphicsUnit.Pixel);
+                }
+                return Read(b, null).Text.Replace("\r", "").Replace('\n', ' ');
+            }
         }
     }
 }

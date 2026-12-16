@@ -2797,6 +2797,35 @@ namespace SnapMeasure
                 }
             else check("OCR reads text", "no OCR language installed", "no OCR language installed");
 
+            // a long code Windows leaves half out is read again in pieces, also with ruled lines beside it
+            if (TextRecognition.Available)
+                using (Bitmap tb = new Bitmap(440, 24, PixelFormat.Format32bppArgb))
+                {
+                    using (Graphics g = Graphics.FromImage(tb))
+                    {
+                        g.Clear(Color.FromArgb(241, 242, 248));
+                        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+                        g.DrawString("PRJ_2041_FACADE Curtain_Wall-Unitised:UCW-TYPE-03:5521907 rev_C final", new Font("Segoe UI", 12, FontStyle.Regular, GraphicsUnit.Pixel), Brushes.DimGray, 3, 3);
+                    }
+                    Func<string> read = () =>
+                    {
+                        try
+                        {
+                            string s = TextRecognition.Read(tb, null, true).Text;
+                            // not "Curtain_Wall": an underline that touches the "_" swallows it
+                            return (s.Contains("5521907") && s.Contains("Unitised")) + "|" + s.Split('\n').Length;
+                        }
+                        catch (Exception ex) { return ex.Message; }
+                    };
+                    check("OCR re-reads a skipped code", read(), "True|1");
+                    using (Graphics g = Graphics.FromImage(tb))
+                    {
+                        g.DrawLine(Pens.DimGray, 0, 19, 439, 19);
+                        g.DrawLine(Pens.DimGray, 439, 0, 439, 23);
+                    }
+                    check("OCR re-read with an underline and an edge line", read(), "True|1");
+                }
+
             cv.Shapes.Clear();
             cv.Shapes.AddRange(saved);
             cv.Selected = null;
