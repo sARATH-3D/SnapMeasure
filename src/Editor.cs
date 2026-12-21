@@ -586,7 +586,9 @@ namespace SnapMeasure
             MenuItem(img, "Extend canvas…", "extend", (s, e) => ExtendCanvas()).ToolTipText =
                 Lang.T("Ctrl+Plus = 10 px more room · Ctrl+Minus = 10 px less (never cuts the picture)");
             img.DropDownItems.Add(new ToolStripSeparator());
-            MenuItem(img, "Grayscale", "gray", (s, e) => cv.ImageOp("gray")).ToolTipText = "Ctrl+G";
+            ToolStripMenuItem miGray = MenuItem(img, "Grayscale", "gray", (s, e) => cv.ImageOp("gray"));
+            miGray.ToolTipText = "Ctrl+G";
+            img.DropDownOpening += (s, e) => miGray.Checked = cv.IsGray;      // a switch: ticked while the picture is gray, click again for colour
             MenuItem(img, "Invert colours", "invert", (s, e) => cv.ImageOp("invert")).ToolTipText = "Ctrl+I";
             img.DropDownItems.Add(new ToolStripSeparator());
             MenuItem(img, "Find and replace…", "find", (s, e) => ShowFind(false)).ToolTipText = "Ctrl+F, Ctrl+H";
@@ -3916,7 +3918,7 @@ namespace SnapMeasure
                 case Keys.Control | Keys.L: if (!inText) { ToggleLock(); return true; } break;
                 // 1.4.2: Ctrl+I = invert, Ctrl+G = grayscale (in a text box Ctrl+I stays italic)
                 case Keys.Control | Keys.I: if (!inText) { cv.ImageOp("invert"); Flash(Lang.T("Colours inverted (Ctrl+Z undoes it)")); return true; } break;
-                case Keys.Control | Keys.G: if (!inText) { cv.ImageOp("gray"); Flash(Lang.T("Grayscale (Ctrl+Z undoes it)")); return true; } break;
+                case Keys.Control | Keys.G: if (!inText) { cv.ImageOp("gray"); Flash(Lang.T(cv.IsGray ? "Grayscale (Ctrl+G again switches it off)" : "Grayscale off")); return true; } break;
                 case Keys.Control | Keys.F: if (!inText) { ShowFind(false); return true; } break;
                 case Keys.Control | Keys.H: if (!inText) { ShowFind(true); return true; } break;
                 case Keys.Control | Keys.K: if (!cv.IsEditingText && !textListEditing) { FocusSearch(); return true; } break;

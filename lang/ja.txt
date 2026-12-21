@@ -442,7 +442,8 @@ Extend canvas…	キャンバスを拡張…
 Ctrl+Plus = 10 px more room · Ctrl+Minus = 10 px less (never cuts the picture)	Ctrl+プラス = 余白を10 px増やす · Ctrl+マイナス = 10 px減らす（画像は切り取りません）
 No added room left – Ctrl+Minus stops at the picture's own edge.	追加した余白はもうありません – Ctrl+マイナスは元の画像の端で止まります。
 Colours inverted (Ctrl+Z undoes it)	色を反転しました（Ctrl+Zで元に戻せます）
-Grayscale (Ctrl+Z undoes it)	グレースケール（Ctrl+Zで元に戻せます）
+Grayscale (Ctrl+G again switches it off)	グレースケール（もう一度Ctrl+Gで解除）
+Grayscale off	グレースケールを解除しました
 Save as…	名前を付けて保存…
 Crop – drag the part to keep	トリミング – 残す部分をドラッグ
 Mirror left ↔ right	左右 ↔ 反転

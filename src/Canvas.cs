@@ -1025,6 +1025,16 @@ namespace SnapMeasure
             return -1;
         }
 
+        Bitmap grayMade, grayFrom;      // the grayscale picture just made and the colour one it came from (kept by the undo steps)
+        /// <summary>True while the picture is the grayscale one made by Adjust → Grayscale; the same command then switches it off.</summary>
+        public bool IsGray { get { return grayMade != null && ReferenceEquals(Image, grayMade); } }
+        bool Holds(Bitmap b)
+        {
+            foreach (DocState d in undo) if (ReferenceEquals(d.Image, b)) return true;
+            foreach (DocState d in redo) if (ReferenceEquals(d.Image, b)) return true;
+            return false;
+        }
+
         /// <summary>Whole-image operations: effects, rotate and mirror. Annotations follow the image.</summary>
         public void ImageOp(string op)
         {
@@ -1052,7 +1062,10 @@ namespace SnapMeasure
                     }
                 case "shadow": nb = Effects.DropShadow(Image); break;
                 case "torn": nb = Effects.TornEdge(Image); break;
-                case "gray": nb = Effects.Grayscale(Image); break;
+                case "gray":
+                    if (IsGray && grayFrom != null && Holds(grayFrom)) { nb = grayFrom; }     // a switch: the colour picture comes back (the pair stays, so undo of this step is gray again)
+                    else { grayFrom = Image; nb = Effects.Grayscale(Image); grayMade = nb; }
+                    break;
                 case "invert": nb = Effects.Invert(Image); break;
                 case "rotcw": nb = Effects.RotateFlip(Image, RotateFlipType.Rotate90FlipNone); map = p => new PointF(H - p.Y, p.X); ad = 90; break;
                 case "rotccw": nb = Effects.RotateFlip(Image, RotateFlipType.Rotate270FlipNone); map = p => new PointF(p.Y, W - p.X); ad = -90; break;

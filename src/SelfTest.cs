@@ -2797,6 +2797,18 @@ namespace SnapMeasure
                 }
             else check("OCR reads text", "no OCR language installed", "no OCR language installed");
 
+            // the window keeps answering while Windows works (else Windows shows "not responding" and the Store counts a hang)
+            {
+                int ticks = 0, ran;
+                using (System.Windows.Forms.Timer tm = new System.Windows.Forms.Timer { Interval = 20 })
+                {
+                    tm.Tick += (s, e) => ticks++;
+                    tm.Start();
+                    ran = WinRt.Run(() => { Thread.Sleep(400); return 7; });
+                }
+                check("Window answers during a Windows call", ran + "|" + (ticks >= 3), "7|True");
+            }
+
             // a long code Windows leaves half out is read again in pieces, also with ruled lines beside it
             if (TextRecognition.Available)
                 using (Bitmap tb = new Bitmap(440, 24, PixelFormat.Format32bppArgb))
@@ -3056,6 +3068,24 @@ namespace SnapMeasure
             }
             catch (Exception ex) { ur = ex.GetType().Name + ": " + ex.Message; }
             check("Undo / redo after rotate + border", ur, "608x908|900x600");
+
+            // Grayscale is a switch: the second go brings the colour picture back (the same one, not a copy), and undo / redo follow it
+            {
+                string sw;
+                try
+                {
+                    Bitmap col = cv.Image;
+                    cv.ImageOp("gray"); bool on = cv.IsGray; Bitmap gimg = cv.Image;
+                    cv.ImageOp("gray"); bool off = ReferenceEquals(cv.Image, col) && !cv.IsGray;
+                    cv.Undo(); bool u1 = ReferenceEquals(cv.Image, gimg) && cv.IsGray;
+                    cv.Undo(); bool u2 = ReferenceEquals(cv.Image, col);
+                    cv.Redo(); cv.Redo();
+                    using (Bitmap fl = cv.Flatten(null)) { }
+                    sw = on + "|" + off + "|" + u1 + "|" + u2 + "|" + ReferenceEquals(cv.Image, col);
+                }
+                catch (Exception ex) { sw = ex.GetType().Name + ": " + ex.Message; }
+                check("Grayscale switches on and off", sw, "True|True|True|True|True");
+            }
 
             // undo keeps the edited shape selected, so the style panel shows its restored values
             {

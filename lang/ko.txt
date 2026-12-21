@@ -461,7 +461,8 @@ Extend canvas…	캔버스 확장…
 Ctrl+Plus = 10 px more room · Ctrl+Minus = 10 px less (never cuts the picture)	Ctrl+Plus = 여백 10 px 추가 · Ctrl+Minus = 10 px 줄이기 (그림은 자르지 않음)
 No added room left – Ctrl+Minus stops at the picture's own edge.	추가한 여백이 없습니다 – Ctrl+Minus는 그림 가장자리에서 멈춥니다.
 Colours inverted (Ctrl+Z undoes it)	색 반전됨 (Ctrl+Z로 되돌리기)
-Grayscale (Ctrl+Z undoes it)	흑백 (Ctrl+Z로 되돌리기)
+Grayscale (Ctrl+G again switches it off)	흑백 (Ctrl+G를 다시 누르면 해제)
+Grayscale off	흑백 해제
 Save as…	다른 이름으로 저장…
 Crop – drag the part to keep	자르기 – 남길 부분을 드래그
 Mirror left ↔ right	좌우 반전

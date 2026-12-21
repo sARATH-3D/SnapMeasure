@@ -442,7 +442,8 @@ Extend canvas…	Ampliar lienzo…
 Ctrl+Plus = 10 px more room · Ctrl+Minus = 10 px less (never cuts the picture)	Ctrl+Plus = 10 px más de espacio · Ctrl+Minus = 10 px menos (nunca corta la imagen)
 No added room left – Ctrl+Minus stops at the picture's own edge.	No queda espacio añadido – Ctrl+Minus se detiene en el borde de la imagen.
 Colours inverted (Ctrl+Z undoes it)	Colores invertidos (Ctrl+Z lo deshace)
-Grayscale (Ctrl+Z undoes it)	Escala de grises (Ctrl+Z lo deshace)
+Grayscale (Ctrl+G again switches it off)	Escala de grises (Ctrl+G otra vez la quita)
+Grayscale off	Escala de grises desactivada
 Save as…	Guardar como…
 Crop – drag the part to keep	Recortar – arrastra la parte a conservar
 Mirror left ↔ right	Voltear izquierda ↔ derecha

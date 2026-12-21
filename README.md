@@ -1,6 +1,6 @@
 <img src="docs/icon.png" alt="SnapMeasure icon: a capture frame with an amber measuring arrow" width="96" align="right">
 
-# SnapMeasure 1.5.1
+# SnapMeasure 1.5.2
 
 Portable screenshot and **quantity takeoff** tool: **dimensions, areas with cut-outs, path lengths, perimeters, angles, counts,
 drawing scales**, mark-up (clouds, stamps, text markup, notes), **PDF pages**, **OCR** and **scrolling capture**,
@@ -25,6 +25,12 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
   for the quick check, the markup for a colleague, and the takeoff from a screenshot.
 
 **See it in 40 seconds:** [the trailer](docs/SnapMeasure-trailer.mp4) · **New to SnapMeasure?** Read the [Quick user guide](docs/USER-GUIDE.md).
+
+**What's new in 1.5.2:**
+
+* **Fewer "not responding" freezes:** while Windows opens or renders a PDF or reads text, SnapMeasure now keeps answering instead of freezing the window.
+* **OCR reads long codes:** text such as `Columns-Metal-AJSHS:RS175X75:2920600` beside other words is read in full, not cut to the middle words.
+* **Grayscale is a switch:** Adjust → Grayscale (or Ctrl+G) turns the picture gray; use it again to bring the colours back. It is ticked in the menu while the picture is gray.
 
 **What's new in 1.5.1:**
 

@@ -49,9 +49,28 @@ namespace SnapMeasure
                 System.Threading.Tasks.TaskCreationOptions.LongRunning, System.Threading.Tasks.TaskScheduler.Default);
             System.Windows.Forms.Cursor old = System.Windows.Forms.Cursor.Current;
             System.Windows.Forms.Cursor.Current = System.Windows.Forms.Cursors.WaitCursor;
-            try { task.Wait(); }
+            // On the window thread keep handling messages while waiting, or Windows marks the app "not responding" after 5 s (a Store "hang").
+            // The forms are disabled meanwhile so a click cannot start a second action.
+            bool ui = System.Windows.Forms.Application.OpenForms.Count > 0 && !System.Windows.Forms.Application.OpenForms[0].InvokeRequired;
+            List<System.Windows.Forms.Form> off = new List<System.Windows.Forms.Form>();
+            System.Windows.Forms.Form active = ui ? System.Windows.Forms.Form.ActiveForm : null;
+            try
+            {
+                if (ui)
+                {
+                    foreach (System.Windows.Forms.Form fm in System.Windows.Forms.Application.OpenForms)
+                        if (fm.Enabled) { fm.Enabled = false; off.Add(fm); }
+                    while (!task.Wait(40)) System.Windows.Forms.Application.DoEvents();
+                }
+                else task.Wait();
+            }
             catch (AggregateException ae) { throw ae.InnerException ?? ae; }
-            finally { System.Windows.Forms.Cursor.Current = old; }
+            finally
+            {
+                foreach (System.Windows.Forms.Form fm in off) { try { fm.Enabled = true; } catch (Exception) { } }
+                if (active != null && !active.IsDisposed) { try { active.Activate(); } catch (Exception) { } }
+                System.Windows.Forms.Cursor.Current = old;
+            }
             return task.Result;
         }
 
