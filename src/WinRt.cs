@@ -19,6 +19,8 @@ namespace SnapMeasure
     internal static class WinRt
     {
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
+        /// <summary>True while Esc is held (the whole desktop's key state). A field so the self-test can stand in for the key.</summary>
+        internal static Func<bool> StopKey = () => (GetAsyncKeyState(0x1B) & 0x8000) != 0;
 
         static int waiting;
         /// <summary>True while the window thread waits for Windows (PDF, text): hotkeys, the tray menu and Exit are left alone meanwhile.</summary>
@@ -80,8 +82,8 @@ namespace SnapMeasure
                     {
                         System.Windows.Forms.Application.DoEvents();
                         int waited = unchecked(Environment.TickCount - since);
-                        if (!told && waited > 3000) { told = true; if (App.Notify != null) App.Notify("Waiting for Windows… press Esc to stop waiting."); }
-                        if (waited > 1000 && (GetAsyncKeyState(0x1B) & 0x8000) != 0)       // Esc: the windows come back (a stuck Windows call cannot be cancelled; its answer is dropped)
+                        if (!told && waited > 5000) { told = true; if (App.Notify != null) App.Notify("Waiting for Windows… press Esc to stop waiting."); }
+                        if (waited > 1000 && StopKey())       // Esc: the windows come back (a stuck Windows call cannot be cancelled; its answer is dropped)
                         {
                             task.ContinueWith(t => { Exception ignored = t.Exception; });
                             throw new TimeoutException(Lang.T("Stopped waiting for Windows."));

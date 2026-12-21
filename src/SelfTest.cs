@@ -15,10 +15,6 @@ using System.Xml;
 
 namespace SnapMeasure
 {
-    internal static class TestKeys
-    {
-        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
-    }
 
     /// <summary>Headless check: builds a known drawing, measures it, renders, round-trips the project file.</summary>
     internal static class SelfTest
@@ -2824,14 +2820,14 @@ namespace SnapMeasure
 
                 // Esc gives up waiting for a stuck Windows call: the windows come back at once instead of after 60 s
                 {
-                    string esc; int t0 = Environment.TickCount;
+                    string esc; int t0 = Environment.TickCount; Func<bool> realKey = WinRt.StopKey;
                     using (System.Windows.Forms.Timer press = new System.Windows.Forms.Timer { Interval = 1300 })
                     {
-                        press.Tick += (s, e) => { press.Stop(); TestKeys.keybd_event(0x1B, 0, 0, UIntPtr.Zero); };
+                        press.Tick += (s, e) => { press.Stop(); WinRt.StopKey = () => true; };      // stands in for the Esc key
                         press.Start();
                         try { WinRt.Run(() => { Thread.Sleep(6000); return 0; }); esc = "no error"; }
                         catch (TimeoutException) { esc = "stopped"; }
-                        finally { TestKeys.keybd_event(0x1B, 0, 2, UIntPtr.Zero); }     // key up
+                        finally { WinRt.StopKey = realKey; }
                     }
                     int took = unchecked(Environment.TickCount - t0);
                     check("Esc stops waiting for Windows", esc + "|" + (took < 4000) + "|" + WinRt.IsWaiting + "|" + Application.OpenForms[0].Enabled, "stopped|True|False|True");
