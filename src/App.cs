@@ -530,7 +530,7 @@ namespace SnapMeasure
         /// working while it counts down; 'busy' stays set until the delayed capture has finished.</summary>
         static void Guard(Action a)
         {
-            if (busy) return;
+            if (busy || WinRt.IsWaiting) return;
             busy = true;
             ScreenCapture.Target = Native.GetForegroundWindow();
             bool tookFocus = false;
@@ -1070,7 +1070,7 @@ namespace SnapMeasure
             };
             menu.Items.Add(boot);
             // read the state each time the menu opens (it can also be changed in Windows Settings → Apps → Startup)
-            menu.Opening += (s, e) => boot.Checked = Startup.IsOn;
+            menu.Opening += (s, e) => { if (WinRt.IsWaiting) e.Cancel = true; else boot.Checked = Startup.IsOn; };      // no Exit or capture while Windows works
             Startup.RefreshPath();
             Item(menu, "Settings (capture, output)…", "", () => Dialogs.ShowSettings(null, 0), false).Image = Icons.Cmd("settings", 16);
             Item(menu, "Open save folder", "", OpenFolder, false).Image = Icons.Cmd("folderopen", 16);
@@ -1086,10 +1086,10 @@ namespace SnapMeasure
             ni.BalloonTipClicked += (s, e) => { if (openOnClick) { openOnClick = false; PrtScHint.OpenSetting(); } };
             ni.BalloonTipClosed += (s, e) => openOnClick = false;
             // a click on the tray icon takes a region (1.4): it never opens the last file or the clipboard picture
-            ni.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) App.CaptureRegion(); };
+            ni.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left && !WinRt.IsWaiting) App.CaptureRegion(); };
 
             hk = new HotkeyWindow();
-            hk.Pressed += id => { Action a; if (actions.TryGetValue(id, out a)) a(); };
+            hk.Pressed += id => { Action a; if (!WinRt.IsWaiting && actions.TryGetValue(id, out a)) a(); };      // not in the middle of a Windows PDF / text call
             RegisterKeys();
             // compile the editor in the background of start-up, unless a capture or window is already open
             App.Later(3000, () => { if (Application.OpenForms.Count == 0) App.WarmUp(); });

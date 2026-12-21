@@ -18,6 +18,10 @@ namespace SnapMeasure
     /// </summary>
     internal static class WinRt
     {
+        static int waiting;
+        /// <summary>True while the window thread waits for Windows (PDF, text): hotkeys, the tray menu and Exit are left alone meanwhile.</summary>
+        public static bool IsWaiting { get { return waiting > 0; } }
+
         public static R Wait<R>(IAsyncOperation<R> op)
         {
             using (ManualResetEvent ev = new ManualResetEvent(false))
@@ -54,10 +58,12 @@ namespace SnapMeasure
             bool ui = System.Windows.Forms.Application.OpenForms.Count > 0 && !System.Windows.Forms.Application.OpenForms[0].InvokeRequired;
             List<System.Windows.Forms.Form> off = new List<System.Windows.Forms.Form>();
             System.Windows.Forms.Form active = ui ? System.Windows.Forms.Form.ActiveForm : null;
+            bool counted = false;
             try
             {
                 if (ui)
                 {
+                    waiting++; counted = true;
                     foreach (System.Windows.Forms.Form fm in System.Windows.Forms.Application.OpenForms)
                         if (fm.Enabled) { fm.Enabled = false; off.Add(fm); }
                     while (!task.Wait(40)) System.Windows.Forms.Application.DoEvents();
@@ -67,6 +73,7 @@ namespace SnapMeasure
             catch (AggregateException ae) { throw ae.InnerException ?? ae; }
             finally
             {
+                if (counted) waiting--;
                 foreach (System.Windows.Forms.Form fm in off) { try { fm.Enabled = true; } catch (Exception) { } }
                 if (active != null && !active.IsDisposed) { try { active.Activate(); } catch (Exception) { } }
                 System.Windows.Forms.Cursor.Current = old;
@@ -146,6 +153,17 @@ namespace SnapMeasure
             });
         }
 
+        /// <summary>Copies a crashed or killed run left behind (they hold someone's drawing): the ones older than a day go.</summary>
+        internal static void DeleteOldCopies()
+        {
+            try
+            {
+                foreach (string f in Directory.GetFiles(Path.GetTempPath(), "SnapMeasure-pdf-*.pdf"))
+                    try { if (File.GetLastWriteTimeUtc(f) < DateTime.UtcNow.AddDays(-1) && !allCopies.Contains(f)) File.Delete(f); } catch (Exception) { }
+            }
+            catch (Exception) { }
+        }
+
         /// <summary>Windows' file API refuses paths of 260+ characters: a copy under a short name in the temp folder is opened instead.</summary>
         static string ShortCopy(string path)
         {
@@ -154,7 +172,11 @@ namespace SnapMeasure
                 string src = Output.LongPath(path);
                 DateTime stamp = File.GetLastWriteTimeUtc(src);
                 if (longPdf == path && longStamp == stamp && longCopy != null && File.Exists(longCopy)) return longCopy;
-                if (allCopies.Count == 0 && longCopy == null) AppDomain.CurrentDomain.ProcessExit += (s, e) => DeleteCopies(false);
+                if (allCopies.Count == 0 && longCopy == null)
+                {
+                    AppDomain.CurrentDomain.ProcessExit += (s, e) => DeleteCopies(false);
+                    DeleteOldCopies();
+                }
                 string copy = Path.Combine(Path.GetTempPath(), "SnapMeasure-pdf-" + Guid.NewGuid().ToString("N") + ".pdf");
                 File.Copy(src, copy, true);
                 allCopies.Add(copy);

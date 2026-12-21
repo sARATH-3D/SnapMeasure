@@ -29,6 +29,7 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
 **What's new in 1.5.2:**
 
 * **Fewer "not responding" freezes:** while Windows opens or renders a PDF or reads text, SnapMeasure now keeps answering instead of freezing the window.
+* **Scrolling capture stays responsive:** the Stop bar keeps answering while a big page is being compared, so Windows no longer shows "not responding" on a 4K area. Hotkeys and the tray menu wait while a PDF or text call runs.
 * **OCR reads long codes:** text such as `Columns-Metal-AJSHS:RS175X75:2920600` beside other words is read in full, not cut to the middle words.
 * **Grayscale is a switch:** Adjust → Grayscale (or Ctrl+G) turns the picture gray; use it again to bring the colours back. It is ticked in the menu while the picture is gray.
 

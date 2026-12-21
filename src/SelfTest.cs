@@ -2807,6 +2807,35 @@ namespace SnapMeasure
                     ran = WinRt.Run(() => { Thread.Sleep(400); return 7; });
                 }
                 check("Window answers during a Windows call", ran + "|" + (ticks >= 3), "7|True");
+
+                // hotkeys, the tray menu and Exit are left alone while it waits, and again free afterwards
+                bool during = WinRt.Run(() => { Thread.Sleep(80); return WinRt.IsWaiting; });
+                check("Hotkeys wait while Windows works", during + "|" + WinRt.IsWaiting, "True|False");
+
+                // a PDF copy a crashed run left in temp goes (older than a day); a fresh one stays
+                string oldCopy = Path.Combine(Path.GetTempPath(), "SnapMeasure-pdf-selftestold.pdf"), newCopy = Path.Combine(Path.GetTempPath(), "SnapMeasure-pdf-selftestnew.pdf");
+                File.WriteAllText(oldCopy, "x"); File.WriteAllText(newCopy, "x");
+                File.SetLastWriteTimeUtc(oldCopy, DateTime.UtcNow.AddDays(-3));
+                PdfImport.DeleteOldCopies();
+                check("Old PDF copies in temp are removed", File.Exists(oldCopy) + "|" + File.Exists(newCopy), "False|True");
+                try { File.Delete(newCopy); File.Delete(oldCopy); } catch (Exception) { }
+
+                // the scrolling-capture search on a 4K frame keeps the Stop bar answering (it takes a second or more)
+                {
+                    const int fh = 2160, bins = 480, sh = 100;
+                    Random rnd = new Random(7);
+                    float[][] prev = new float[fh][], cur = new float[fh][];
+                    for (int y = 0; y < fh; y++) { prev[y] = new float[bins]; for (int i = 0; i < bins; i++) prev[y][i] = (float)(rnd.NextDouble() * 200); }
+                    for (int y = 0; y < fh; y++) cur[y] = y + sh < fh ? prev[y + sh] : prev[y];
+                    int tk = 0, hd, ft, got;
+                    using (System.Windows.Forms.Timer tm2 = new System.Windows.Forms.Timer { Interval = 20 })
+                    {
+                        tm2.Tick += (s, e) => tk++;
+                        tm2.Start();
+                        got = ScrollCapture.FindShift(prev, cur, out hd, out ft);
+                    }
+                    check("Scroll search keeps the window answering", got + "|" + (tk >= 3), sh + "|True");
+                }
             }
 
             // a long code Windows leaves half out is read again in pieces, also with ruled lines beside it
