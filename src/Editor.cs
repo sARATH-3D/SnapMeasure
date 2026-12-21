@@ -3918,7 +3918,7 @@ namespace SnapMeasure
                 case Keys.Control | Keys.L: if (!inText) { ToggleLock(); return true; } break;
                 // 1.4.2: Ctrl+I = invert, Ctrl+G = grayscale (in a text box Ctrl+I stays italic)
                 case Keys.Control | Keys.I: if (!inText) { cv.ImageOp("invert"); Flash(Lang.T("Colours inverted (Ctrl+Z undoes it)")); return true; } break;
-                case Keys.Control | Keys.G: if (!inText) { cv.ImageOp("gray"); Flash(Lang.T(cv.IsGray ? "Grayscale (Ctrl+G again switches it off)" : "Grayscale off")); return true; } break;
+                case Keys.Control | Keys.G: if (!inText) { cv.ImageOp("gray"); if (cv.Image != null) Flash(Lang.T(cv.IsGray ? "Grayscale (Ctrl+G again switches it off)" : "Grayscale off")); return true; } break;
                 case Keys.Control | Keys.F: if (!inText) { ShowFind(false); return true; } break;
                 case Keys.Control | Keys.H: if (!inText) { ShowFind(true); return true; } break;
                 case Keys.Control | Keys.K: if (!cv.IsEditingText && !textListEditing) { FocusSearch(); return true; } break;

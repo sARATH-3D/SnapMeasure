@@ -57,12 +57,18 @@ namespace SnapMeasure
             // The forms are disabled meanwhile so a click cannot start a second action.
             bool ui = System.Windows.Forms.Application.OpenForms.Count > 0 && !System.Windows.Forms.Application.OpenForms[0].InvokeRequired;
             List<System.Windows.Forms.Form> off = new List<System.Windows.Forms.Form>();
-            System.Windows.Forms.Form active = ui ? System.Windows.Forms.Form.ActiveForm : null;
+            System.Windows.Forms.Form active = null;
+            System.Windows.Forms.Control focus = null;
             bool counted = false;
             try
             {
-                if (ui)
+                // a quick call (most are) is simply waited for: greying the forms for a few ms would only flicker
+                if (ui && !task.Wait(150))
                 {
+                    active = System.Windows.Forms.Form.ActiveForm;
+                    focus = active;
+                    while (focus is System.Windows.Forms.ContainerControl && ((System.Windows.Forms.ContainerControl)focus).ActiveControl != null)
+                        focus = ((System.Windows.Forms.ContainerControl)focus).ActiveControl;     // the control that has the keyboard
                     waiting++; counted = true;
                     foreach (System.Windows.Forms.Form fm in System.Windows.Forms.Application.OpenForms)
                         if (fm.Enabled) { fm.Enabled = false; off.Add(fm); }
@@ -76,6 +82,7 @@ namespace SnapMeasure
                 if (counted) waiting--;
                 foreach (System.Windows.Forms.Form fm in off) { try { fm.Enabled = true; } catch (Exception) { } }
                 if (active != null && !active.IsDisposed) { try { active.Activate(); } catch (Exception) { } }
+                if (focus != null && !focus.IsDisposed && focus != active) { try { focus.Focus(); } catch (Exception) { } }      // enabling a form does not give the keyboard back
                 System.Windows.Forms.Cursor.Current = old;
             }
             return task.Result;
@@ -153,13 +160,14 @@ namespace SnapMeasure
             });
         }
 
-        /// <summary>Copies a crashed or killed run left behind (they hold someone's drawing): the ones older than a day go.</summary>
+        /// <summary>Copies a crashed or killed run left behind (they hold someone's drawing): the ones made more than a day ago go
+        /// (the made-on date: File.Copy keeps the drawing's own last-write time, which says nothing about when the copy was made).</summary>
         internal static void DeleteOldCopies()
         {
             try
             {
                 foreach (string f in Directory.GetFiles(Path.GetTempPath(), "SnapMeasure-pdf-*.pdf"))
-                    try { if (File.GetLastWriteTimeUtc(f) < DateTime.UtcNow.AddDays(-1) && !allCopies.Contains(f)) File.Delete(f); } catch (Exception) { }
+                    try { if (File.GetCreationTimeUtc(f) < DateTime.UtcNow.AddDays(-1) && !allCopies.Contains(f)) File.Delete(f); } catch (Exception) { }
             }
             catch (Exception) { }
         }

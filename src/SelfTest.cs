@@ -2809,13 +2809,20 @@ namespace SnapMeasure
                 check("Window answers during a Windows call", ran + "|" + (ticks >= 3), "7|True");
 
                 // hotkeys, the tray menu and Exit are left alone while it waits, and again free afterwards
-                bool during = WinRt.Run(() => { Thread.Sleep(80); return WinRt.IsWaiting; });
+                bool during = WinRt.Run(() => { Thread.Sleep(400); return WinRt.IsWaiting; });
                 check("Hotkeys wait while Windows works", during + "|" + WinRt.IsWaiting, "True|False");
 
-                // a PDF copy a crashed run left in temp goes (older than a day); a fresh one stays
+                // a quick call does not grey out the forms (flicker, every tray-menu open); a long one does
+                bool quickOn = WinRt.Run(() => { Thread.Sleep(30); return Application.OpenForms.Count > 0 && Application.OpenForms[0].Enabled; });
+                bool slowOn = WinRt.Run(() => { Thread.Sleep(400); return Application.OpenForms.Count > 0 && Application.OpenForms[0].Enabled; });
+                check("Forms stay enabled in a quick Windows call only", quickOn + "|" + slowOn + "|" + Application.OpenForms[0].Enabled, "True|False|True");
+
+                // a PDF copy a crashed run left in temp goes (made more than a day ago, whatever the drawing's own date);
+                // a fresh copy of an old drawing stays (File.Copy keeps the drawing's old last-write time)
                 string oldCopy = Path.Combine(Path.GetTempPath(), "SnapMeasure-pdf-selftestold.pdf"), newCopy = Path.Combine(Path.GetTempPath(), "SnapMeasure-pdf-selftestnew.pdf");
                 File.WriteAllText(oldCopy, "x"); File.WriteAllText(newCopy, "x");
-                File.SetLastWriteTimeUtc(oldCopy, DateTime.UtcNow.AddDays(-3));
+                File.SetCreationTimeUtc(oldCopy, DateTime.UtcNow.AddDays(-3));
+                File.SetLastWriteTimeUtc(newCopy, DateTime.UtcNow.AddDays(-30));
                 PdfImport.DeleteOldCopies();
                 check("Old PDF copies in temp are removed", File.Exists(oldCopy) + "|" + File.Exists(newCopy), "False|True");
                 try { File.Delete(newCopy); File.Delete(oldCopy); } catch (Exception) { }
@@ -2835,6 +2842,12 @@ namespace SnapMeasure
                         got = ScrollCapture.FindShift(prev, cur, out hd, out ft);
                     }
                     check("Scroll search keeps the window answering", got + "|" + (tk >= 3), sh + "|True");
+
+                    // the Stop button ends the search at once instead of after a second or two
+                    ScrollCapture.StopSearch = true;
+                    int stopped;
+                    try { stopped = ScrollCapture.FindShift(prev, cur, out hd, out ft); } finally { ScrollCapture.StopSearch = false; }
+                    check("Stop ends the scroll search", stopped.ToString(), "-1");
                 }
             }
 

@@ -373,7 +373,7 @@ namespace SnapMeasure
                 if (n < 12) break;
                 if (d % 32 == 0)
                 {
-                    if ((GetAsyncKeyState(0x1B) & 0x8000) != 0) return -1;      // Esc: this search can take a second or two on a tall area
+                    if (StopSearch || (GetAsyncKeyState(0x1B) & 0x8000) != 0) return -1;      // Esc or Stop: this search can take a second or two on a tall area
                     Application.DoEvents();     // and the Stop bar must keep answering meanwhile (else Windows says "not responding" after 5 s)
                 }
                 double err = 0;
@@ -481,7 +481,7 @@ namespace SnapMeasure
                 l = new Label { Text = paused, ForeColor = Color.White, AutoSize = true, Location = new Point((int)(12 * k), (int)(10 * k)) };
                 Button b = new Button { Text = Lang.T("■  Stop"), FlatStyle = FlatStyle.Flat, ForeColor = Color.White, BackColor = Color.FromArgb(200, 40, 40), AutoSize = true };
                 b.FlatAppearance.BorderSize = 0;
-                b.Click += (s, e) => Stopped = true;
+                b.Click += (s, e) => { Stopped = true; StopSearch = true; };
                 Controls.Add(l); Controls.Add(b);
                 int lw = Math.Max(TextRenderer.MeasureText(run, Font).Width, TextRenderer.MeasureText(paused, Font).Width);
                 b.Location = new Point(l.Left + lw + (int)(12 * k), (int)(5 * k));
@@ -531,12 +531,14 @@ namespace SnapMeasure
         }
 
         static bool busy;
+        /// <summary>Set by the Stop button: the frame search (which can take a second or two) ends at once.</summary>
+        internal static volatile bool StopSearch;
 
         /// <summary>Scrolls the window under 'r' with the mouse wheel and stitches. Esc or the Stop button stops early.</summary>
         public static Bitmap Capture(Rectangle r)
         {
             if (busy) return null;
-            busy = true;
+            busy = true; StopSearch = false;
             List<Bitmap> frames = new List<Bitmap>();
             Point oldCursor = Cursor.Position;
             StopBar bar = new StopBar(r);
