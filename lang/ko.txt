@@ -923,6 +923,8 @@ Windows has no text-recognition language installed (Settings → Time & language
 No text found in that area.	그 영역에서 텍스트를 찾지 못했습니다.
 Text copied:	텍스트 복사됨:
 Windows did not answer in time.	Windows가 제때 응답하지 않았습니다.
+Stopped waiting for Windows.	Windows 응답 대기를 중단했습니다.
+Waiting for Windows… press Esc to stop waiting.	Windows 응답을 기다리는 중… Esc를 누르면 대기를 중단합니다.
 The Windows component reported:	Windows 구성 요소 보고:
 The rendered page is too large.	렌더링된 페이지가 너무 큽니다.
 Windows could not open this PDF (it may be password-protected or damaged).	Windows에서 이 PDF를 열 수 없습니다 (암호로 보호되었거나 손상되었을 수 있음).

@@ -889,6 +889,8 @@ Windows has no text-recognition language installed (Settings → Time & language
 No text found in that area.	No se encontró texto en esa zona.
 Text copied:	Texto copiado:
 Windows did not answer in time.	Windows no respondió a tiempo.
+Stopped waiting for Windows.	Se dejó de esperar a Windows.
+Waiting for Windows… press Esc to stop waiting.	Esperando a Windows… pulsa Esc para dejar de esperar.
 The Windows component reported:	El componente de Windows informó:
 The rendered page is too large.	La página generada es demasiado grande.
 Windows could not open this PDF (it may be password-protected or damaged).	Windows no pudo abrir este PDF (puede estar protegido con contraseña o dañado).

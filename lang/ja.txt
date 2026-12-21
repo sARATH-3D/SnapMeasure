@@ -889,6 +889,8 @@ Windows has no text-recognition language installed (Settings → Time & language
 No text found in that area.	その範囲に文字が見つかりません。
 Text copied:	文字をコピーしました:
 Windows did not answer in time.	Windows が時間内に応答しませんでした。
+Stopped waiting for Windows.	Windows の応答待ちを中止しました。
+Waiting for Windows… press Esc to stop waiting.	Windows の応答を待っています… Esc キーで待機を中止できます。
 The Windows component reported:	Windows コンポーネントの報告:
 The rendered page is too large.	描画したページが大きすぎます。
 Windows could not open this PDF (it may be password-protected or damaged).	Windows でこの PDF を開けませんでした（パスワード保護または破損の可能性があります）。
