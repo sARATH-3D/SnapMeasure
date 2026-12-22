@@ -469,6 +469,7 @@ namespace SnapMeasure
         /// <summary>Old pictures kept for undo may take this much memory; the newest 3 steps are always kept.</summary>
         internal long UndoByteLimit = 1L << 30;
         internal int UndoCount { get { return undo.Count; } }
+        internal DocState LastStep { get { return undo.Count > 0 ? undo[undo.Count - 1] : null; } }
 
         void TrimUndoPictures(List<DocState> dropped)
         {
@@ -1016,25 +1017,26 @@ namespace SnapMeasure
         {
             if (Sel.Count == 0) return;
             List<Shape> sel = SelInOrder();
-            List<Shape> before0 = new List<Shape>(Shapes);
-            PushUndo(Snapshot());
-            int n = Shapes.Count;
+            List<Shape> now = new List<Shape>(Shapes);
+            int n = now.Count;
             switch (op)
             {
-                case 0: foreach (Shape s in sel) Shapes.Remove(s); Shapes.AddRange(sel); break;
-                case 3: foreach (Shape s in sel) Shapes.Remove(s); Shapes.InsertRange(0, sel); break;
+                case 0: foreach (Shape s in sel) now.Remove(s); now.AddRange(sel); break;
+                case 3: foreach (Shape s in sel) now.Remove(s); now.InsertRange(0, sel); break;
                 case 1:
                     for (int i = n - 2; i >= 0; i--)
-                        if (Sel.Contains(Shapes[i]) && !Sel.Contains(Shapes[i + 1])) { Shape t = Shapes[i]; Shapes[i] = Shapes[i + 1]; Shapes[i + 1] = t; }
+                        if (Sel.Contains(now[i]) && !Sel.Contains(now[i + 1])) { Shape t = now[i]; now[i] = now[i + 1]; now[i + 1] = t; }
                     break;
                 case 2:
                     for (int i = 1; i < n; i++)
-                        if (Sel.Contains(Shapes[i]) && !Sel.Contains(Shapes[i - 1])) { Shape t = Shapes[i]; Shapes[i] = Shapes[i - 1]; Shapes[i - 1] = t; }
+                        if (Sel.Contains(now[i]) && !Sel.Contains(now[i - 1])) { Shape t = now[i]; now[i] = now[i - 1]; now[i - 1] = t; }
                     break;
             }
             bool same = true;
-            for (int i = 0; i < n; i++) if (Shapes[i] != before0[i]) { same = false; break; }
-            if (same) undo.RemoveAt(undo.Count - 1);
+            for (int i = 0; i < n; i++) if (Shapes[i] != now[i]) { same = false; break; }
+            if (same) return;      // nothing moved: no undo step, and Redo stays
+            PushUndo(Snapshot());
+            Shapes = now;
             FireDoc(); Invalidate();
         }
 

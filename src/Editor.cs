@@ -82,6 +82,7 @@ namespace SnapMeasure
         internal int Lost { get { return lost; } }
         internal string ProjectPath { get { return projectPath; } }
         DateTime lastStyleUndo = DateTime.MinValue;
+        DocState styleStep;      // the undo step of the last style change
 
         // status bar: one short, plain sentence per tool (what to do first)
         static readonly Dictionary<Tool, string> Hints = new Dictionary<Tool, string>
@@ -2624,7 +2625,8 @@ namespace SnapMeasure
             }
             else if (cv.Sel.Count > 0)
             {
-                if ((DateTime.Now - lastStyleUndo).TotalMilliseconds > 800) cv.PushUndo(cv.Snapshot());
+                // quick changes in a row are one undo step, unless an undo or another edit came in between
+                if ((DateTime.Now - lastStyleUndo).TotalMilliseconds > 800 || cv.LastStep != styleStep) { cv.PushUndo(cv.Snapshot()); styleStep = cv.LastStep; }
                 lastStyleUndo = DateTime.Now;
                 List<Shape> targets = new List<Shape>(cv.Sel);
                 // markers: a style change applies to every marker of the same series (numbers or letters);

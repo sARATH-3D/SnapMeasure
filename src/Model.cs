@@ -3432,6 +3432,9 @@ namespace SnapMeasure
                 RectangleF r = LocalRect(s);
                 PointF c = map(Center(s));
                 s.Angle = Geo.NormAngle(flip ? -s.Angle : s.Angle + angleDelta);
+                // a triangle has a top and a bottom: mirrored top to bottom it stands on its head
+                if (flip && s.Kind == ShapeKind.Highlight && s.Form == (int)HighlightForm.Triangle && map(new PointF(0, 1)).Y < map(PointF.Empty).Y) s.Angle = Geo.NormAngle(s.Angle + 180f);
+                if (s.Holes != null) s.Holes = s.Holes.ConvertAll(h => h.ConvertAll(p => map(p)));      // a focus keeps its openings in picture coordinates
                 s.Pts[0] = new PointF(c.X - r.Width / 2f, c.Y - r.Height / 2f);
                 if (s.Pts.Count > 1) s.Pts[1] = new PointF(c.X + r.Width / 2f, c.Y + r.Height / 2f);
                 return;

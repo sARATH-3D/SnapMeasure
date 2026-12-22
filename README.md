@@ -40,7 +40,7 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
 * **Close shape:** right-click an open polyline, length or perimeter → Close shape joins its last point to the first.
 * **Right-click menu:** icons, and new letter keys taken from each command's own name (`L` lock, `S` scale, `O` offset, `D` delete …). Commands that show a Ctrl key have no letter any more. Bring to front, Send to back and their steps are now under *Arrange*.
 * **Correct perspective:** Adjust → Correct perspective…, click the 4 corners of a rectangle and type its real size. The photo is made flat and the scale is set. Rectangles and ovals follow the photo as outlines; blur and pixelate become part of the picture, so nothing hidden shows again.
-* **Fixed:** small radius and arc measurements far from the picture's top-left corner are exact; long thin rectangles keep their height after Correct perspective;
+* **Fixed:** blur and other focus shapes keep covering the same part (with their openings) when the picture is rotated, mirrored or gets a border; small radius and arc measurements far from the picture's top-left corner are exact; long thin rectangles keep their height after Correct perspective;
   an area whose outline crosses itself is marked in the list; Ctrl+S asks before it writes over a project that another window has saved;
   a setting changed in another window is kept when the settings file is locked for a moment.
 
@@ -70,7 +70,7 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
 * **Coordinate points:** *Fill* and *Opacity*
   colour the label box, and a copy of the origin becomes an ordinary point.
 * **Select similar:** right-click a shape to select every shape of that type; `Ctrl`+click takes one out again.
-* **Letter keys in the right-click menu:** press the underlined letter (`C` copy, `D` duplicate, `S` select similar …).
+* **Letter keys in the right-click menu:** press the underlined letter of a command.
 * **Snap to the lines you drew:** endpoint, midpoint, nearest, perpendicular, intersection, quadrant and tangent (circles, ovals and arcs), with a marker and its name,
   for Line, Arrow, Dimension, Length, Perimeter, Area and Angle. While drawing, the angle to a touched line is shown.
   `Alt` switches snapping off. Arc, Freehand

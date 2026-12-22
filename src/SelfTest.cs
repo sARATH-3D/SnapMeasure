@@ -343,6 +343,57 @@ namespace SnapMeasure
         }
 
         /// <summary>From the 1.6 hand test: the PDF page window opens in the middle of the screen, and the side panel gives the keyboard back.</summary>
+        /// <summary>1.6 audit: a focus covers the same part of the picture after rotate, mirror and border; Redo and quick style changes.</summary>
+        static void V16Focus(Action<string, string, string> check)
+        {
+            Func<Shape, PointF, bool> covers = (s, p) => { using (GraphicsPath gp = Renderer.HighlightPath(s)) return gp.IsVisible(p); };
+            string wrong = "";
+            foreach (HighlightForm form in new[] { HighlightForm.Rectangle, HighlightForm.Ellipse, HighlightForm.Triangle, HighlightForm.Diamond, HighlightForm.Perimeter })
+                foreach (string op in new[] { "rotcw", "rotccw", "fliph", "flipv", "border" })
+                    using (Canvas cv = new Canvas())
+                    {
+                        cv.Image = Canvas.BlankImage(300, 200, Color.White);
+                        Shape s = new Shape { Kind = ShapeKind.Highlight, Mode = (int)HighlightMode.Blur, Form = (int)form, Strength = 2, Angle = form == HighlightForm.Perimeter ? 0 : 25 };
+                        s.Pts.AddRange(form == HighlightForm.Perimeter ? new[] { new PointF(40, 40), new PointF(180, 60), new PointF(90, 140) } : new[] { new PointF(40, 40), new PointF(180, 140) });
+                        s.Holes = new List<List<PointF>> { new List<PointF> { new PointF(85, 80), new PointF(110, 80), new PointF(110, 105) } };
+                        cv.Shapes.Add(s);
+                        cv.ImageOp(op);
+                        int off = 0;
+                        for (float y = 2.3f; y < 200; y += 5)
+                            for (float x = 2.3f; x < 300; x += 5)
+                            {
+                                PointF to = op == "rotcw" ? new PointF(200 - y, x) : op == "rotccw" ? new PointF(y, 300 - x) : op == "fliph" ? new PointF(300 - x, y) : op == "flipv" ? new PointF(x, 200 - y) : new PointF(x + 4, y + 4);
+                                if (covers(s, new PointF(x, y)) != covers(cv.Shapes[0], to)) off++;
+                            }
+                        if (off > 6) wrong += form + " " + op + " " + off + "; ";       // a few points lie on the edge itself
+                    }
+            check("A blur with an opening covers the same part after rotate, mirror and border", wrong, "");
+            using (EditorForm f = new EditorForm(Canvas.BlankImage(200, 150, Color.White), "steps"))
+            {
+                Canvas cv = f.CanvasControl;
+                Mk(cv, Tool.Line, 10, 10, 80, 10); cv.PushUndo(cv.Snapshot()); Mk(cv, Tool.Line, 10, 40, 80, 40);
+                cv.Undo(); cv.Selected = cv.Shapes[0];
+                int steps = cv.UndoCount;
+                for (int op = 0; op < 4; op++) cv.Order(op);
+                string got = cv.CanRedo + "," + (cv.UndoCount - steps);
+                cv.Redo(); cv.Selected = cv.Shapes[0];
+                Shape first = cv.Shapes[0];
+                cv.Order(0);
+                got += "|" + cv.Shapes.IndexOf(first) + "," + (cv.UndoCount - steps);
+                check("Draw order: no step and Redo kept when nothing moves", got, "True,0|1,2");
+                System.Reflection.MethodInfo style = typeof(EditorForm).GetMethod("ApplyStyle", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                cv.Selected = cv.Shapes[0]; cv.Shapes[0].Width = 2;
+                steps = cv.UndoCount;
+                foreach (float w in new[] { 4f, 5f }) style.Invoke(f, new object[] { (Action<Shape>)(x => x.Width = w) });
+                got = (cv.UndoCount - steps).ToString();
+                cv.Undo(); cv.Selected = cv.Shapes[0];
+                got += "|" + cv.Shapes[0].Width;
+                style.Invoke(f, new object[] { (Action<Shape>)(x => x.Width = 9) });
+                cv.Undo();
+                check("Style: quick changes are one step, but not across an undo", got + "|" + cv.Shapes[0].Width, "1|2|2");
+            }
+        }
+
         static void V16HandTest(Action<string, string, string> check)
         {
             string seen = "not shown";
@@ -4155,6 +4206,7 @@ namespace SnapMeasure
             V143Egg(check, dir);
             V143PrtSc(check);
             V16HandTest(check);
+            V16Focus(check);
             V143PrtScAbout(check, dir);
             V143FillCap(check);
             V143Ini(check);
