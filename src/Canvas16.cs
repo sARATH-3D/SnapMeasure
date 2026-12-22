@@ -39,6 +39,8 @@ namespace SnapMeasure
 
         // ---------- Perspective correction ----------
         List<PointF> perspPts;       // the corners clicked so far (null = not picking)
+        internal bool PickingCorners { get { return perspPts != null; } }
+        const string WrongCorners = "Click the corners clockwise: top-left, top-right, bottom-right, bottom-left (lines must not cross)";
 
         public void BeginPerspective()
         {
@@ -58,6 +60,7 @@ namespace SnapMeasure
             PointF[] q = perspPts.ToArray();
             perspPts = null;
             Invalidate();
+            if (QuadMatrix(q) == null) { if (Message != null) Message(WrongCorners); return; }
             string a = Dialogs.Ask(FindForm(), Lang.T("Real size of that rectangle: width x height, e.g. 900 x 2100 mm"), "", false);
             if (a == null) return;
             double rw, rh; string unit;
@@ -167,7 +170,7 @@ namespace SnapMeasure
         void PerspectiveApply(PointF[] q, double rw, double rh, string unit)
         {
             double[] m = QuadMatrix(q);
-            if (m == null || Image == null) { if (Message != null) Message("Those 4 corners do not make a rectangle shape"); return; }
+            if (m == null || Image == null) { if (Message != null) Message(WrongCorners); return; }
             float top = Geo.Dist(q[0], q[1]), bot = Geo.Dist(q[3], q[2]);
             double ow = Math.Max(20, Math.Round(Math.Max(top, bot))), oh = Math.Max(20, Math.Round(ow * rh / rw));
             double big = Math.Max(ow, oh);
@@ -293,14 +296,54 @@ namespace SnapMeasure
                 float m = Math.Min(4f, 2f / k);                                      // mitre factor, capped at 4
                 res.Add(new PointF(p.X + sx * dd * m / 2f, p.Y + sy * dd * m / 2f));
             }
-            // too far: an edge of the closed outline would point backwards (the shape folded over itself)
-            if (closed)
-                for (int i = 0; i < n; i++)
+            if (!closed) return res;
+            // an edge that points backwards is too short for this distance (a small cut corner): drop it, let its neighbours meet, try again
+            int flip = -1;
+            for (int i = 0; i < n; i++)
+            {
+                int j = (i + 1) % n;
+                if ((res[j].X - res[i].X) * (src[j].X - src[i].X) + (res[j].Y - res[i].Y) * (src[j].Y - src[i].Y) > 0) continue;
+                if (flip < 0 || Geo.Dist(src[i], src[j]) < Geo.Dist(src[flip], src[(flip + 1) % n])) flip = i;
+            }
+            if (flip >= 0)
+            {
+                if (n <= 3) return null;
+                int next = (flip + 1) % n;
+                PointF a = src[(flip - 1 + n) % n], b = src[flip], c = src[next], e = src[(next + 1) % n];
+                double ux = b.X - a.X, uy = b.Y - a.Y, vx = e.X - c.X, vy = e.Y - c.Y, den = ux * vy - uy * vx;
+                if (Math.Abs(den) < 1e-6 * Geo.Dist(a, b) * Geo.Dist(c, e)) return null;        // the neighbours never meet: too far
+                double t = ((c.X - a.X) * vy - (c.Y - a.Y) * vx) / den;
+                List<PointF> less = new List<PointF>(src);
+                less[flip] = new PointF((float)(a.X + ux * t), (float)(a.Y + uy * t));
+                less.RemoveAt(next);
+                return OffsetPath(less, true, d);
+            }
+            return SelfCrosses(res) ? null : res;        // two parts ran through each other (a narrow neck)
+        }
+
+        /// <summary>Whether two edges of a closed outline that are not neighbours cross.</summary>
+        static bool SelfCrosses(List<PointF> p)
+        {
+            int n = p.Count;
+            for (int i = 0; i < n; i++)
+                for (int j = i + 2; j < n; j++)
                 {
-                    int j = (i + 1) % n;
-                    if ((res[j].X - res[i].X) * (src[j].X - src[i].X) + (res[j].Y - res[i].Y) * (src[j].Y - src[i].Y) <= 0) return null;
+                    if (i == 0 && j == n - 1) continue;
+                    PointF a = p[i], b = p[i + 1], c = p[j], e = p[(j + 1) % n];
+                    if (Side(a, b, c) * Side(a, b, e) < 0 && Side(c, e, a) * Side(c, e, b) < 0 || On(a, b, c) || On(a, b, e) || On(c, e, a) || On(c, e, b)) return true;
                 }
-            return res;
+            return false;
+        }
+
+        /// <summary>Whether p lies on the edge a-b, between its ends.</summary>
+        static bool On(PointF a, PointF b, PointF p)
+        {
+            return Side(a, b, p) == 0 && ((double)(p.X - a.X) * (p.X - b.X) + (double)(p.Y - a.Y) * (p.Y - b.Y)) < 0;
+        }
+
+        static int Side(PointF a, PointF b, PointF p)
+        {
+            return Math.Sign((double)(b.X - a.X) * (p.Y - a.Y) - (double)(b.Y - a.Y) * (p.X - a.X));
         }
 
         void OffsetDialog(Shape s)

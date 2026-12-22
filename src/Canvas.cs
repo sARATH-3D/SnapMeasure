@@ -609,6 +609,7 @@ namespace SnapMeasure
 
         public void SelectShape(Shape s)
         {
+            if (s != null) HideAll = false;
             Selected = s;
             FireSel(); Invalidate();
         }
@@ -2971,9 +2972,9 @@ namespace SnapMeasure
             {
                 marquee = false;
                 RectangleF r = Geo.Rect(marqA, marqB);
-                if (r.Width * Zoom > 3 || r.Height * Zoom > 3) HideAll = false;      // a box dragged over hidden shapes shows what it picks
                 if (r.Width * Zoom > 3 || r.Height * Zoom > 3)
                 {
+                    HideAll = false;      // a box dragged over hidden shapes shows what it picks
                     foreach (Shape s in Shapes)
                         if (!Sel.Contains(s) && !HiddenByLock(s) && r.IntersectsWith(ShapeOps.Bounds(s))) Sel.Add(s);
                     FireSel();
@@ -3567,7 +3568,7 @@ namespace SnapMeasure
         {
             if (src == null || !src.IsCountingMarker) return;      // a symbol marker has no series: only itself changes
             foreach (Shape m in Shapes)
-                if (m != src && m.Kind == ShapeKind.Counter && m.Mode == src.Mode) MatchProps(src, m);
+                if (m != src && !m.Locked && m.Kind == ShapeKind.Counter && m.Mode == src.Mode) MatchProps(src, m);
             Shape tmpl;
             if (Styles.TryGetValue(src.IsLetterMarker ? Tool.Letter : Tool.Counter, out tmpl) && tmpl != src) MatchProps(src, tmpl);
             layerDirty = true;

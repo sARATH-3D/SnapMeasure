@@ -932,33 +932,33 @@ Lock shape	Bloquear forma
 Unlock shape	Desbloquear forma
 Hide all shapes	Ocultar todas las formas
 Show all shapes	Mostrar todas las formas
-Locked shapes cannot be deleted â€“ unlock them first	Las formas bloqueadas no se pueden borrar: desbloquÃ©alas primero
-Locked â€“ it cannot be moved, resized or deleted	Bloqueada: no se puede mover, cambiar de tamaÃ±o ni borrar
+Locked shapes cannot be deleted – unlock them first	Las formas bloqueadas no se pueden borrar: desbloquéalas primero
+Locked – it cannot be moved, resized or deleted	Bloqueada: no se puede mover, cambiar de tamaño ni borrar
 Unlocked	Desbloqueada
-All shapes hidden (view only) â€“ press Ctrl+Shift+H to show them	Todas las formas ocultas (solo vista): pulsa Ctrl+MayÃºs+H para mostrarlas
+All shapes hidden (view only) – press Ctrl+Shift+H to show them	Todas las formas ocultas (solo vista): pulsa Ctrl+Mayús+H para mostrarlas
 Shapes shown	Formas visibles
-Scaleâ€¦	Escalarâ€¦
-Nothing here can be scaled	AquÃ­ no hay nada que se pueda escalar
-Scale (%) â€“ 50 = half, 200 = twice as big	Escala (%): 50 = mitad, 200 = el doble
-Enter a number from 1 to 10000, for example 150	Escribe un nÃºmero de 1 a 10000, por ejemplo 150
-Offsetâ€¦	Desfaseâ€¦
-Offset distance ({0}) â€“ negative = inside	Distancia de desfase ({0}): negativa = hacia dentro
-Offset distance ({0}) â€“ negative = other side	Distancia de desfase ({0}): negativa = el otro lado
-Enter a number that is not zero, for example 150	Escribe un nÃºmero distinto de cero, por ejemplo 150
+Scale…	Escalar…
+Nothing here can be scaled	Aquí no hay nada que se pueda escalar
+Scale (%) – 50 = half, 200 = twice as big	Escala (%): 50 = mitad, 200 = el doble
+Enter a number from 1 to 10000, for example 150	Escribe un número de 1 a 10000, por ejemplo 150
+Offset…	Desfase…
+Offset distance ({0}) – negative = inside	Distancia de desfase ({0}): negativa = hacia dentro
+Offset distance ({0}) – negative = other side	Distancia de desfase ({0}): negativa = el otro lado
+Enter a number that is not zero, for example 150	Escribe un número distinto de cero, por ejemplo 150
 This shape cannot be offset	Esta forma no se puede desfasar
-Too far inside â€“ the shape would vanish	Demasiado hacia dentro: la forma desaparecerÃ­a
+Too far inside – the shape would vanish	Demasiado hacia dentro: la forma desaparecería
 Subtract one shape from the other	Restar una forma de la otra
-Select two areas (or polygons), one inside the other	Selecciona dos Ã¡reas (o polÃ­gonos), una dentro de la otra
+Select two areas (or polygons), one inside the other	Selecciona dos áreas (o polígonos), una dentro de la otra
 Subtract needs one shape wholly inside the other (not touching its edge)	Restar necesita una forma totalmente dentro de la otra (sin tocar su borde)
-Subtracted â€“ the inner shape is now an opening (Remove cut-outs undoes it)	Restada: la forma interior ahora es una abertura (Quitar recortes lo deshace)
-Chain dimensions (each starts where the last ended)	Cotas en cadena (cada una empieza donde acabÃ³ la anterior)
-Chain on â€“ each dimension starts where the last one ended (Esc ends the chain)	Cadena activada: cada cota empieza donde acabÃ³ la anterior (Esc termina la cadena)
+Subtracted – the inner shape is now an opening (Remove cut-outs undoes it)	Restada: la forma interior ahora es una abertura (Quitar recortes lo deshace)
+Chain dimensions (each starts where the last ended)	Cotas en cadena (cada una empieza donde acabó la anterior)
+Chain on – each dimension starts where the last one ended (Esc ends the chain)	Cadena activada: cada cota empieza donde acabó la anterior (Esc termina la cadena)
 Chain off	Cadena desactivada
-Correct perspectiveâ€¦	Corregir perspectivaâ€¦
-Click the 4 corners of a rectangle: top-left, top-right, bottom-right, bottom-left (Esc cancels)	Haz clic en las 4 esquinas de un rectÃ¡ngulo: arriba a la izquierda, arriba a la derecha, abajo a la derecha, abajo a la izquierda (Esc cancela)
-Makes a slanted photo flat, then sets the scale from the real size of a rectangle in it	Aplana una foto inclinada y fija la escala con el tamaÃ±o real de un rectÃ¡ngulo de la foto
-Real size of that rectangle: width x height, e.g. 900 x 2100 mm	TamaÃ±o real de ese rectÃ¡ngulo: ancho x alto, p. ej. 900 x 2100 mm
-Perspective correction cancelled	CorrecciÃ³n de perspectiva cancelada
-Those 4 corners do not make a rectangle shape	Esas 4 esquinas no forman un rectÃ¡ngulo
-Perspective corrected â€“ the scale is set from the size you typed (Ctrl+Z undoes it)	Perspectiva corregida: la escala se fijÃ³ con el tamaÃ±o que escribiste (Ctrl+Z lo deshace)
+Correct perspective…	Corregir perspectiva…
+Click the 4 corners of a rectangle: top-left, top-right, bottom-right, bottom-left (Esc cancels)	Haz clic en las 4 esquinas de un rectángulo: arriba a la izquierda, arriba a la derecha, abajo a la derecha, abajo a la izquierda (Esc cancela)
+Makes a slanted photo flat, then sets the scale from the real size of a rectangle in it	Aplana una foto inclinada y fija la escala con el tamaño real de un rectángulo de la foto
+Real size of that rectangle: width x height, e.g. 900 x 2100 mm	Tamaño real de ese rectángulo: ancho x alto, p. ej. 900 x 2100 mm
+Perspective correction cancelled	Corrección de perspectiva cancelada
+Click the corners clockwise: top-left, top-right, bottom-right, bottom-left (lines must not cross)	Haz clic en las esquinas en sentido horario: arriba izquierda, arriba derecha, abajo derecha, abajo izquierda (las líneas no deben cruzarse)
+Perspective corrected – the scale is set from the size you typed (Ctrl+Z undoes it)	Perspectiva corregida: la escala se fijó con el tamaño que escribiste (Ctrl+Z lo deshace)
 Enter the width and height, for example 900 x 2100 mm (units: mm, cm, m, in, ft)	Escribe el ancho y el alto, por ejemplo 900 x 2100 mm (unidades: mm, cm, m, in, ft)

@@ -563,6 +563,14 @@ namespace SnapMeasure
                 Canvas cv = ed.CanvasControl;
                 Application.DoEvents(); cv.Zoom = 1; cv.Pan = new PointF(60, 60);
                 Func<float, float, MouseEventArgs> at = (px, py) => new MouseEventArgs(MouseButtons.Left, 1, (int)Math.Round(px * cv.Zoom + cv.Pan.X), (int)Math.Round(py * cv.Zoom + cv.Pan.Y), 0);
+                // 1.6: with the chain on, a finished dimension starts the next one at its end
+                cv.ChainDims = true;
+                cv.CurrentTool = Tool.Dimension;
+                Send(cv, "OnMouseDown", at(100, 350)); Send(cv, "OnMouseUp", at(100, 350));
+                Send(cv, "OnMouseMove", at(200, 350)); Send(cv, "OnMouseDown", at(200, 350)); Send(cv, "OnMouseUp", at(200, 350));
+                Send(cv, "OnMouseMove", at(300, 350)); Send(cv, "OnMouseDown", at(300, 350)); Send(cv, "OnMouseUp", at(300, 350));
+                check("1.6 chain dimensions by clicks", cv.Shapes.Count + "|" + (cv.Shapes.Count >= 2 && Near(cv.Shapes[1].Pts[0], 200, 350) && Near(cv.Shapes[1].Pts[1], 300, 350)), "2|True");
+                cv.ChainDims = false; cv.CurrentTool = Tool.Select; cv.Shapes.Clear(); cv.Sel.Clear();
                 cv.CurrentTool = Tool.Line;
                 // click, move, click (no drag), then type the length of a second line
                 Send(cv, "OnMouseDown", at(100, 100)); Send(cv, "OnMouseUp", at(100, 100));
@@ -2196,6 +2204,38 @@ namespace SnapMeasure
                 Shape nx = Canvas.ChainStart(d1);
                 check("1.6 chain starts at the last end", nx.Pts.Count + "|" + nx.Pts[0].X + "|" + nx.Pts[1].X + "|" + nx.Text.Length, "2|200|200|0");
                 cv.Shapes.Remove(d1);
+            }
+
+            // 1.6: list / Find pick shows hidden shapes, a locked marker keeps its size, an edit ends corner picking, offset neck and cut corner
+            {
+                Shape h1 = Mk(cv, Tool.Area, 600, 100, 650, 100, 650, 150);
+                cv.ToggleHideAll(); cv.SelectShape(h1);
+                string r1 = (!cv.HideAll) + "";
+                cv.Sel.Clear(); cv.Shapes.Remove(h1);
+                Shape m1 = Mk(cv, Tool.Counter, 620, 200), m2 = Mk(cv, Tool.Counter, 660, 200);
+                m1.Locked = true; float w1 = m1.FontSize, w2 = m1.Width; m2.FontSize = w1 + 20; m2.Width = w2 + 5;
+                cv.MatchMarkerSeries(m2);
+                string r2 = (m1.FontSize == w1 && m1.Width == w2) + "";
+                cv.Shapes.Remove(m1); cv.Shapes.Remove(m2);
+                cv.BeginPerspective();
+                string r3 = cv.PickingCorners + "";
+                cv.NotifyDocChanged();
+                r3 += "," + cv.PickingCorners;
+                PointF[] neck = { new PointF(0, 0), new PointF(100, 0), new PointF(100, 45), new PointF(200, 45), new PointF(200, 0), new PointF(300, 0),
+                                  new PointF(300, 100), new PointF(200, 100), new PointF(200, 55), new PointF(100, 55), new PointF(100, 100), new PointF(0, 100) };
+                string r4 = (Canvas.OffsetPath(neck, true, -10) == null) + "," + (Canvas.OffsetPath(neck, true, -2) != null);
+                List<PointF> chopped = Canvas.OffsetPath(new[] { new PointF(0, 0), new PointF(98, 0), new PointF(100, 2), new PointF(100, 100), new PointF(0, 100) }, true, -5);
+                string r5 = chopped == null ? "-" : chopped.Count + " " + Math.Round(chopped[1].X) + "," + Math.Round(chopped[1].Y);
+                check("1.6 review fixes", r1 + "|" + r2 + "|" + r3 + "|" + r4 + "|" + r5, "True|True|True,False|True,True|4 95,5");
+                // the translations: real characters, not garbled ones
+                string tr = "";
+                foreach (string code in new[] { "es", "ja", "ko" })
+                    using (System.IO.StreamReader langText = new System.IO.StreamReader(typeof(Lang).Assembly.GetManifestResourceStream("SnapMeasure." + code + ".txt"), System.Text.Encoding.UTF8))
+                    {
+                        string all = langText.ReadToEnd();
+                        tr += (all.Contains("\nScale\u2026\t") && !all.Contains("\u00e2\u20ac")) + ",";
+                    }
+                check("1.6 translation encoding", tr, "True,True,True,");
             }
 
             // area tool, Closed unticked: the area becomes an open length (kept through saving) and comes back when ticked
