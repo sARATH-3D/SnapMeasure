@@ -218,9 +218,9 @@ namespace SnapMeasure
             Controls.Add(bar);
             Controls.Add(status);
 
-            cv.DocChanged += (s, e) => { dirty = true; editablePath = null; RefreshMeasurements(); UpdateUndo(); LoadScale(); LoadMarker(); UpdateGuide(); };
+            cv.DocChanged += (s, e) => { if (!cv.RestoringView) { dirty = true; editablePath = null; } RefreshMeasurements(); UpdateUndo(); LoadScale(); LoadMarker(); UpdateGuide(); };
             cv.SelectionChanged += (s, e) => { LoadStyle(); SyncListSelection(); UpdateGuide(); };
-            cv.StateChanged += (s, e) => UpdateGuide();
+            cv.StateChanged += (s, e) => { UpdateUndo(); UpdateGuide(); };
             cv.ToolChanged += (s, e) => { SyncToolButtons(); LoadStyle(); };
             cv.MatchChanged += (s, e) => SyncToolButtons();
             cv.ViewChanged += (s, e) => { UpdateZoom(); if (bRulers != null) bRulers.Checked = cv.ShowRulers; if (!rescaling && cv.Size == viewSize) viewWhole = WholeVisible(); viewSize = cv.Size; };
@@ -1430,7 +1430,7 @@ namespace SnapMeasure
                 if (c && cv.Sel.Count > 0) cv.CloseOldAreas();
                 // perimeter: closed = perimeter, open = length · polygon: closed = polygon, open = polyline
                 if (cv.Sel.Count == 0 || cv.Sel.Exists(x => x.Kind == ShapeKind.Polygon || (x.Kind == ShapeKind.Perimeter && x.FromArea == 0)))
-                    ApplyStyle(x => { if (x.Kind == ShapeKind.Polygon || (x.Kind == ShapeKind.Perimeter && x.FromArea == 0)) x.Mode = c ? 0 : 1; });
+                    ApplyStyle(x => { if ((x.Kind == ShapeKind.Polygon || (x.Kind == ShapeKind.Perimeter && x.FromArea == 0)) && (!c || x.Pts.Count == 0 || Canvas.EnclosesArea(x))) x.Mode = c ? 0 : 1; });      // no points: a tool's own style
                 LoadStyle();
             };
             cFrame = new CheckBox();
@@ -2332,6 +2332,7 @@ namespace SnapMeasure
             Tool t = cv.CurrentTool;
             int n = cv.CreatingPoints;
             Shape sel = cv.Selected;
+            if (cv.Aligning) return "Align: click the line or side to follow. Shift+click = also move onto it. Esc cancels.";
             string name = Lang.T(ToolName(t)), h;
             switch (t)
             {
@@ -2344,6 +2345,7 @@ namespace SnapMeasure
                     if (n < 0) return Hints.TryGetValue(t, out h) ? h : name + ": " + Lang.T("drag from corner to corner.");
                     return name + ": " + Lang.T("release to finish.");
                 case Tool.Line: case Tool.Arrow: case Tool.Dimension: case Tool.Calibrate:
+                    if (n < 0 && t == Tool.Dimension) return "Dimension: press at the start point, or click a line or circle to measure it.";
                     if (n < 0) return name + ": " + Lang.T("press at the start point.");
                     return name + ": " + Lang.T("release at the end point.") + (t == Tool.Calibrate ? " " + Lang.T("Then type the real length.") : "");
                 case Tool.Polygon: case Tool.PolyDraw: case Tool.Area: case Tool.Perimeter: case Tool.Cutout: case Tool.Polyline:

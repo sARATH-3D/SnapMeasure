@@ -156,7 +156,7 @@ Pixelate: drag over what to hide.	Pixelar: arrastra sobre lo que quieres ocultar
 Crop	Recortar
 Crop: drag the part to keep, then press Enter.	Recortar: arrastra la parte a conservar y pulsa Enter.
 Dimension	Cota
-Dimension: press at the start point.	Cota: pulsa en el punto inicial.
+Dimension: press at the start point, or click a line or circle to measure it.	Cota: pulsa en el punto inicial, o haz clic en una línea o un círculo para medirlo.
 Area	Área
 Area / perimeter: click the corners, show area, perimeter or both (M; Q = perimeter only)	Área / perímetro: haz clic en las esquinas; muestra área, perímetro o ambos (M; Q = solo perímetro)
 Area: click the corners, double-click to finish.	Área: haz clic en las esquinas, doble clic para terminar.
@@ -947,10 +947,9 @@ Offset distance ({0}) – negative = other side	Distancia de desfase ({0}): nega
 Enter a number that is not zero, for example 150	Escribe un número distinto de cero, por ejemplo 150
 This shape cannot be offset	Esta forma no se puede desfasar
 Too far inside – the shape would vanish	Demasiado hacia dentro: la forma desaparecería
-Subtract one shape from the other	Restar una forma de la otra
-Select two areas (or polygons), one inside the other	Selecciona dos áreas (o polígonos), una dentro de la otra
-Subtract needs one shape wholly inside the other (not touching its edge)	Restar necesita una forma totalmente dentro de la otra (sin tocar su borde)
-Subtracted – the inner shape is now an opening (Ctrl+Z undoes it)	Restada: la forma interior ahora es una abertura (Ctrl+Z lo deshace)
+Subtract inner shapes	Restar formas interiores
+Select an area, polygon or focus, and closed shapes inside it	Selecciona un área, un polígono o un enfoque, y formas cerradas dentro
+Subtracted – the inner shapes are now openings (Ctrl+Z undoes it)	Restadas: las formas interiores ahora son aberturas (Ctrl+Z lo deshace)
 Chain dimensions (each starts where the last ended)	Cotas en cadena (cada una empieza donde acabó la anterior)
 Chain on – each dimension starts where the last one ended (Esc ends the chain)	Cadena activada: cada cota empieza donde acabó la anterior (Esc termina la cadena)
 Chain off	Cadena desactivada
@@ -965,3 +964,13 @@ Enter the width and height, for example 900 x 2100 mm (units: mm, cm, m, in, ft)
 {0} shape(s) too far outside the rectangle were removed.	{0} forma(s) demasiado lejos del rectángulo se quitaron.
 {0} opening(s) do not fit the copy and were left out	{0} abertura(s) no caben en la copia y se omitieron
 The inner shape has openings of its own – remove them first (right-click → Remove cut-outs)	La forma interior tiene sus propias aberturas: quítalas primero (clic derecho → Quitar huecos)
+Isolate	Aislar
+Only the selected shapes are shown (view only) – press Ctrl+Shift+H to show all	Solo se ven las formas seleccionadas (solo vista): pulsa Ctrl+Mayús+H para mostrarlas todas
+Close shape	Cerrar forma
+Hide shapes	Ocultar formas
+Isolate shapes	Aislar formas (ocultar las demás)
+Selected shapes hidden (view only) – press Ctrl+Shift+H to show all	Formas seleccionadas ocultas (solo vista): pulsa Ctrl+Mayús+H para mostrarlas todas
+Align parallel to…	Alinear en paralelo a…
+Align: click the line or side to follow. Shift+click = also move onto it. Esc cancels.	Alinear: haz clic en la línea o el lado que se debe seguir. Mayús+clic = también la mueve encima. Esc cancela.
+Click a straight line or side of another shape (Esc cancels)	Haz clic en una línea recta o en un lado de otra forma (Esc cancela)
+Already lined up	Ya está alineada

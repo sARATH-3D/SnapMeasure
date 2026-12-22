@@ -203,10 +203,9 @@ namespace SnapMeasure
         List<PointF[]> DrawnSegments()
         {
             List<PointF[]> segs = new List<PointF[]>();
-            if (HideAll) return segs;
             foreach (Shape s in Shapes)
             {
-                if (s == creating || (Sel.Contains(s) && (dragH.HasValue || dragBody))) continue;
+                if (s.Hidden || s == creating || (Sel.Contains(s) && (dragH.HasValue || dragBody))) continue;
                 segs.AddRange(Segments(s));
             }
             return segs;
@@ -216,10 +215,9 @@ namespace SnapMeasure
         List<List<PointF>> DrawnCurves()
         {
             List<List<PointF>> r = new List<List<PointF>>();
-            if (HideAll) return r;
             foreach (Shape s in Shapes)
             {
-                if (s == creating || (Sel.Contains(s) && (dragH.HasValue || dragBody)) || s.Pts.Count < 2 || s.IsMarkerPen || !Geometry(s.Kind)) continue;
+                if (s.Hidden || s == creating || (Sel.Contains(s) && (dragH.HasValue || dragBody)) || s.Pts.Count < 2 || s.IsMarkerPen || !Geometry(s.Kind)) continue;
                 if (s.Kind == ShapeKind.Ellipse || s.Kind == ShapeKind.Arc || s.Kind == ShapeKind.Radius || s.Kind == ShapeKind.Cloud || s.Kind == ShapeKind.Freehand ||
                     Renderer.CloudOutline(s) != null)
                 {

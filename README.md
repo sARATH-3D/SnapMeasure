@@ -28,12 +28,17 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
 
 **What's new in 1.6 (not released yet):**
 
-* **Lock shape:** right-click → Lock shape. A locked shape cannot be moved, resized or deleted.
+* **Lock shape:** click the padlock above a selected shape, or right-click → Lock shape. A locked shape cannot be moved, resized or deleted.
 * **Hide all shapes:** Ctrl+Shift+H shows the bare picture. Saving and copying still include the shapes.
 * **Scale shape:** right-click → Scale… (percent), or drag a corner of the dashed box (Shift keeps the shape, Alt scales from the centre).
+* **Isolate:** right-click → Isolate ▸ *Isolate shapes* (show only the selected ones), *Hide shapes*, *Hide all shapes* or *Show all shapes*. Each can be undone (Ctrl+Z), and what you add or paste meanwhile stays visible.
+* **Measure a shape with one click:** with the Dimension tool, click a line, a side or a circle and its dimension is added. To start a dimension on the middle of a line instead, drag from there or hold Alt.
 * **Chain dimensions:** with the Dimension tool, right-click → Chain dimensions. Each one starts where the last ended.
-* **Offset:** right-click an area, polygon or line → Offset… for a parallel copy (negative = inside).
-* **Subtract:** select two areas, one inside the other → Subtract one shape from the other.
+* **Offset:** right-click an area, polygon, line, rectangle, oval, arc, circle, cloud or focus → Offset… for a parallel copy (negative = inside).
+* **Subtract:** select an area, polygon or focus and one or more closed shapes inside it → right-click → Subtract inner shapes.
+* **Align parallel:** right-click a side of a line, polyline, polygon, area or rectangle → Align parallel to…, then click a line or side of another shape. The shape turns until the two are parallel; `Shift`+click also moves it onto that line.
+* **Close shape:** right-click an open polyline, length or perimeter → Close shape joins its last point to the first.
+* **Icons in the right-click menu.**
 * **Correct perspective:** Adjust → Correct perspective…, click the 4 corners of a rectangle and type its real size. The photo is made flat and the scale is set. Rectangles and ovals follow the photo as outlines; blur and pixelate become part of the picture, so nothing hidden shows again.
 
 **What's new in 1.5.2:**

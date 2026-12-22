@@ -46,6 +46,7 @@ namespace SnapMeasure
         {
             if (Image == null) return;
             EndTextEdit(true);
+            EndAlign();
             creating = null;
             perspPts = new List<PointF>();
             Invalidate();
@@ -287,14 +288,14 @@ namespace SnapMeasure
             }
 
             /// <summary>The corners of a box or focus shape, turned as drawn (curves as short straight pieces).</summary>
-            static List<PointF> Outline(Shape s)
+            internal static List<PointF> Outline(Shape s, float flat = 0.1f)
             {
                 Shape h = s.Clone();
                 h.Holes = null;
                 if (s.Kind != ShapeKind.Highlight) { h.Kind = ShapeKind.Highlight; h.Form = (int)(s.Kind == ShapeKind.Ellipse ? HighlightForm.Ellipse : HighlightForm.Rectangle); }
                 using (System.Drawing.Drawing2D.GraphicsPath p = Renderer.HighlightPath(h))
                 {
-                    p.Flatten(null, 0.1f);
+                    p.Flatten(null, flat);
                     List<PointF> r = new List<PointF>(p.PathPoints);
                     if (r.Count > 3 && Geo.Dist(r[0], r[r.Count - 1]) < 0.01f) r.RemoveAt(r.Count - 1);
                     return r;
@@ -405,7 +406,14 @@ namespace SnapMeasure
         // ---------- Offset ----------
         static bool CanOffset(Shape s)
         {
-            return s != null && !s.Locked && s.Pts.Count >= 2 && (s.IsPoly || s.Kind == ShapeKind.Line || s.Kind == ShapeKind.Arrow) && s.Kind != ShapeKind.Freehand && !IsFillShape(s);
+            if (s == null || s.Locked || s.Pts.Count < 2 || IsFillShape(s)) return false;
+            return s.IsPoly || s.Kind == ShapeKind.Line || s.Kind == ShapeKind.Arrow || IsPlainBox(s) || ((s.Kind == ShapeKind.Arc || s.Kind == ShapeKind.Radius) && s.Pts.Count >= 3);
+        }
+
+        /// <summary>Drawn as a box, oval or cloud between two corners (not a text box, stamp or picture).</summary>
+        static bool IsPlainBox(Shape s)
+        {
+            return s.Kind == ShapeKind.Rect || s.Kind == ShapeKind.Ellipse || s.Kind == ShapeKind.Cloud || s.Kind == ShapeKind.Pixelate || (s.Kind == ShapeKind.Highlight && !s.IsFocusPoly);
         }
 
         /// <summary>A parallel copy of a closed outline (d &gt; 0 outside, d &lt; 0 inside) or of an open line (d &gt; 0 on the left of its direction).
@@ -507,14 +515,38 @@ namespace SnapMeasure
         internal static Shape OffsetCopy(Shape s, bool closed, double px, out int lost)
         {
             lost = 0;
-            List<PointF> np = OffsetPath(s.Pts, closed, px);
-            if (np == null) return null;
             Shape c = s.Clone();
-            c.Pts = np; c.Locked = false; c.LabelOffset = PointF.Empty;
+            c.Locked = false; c.LabelOffset = PointF.Empty;
+            PointF o; float rad;
+            if (s.Kind == ShapeKind.Arc || s.Kind == ShapeKind.Radius)
+            {
+                // the same centre and sweep, another radius
+                if (!Geo.Circle3(s.Pts[0], s.Pts[1], s.Pts[2], out o, out rad) || rad + px < 1) return null;
+                float k = (float)((rad + px) / rad);
+                c.MapPoints(p => new PointF(o.X + (p.X - o.X) * k, o.Y + (p.Y - o.Y) * k));
+                return c;
+            }
+            if (IsPlainBox(s) && !(s.Kind == ShapeKind.Highlight && (s.Form == (int)HighlightForm.Triangle || s.Form == (int)HighlightForm.Diamond)))
+            {
+                // shortcut: a true parallel of an oval is not quite an oval; exact for circles, close for the rest
+                RectangleF r = Geo.Rect(s.Pts[0], s.Pts[1]);
+                r.Inflate((float)px, (float)px);
+                if (r.Width < 1 || r.Height < 1) return null;
+                c.Pts = new List<PointF> { r.Location, new PointF(r.Right, r.Bottom) };
+                if (s.Kind == ShapeKind.Cloud) { c.Mode = (int)CloudCallout.None; c.Text = ""; }      // the callout stays with the first cloud
+            }
+            else
+            {
+                List<PointF> np = OffsetPath(IsPlainBox(s) ? Flattener.Outline(s) : s.Pts, closed, px);
+                if (np == null) return null;
+                c.Pts = np;
+                if (IsPlainBox(s)) { c.Form = (int)HighlightForm.Perimeter; c.Angle = 0; }     // a triangle or diamond
+            }
             if (s.Holes == null) return c;
             c.Holes = new List<List<PointF>>();
+            List<PointF> edge = ClosedOutline(c) ?? c.Pts;
             foreach (List<PointF> h in s.Holes)
-                if (Measure.CutoutProblem(np, c.Holes, h) == null) c.Holes.Add(new List<PointF>(h)); else lost++;
+                if (Measure.CutoutProblem(edge, c.Holes, h) == null) c.Holes.Add(new List<PointF>(h)); else lost++;
             if (c.Holes.Count == 0) c.Holes = null;
             return c;
         }
@@ -539,40 +571,259 @@ namespace SnapMeasure
             if (lost > 0 && Message != null) Message(string.Format(Lang.T("{0} opening(s) do not fit the copy and were left out"), lost));
         }
 
-        // ---------- Subtract ----------
-        static bool CanSubtract(Shape s) { return s != null && !s.Locked && (s.Kind == ShapeKind.Area || s.Kind == ShapeKind.Polygon) && s.Pts.Count >= 3; }
+        // ---------- Align parallel ----------
+        Shape alignShape;               // the shape waiting to be turned (null = not picking)
+        PointF[] alignSide, alignTo;    // its side, and the side under the pointer
+        bool alignClicked;              // the last click chose the line to follow
+        internal bool Aligning { get { return alignShape != null; } }
 
-        /// <summary>Two areas, one wholly inside the other: the inner one becomes an opening in the outer one.</summary>
+        static bool CanAlign(Shape s)
+        {
+            return s != null && !s.Locked && !IsFillShape(s) && (s.Kind == ShapeKind.Line || s.Kind == ShapeKind.Arrow || s.Kind == ShapeKind.Rect ||
+                   (s.IsPoly && s.Kind != ShapeKind.Highlight)) && Segments(s).Count > 0;
+        }
+
+        /// <summary>The straight side of s nearest to p (not shorter than a pixel), or null.</summary>
+        static PointF[] NearestSide(Shape s, PointF p, ref float reach)
+        {
+            PointF[] best = null;
+            foreach (PointF[] e in Segments(s))
+            {
+                float d = Geo.SegDist(p, e[0], e[1]);
+                if (d > reach || Geo.Dist(e[0], e[1]) < 1f) continue;
+                reach = d; best = e;
+            }
+            return best;
+        }
+
+        /// <summary>The side of another shape under p, or null.</summary>
+        PointF[] SideAt(PointF p)
+        {
+            float reach = Tol + 2f * Dpi / Zoom;
+            PointF[] best = null;
+            foreach (Shape s in Shapes)
+                if (s != alignShape && !NotShown(s)) best = NearestSide(s, p, ref reach) ?? best;
+            return best;
+        }
+
+        /// <summary>1.6: turns s so its side nearest to ip becomes parallel to the side clicked next.</summary>
+        internal void BeginAlign(Shape s, PointF ip)
+        {
+            if (!CanAlign(s)) return;
+            EndTextEdit(true);
+            float any = float.MaxValue;
+            alignSide = NearestSide(s, ip, ref any);
+            if (alignSide == null) return;
+            alignShape = s; alignTo = null;
+            FireState(); Invalidate();
+        }
+
+        void EndAlign()
+        {
+            if (alignShape == null) return;
+            alignShape = null; alignTo = null;
+            Cursor = Cursors.Default;
+            FireState(); Invalidate();
+        }
+
+        /// <summary>The second click. touch = the turned shape also moves straight across until its side lies on the line clicked.</summary>
+        internal void AlignClick(PointF ip, bool touch)
+        {
+            PointF[] to = SideAt(ip);
+            if (to == null) { if (Message != null) Message("Click a straight line or side of another shape (Esc cancels)"); return; }
+            Shape s = alignShape;
+            alignClicked = true;
+            PointF pivot = Geo.Mid(alignSide[0], alignSide[1]);
+            double tx = to[1].X - to[0].X, ty = to[1].Y - to[0].Y, len = Math.Sqrt(tx * tx + ty * ty);
+            double deg = (Math.Atan2(ty, tx) - Math.Atan2(alignSide[1].Y - alignSide[0].Y, alignSide[1].X - alignSide[0].X)) * 180.0 / Math.PI;
+            deg -= 180.0 * Math.Round(deg / 180.0);        // the short way round: a line has no direction
+            double off = touch ? ((to[0].X - pivot.X) * -ty + (to[0].Y - pivot.Y) * tx) / len : 0;
+            EndAlign();
+            if (Math.Abs(deg) < 0.001 && Math.Abs(off) < 0.01) { if (Message != null) Message("Already lined up"); return; }
+            PushUndo(Snapshot());
+            Turn(s, pivot, (float)deg);
+            s.Offset((float)(-ty / len * off), (float)(tx / len * off));
+            s.ClearCache();
+            if (!touch || NotShown(s)) KeepInside(new List<Shape> { s });      // pulled back in, it would leave the line it has to lie on
+            FireDoc(); FireSel(); Invalidate();
+        }
+
+        static void Turn(Shape s, PointF pivot, float deg)
+        {
+            if (!s.Rotatable) { s.MapPoints(p => Geo.Rot(p, pivot, deg)); return; }
+            PointF c = ShapeOps.Center(s), n = Geo.Rot(c, pivot, deg);      // a box keeps its corners and has an angle of its own
+            s.Offset(n.X - c.X, n.Y - c.Y);
+            s.Angle = Geo.NormAngle(s.Angle + deg);
+        }
+
+        void DrawAlign(Graphics g)
+        {
+            using (Pen p = new Pen(Color.FromArgb(40, 190, 70), 3f * Dpi)) g.DrawLine(p, ToScr(alignSide[0]), ToScr(alignSide[1]));
+            if (alignTo != null) using (Pen p = new Pen(Color.FromArgb(255, 150, 0), 3f * Dpi)) g.DrawLine(p, ToScr(alignTo[0]), ToScr(alignTo[1]));
+        }
+
+        // ---------- Subtract ----------
+        /// <summary>The outline of a closed shape as drawn (curves as short straight pieces, the first point not repeated); null for the rest.</summary>
+        static List<PointF> ClosedOutline(Shape s)
+        {
+            if (s.IsPoly) return s.IsOpenPath || s.Pts.Count < 3 ? null : new List<PointF>(s.Pts);
+            if (s.Pts.Count < 2) return null;
+            if (s.Kind == ShapeKind.Rect || s.Kind == ShapeKind.Ellipse || s.Kind == ShapeKind.Highlight) return Flattener.Outline(s, 0.03f);
+            if (s.Kind != ShapeKind.Cloud && s.Kind != ShapeKind.Arc && s.Kind != ShapeKind.Radius && s.Kind != ShapeKind.Freehand) return null;
+            List<PointF> e = SnapOutline(s);
+            if (e == null || e.Count < 4 || Geo.Dist(e[0], e[e.Count - 1]) > 1f) return null;       // an open arc or stroke
+            e.RemoveAt(e.Count - 1);
+            return e;
+        }
+
+        bool CanSubtract { get { return Sel.Count >= 2 && Sel.Exists(OpenToCutouts) && Sel.TrueForAll(x => !x.Locked && ClosedOutline(x) != null); } }
+
+        /// <summary>The closed shapes wholly inside the biggest selected area, polygon or focus become openings in it: all of them, or none.</summary>
         public void SubtractSelection()
         {
-            if (Sel.Count != 2 || !CanSubtract(Sel[0]) || !CanSubtract(Sel[1]))
+            if (!CanSubtract)
             {
-                if (Message != null) Message("Select two areas (or polygons), one inside the other");
+                if (Message != null) Message("Select an area, polygon or focus, and closed shapes inside it");
                 return;
             }
-            Shape outer = Sel[0], inner = Sel[1];
-            if (Measure.CutoutProblem(outer.Pts, outer.Holes ?? new List<List<PointF>>(), inner.Pts) != null)
+            Shape outer = null;
+            double biggest = -1;
+            foreach (Shape s in Sel)
             {
-                outer = Sel[1]; inner = Sel[0];
-                if (Measure.CutoutProblem(outer.Pts, outer.Holes ?? new List<List<PointF>>(), inner.Pts) != null)
+                double size = OpenToCutouts(s) ? Math.Abs(Geo.SignedArea(ClosedOutline(s))) : -1;
+                if (size > biggest) { biggest = size; outer = s; }
+            }
+            List<Shape> inner = Sel.FindAll(x => x != outer);
+            List<PointF> edge = ClosedOutline(outer);
+            List<List<PointF>> holes = new List<List<PointF>>(outer.Holes ?? new List<List<PointF>>());
+            foreach (Shape s in inner)
+            {
+                List<PointF> cut = ClosedOutline(s);
+                string wrong = s.Holes != null && s.Holes.Count > 0 ? "The inner shape has openings of its own – remove them first (right-click → Remove cut-outs)"
+                             : Measure.CutoutProblem(edge, holes, cut);
+                if (wrong != null)
                 {
-                    if (Message != null) Message("Subtract needs one shape wholly inside the other (not touching its edge)");
+                    if (Message != null) Message(wrong);
                     return;
                 }
-            }
-            if (inner.Holes != null && inner.Holes.Count > 0)
-            {
-                if (Message != null) Message("The inner shape has openings of its own – remove them first (right-click → Remove cut-outs)");
-                return;
+                holes.Add(cut);
             }
             PushUndo(Snapshot());
-            if (outer.Holes == null) outer.Holes = new List<List<PointF>>();
-            outer.Holes.Add(new List<PointF>(inner.Pts));
+            outer.Holes = holes;
             outer.ClearCache();
-            Shapes.Remove(inner);
+            Shapes.RemoveAll(inner.Contains);
             Selected = outer;
             FireDoc(); FireSel(); Invalidate();
-            if (Message != null) Message("Subtracted – the inner shape is now an opening (Ctrl+Z undoes it)");
+            if (Message != null) Message("Subtracted – the inner shapes are now openings (Ctrl+Z undoes it)");
+        }
+
+        // ---------- Lock icon on the canvas ----------
+        /// <summary>Where the padlock of the selected shapes is (screen); empty while it is not shown.</summary>
+        internal RectangleF LockIcon()
+        {
+            if (tool != Tool.Select || Sel.Count == 0 || Image == null || editBox != null || matchSource != null || perspPts != null || alignShape != null || dragH.HasValue || (dragBody && changedDuringDrag) || marquee) return RectangleF.Empty;
+            RectangleF b = GroupBounds(Sel);
+            PointF a = ToScr(b.Location), c = ToScr(new PointF(b.Right, b.Bottom));
+            float rs = RulerSize, d = 22f * Dpi, gap = 13f * Dpi;
+            if (c.X < rs || c.Y < rs || a.X > Width || a.Y > Height) return RectangleF.Empty;       // scrolled out of view
+            // above the middle of the shape, beside the green rotate knob when there is one (a locked shape hides its knob: same place)
+            float mid = (a.X + c.X) / 2f, x = mid - d / 2f, y = a.Y - gap - d;
+            if (Sel.Count == 1)
+            {
+                Shape free = Selected.Clone();
+                free.Locked = false;
+                foreach (Handle h in ShapeOps.Handles(free, RotDist))
+                    if (h.Kind == HKind.Rotate) { PointF k = ToScr(h.Pos); mid = k.X; x = mid + gap; y = k.Y - d / 2f; }
+            }
+            if (y < rs + 2) x = mid + gap;       // no room above: clear of the middle handle
+            return new RectangleF(Math.Max(rs + 2, Math.Min(Width - 2 - d, x)), Math.Max(rs + 2, Math.Min(Height - 2 - d, y)), d, d);
+        }
+
+        void DrawLockIcon(Graphics g)
+        {
+            RectangleF r = LockIcon();
+            if (r.IsEmpty) return;
+            bool locked = Sel.TrueForAll(x => x.Locked);
+            Color ink = locked ? Color.FromArgb(200, 70, 0) : Color.FromArgb(0, 120, 215);
+            g.FillEllipse(Brushes.White, r);
+            using (Pen p = new Pen(ink, 1.2f * Dpi)) g.DrawEllipse(p, r);
+            System.Drawing.Drawing2D.GraphicsState st = g.Save();
+            float k = r.Width * 0.58f / 16f;
+            g.TranslateTransform(r.X + r.Width * 0.21f, r.Y + r.Height * 0.18f);
+            g.ScaleTransform(k, k);
+            Icons.Padlock(g, ink, !locked);
+            g.Restore(st);
+        }
+
+        // ---------- Dimension of a shape already drawn ----------
+        Shape dimOf;            // Dimension tool: what a click here (without a drag) adds
+        bool dimPicked;
+
+        /// <summary>A click measures the shape under it, unless it starts on an exact point (an end, a crossing, a centre, a guide), Alt is held or Chain is on.</summary>
+        bool PickToMeasure()
+        {
+            return !ChainDims && (ModifierKeys & Keys.Alt) == 0 && (!snapPt.HasValue || snapKind == SnapKind.Mid || snapKind == SnapKind.Quad || snapKind == SnapKind.Nearest);
+        }
+
+        /// <summary>The measurement of the line, side, circle or arc under ip: a dimension beside a straight piece, a radius shape on a round one; null when there is none.</summary>
+        internal Shape DimensionFor(PointF ip)
+        {
+            float ends = 9f * Dpi / Zoom;
+            for (int i = Shapes.Count - 1; i >= 0; i--)
+            {
+                Shape s = Shapes[i];
+                if (NotShown(s) || s.IsMarkerPen || s.Kind == ShapeKind.Dimension || s.Kind == ShapeKind.Angle || s.Kind == ShapeKind.Radius) continue;
+                float tol = Tol + s.Width / 2f;
+                if (s.Kind == ShapeKind.Ellipse || s.Kind == ShapeKind.Arc)
+                {
+                    PointF o; float rad;
+                    List<PointF> pts;
+                    if (s.Kind == ShapeKind.Ellipse)
+                    {
+                        RectangleF r = Geo.Rect(s.Pts[0], s.Pts[1]);
+                        if (Math.Abs(r.Width - r.Height) > Math.Max(1f, r.Width * 0.01f)) continue;      // an oval has no one radius
+                        o = Geo.Center(r); rad = (r.Width + r.Height) / 4f;
+                        float far = Geo.Dist(o, ip);
+                        if (far < 1f || Math.Abs(far - rad) > tol) continue;
+                        float ux = (ip.X - o.X) / far * rad, uy = (ip.Y - o.Y) / far * rad;
+                        PointF back = new PointF(o.X - ux, o.Y - uy);
+                        pts = new List<PointF> { back, new PointF(o.X + ux, o.Y + uy), back };
+                    }
+                    else
+                    {
+                        if (s.Pts.Count < 3 || !Geo.Circle3(s.Pts[0], s.Pts[1], s.Pts[2], out o, out rad)) continue;
+                        List<PointF> e = SnapOutline(s);
+                        bool on = false;
+                        for (int j = 0; j + 1 < e.Count; j++) on |= Geo.SegDist(ip, e[j], e[j + 1]) <= tol;
+                        if (!on) continue;
+                        pts = new List<PointF>(s.Pts);
+                    }
+                    Shape m = NewShape(Tool.Radius, pts[0]);
+                    m.Pts = pts;
+                    if (s.Width > 0 && s.StrokeOpacity > 0) { m.Stroke = s.Stroke; m.Width = s.Width; }      // drawn over the shape: keep its look
+                    return m;
+                }
+                foreach (PointF[] e in Segments(s))
+                {
+                    PointF a = e[0], b = e[1];
+                    if (Geo.SegDist(ip, a, b) > tol || Geo.Dist(ip, a) <= ends || Geo.Dist(ip, b) <= ends) continue;
+                    // beside the line: above it (left of an upright one), or outside a closed shape
+                    float len = Geo.Dist(a, b);
+                    if (len < 1f) continue;
+                    float nx = (b.Y - a.Y) / len, ny = -(b.X - a.X) / len;
+                    if (ny > 0.001f || (Math.Abs(ny) <= 0.001f && nx > 0)) { nx = -nx; ny = -ny; }
+                    PointF mid = Geo.Mid(a, b);
+                    List<PointF> edge = ClosedOutline(s);
+                    if (edge != null && Geo.InPolygon(new PointF(mid.X + nx, mid.Y + ny), edge)) { nx = -nx; ny = -ny; }
+                    Shape d = NewShape(Tool.Dimension, a);
+                    float off = Math.Max(24f * Dpi / Zoom, d.FontSize * 1.6f);
+                    if (LockInside && !KeepArea.Contains(new PointF(a.X + nx * off, a.Y + ny * off))) off = -off;
+                    d.Pts.Add(b);
+                    d.Pts.Add(new PointF(a.X + nx * off, a.Y + ny * off));
+                    return d;
+                }
+            }
+            return null;
         }
     }
 }

@@ -59,6 +59,34 @@ namespace SnapMeasure
                 check("Rotate alone asks before closing", fresh + "|" + f.UnsavedWork, "False|True");
             }
 
+            // hiding and undoing it is a view change: nothing to save; undoing a real change after it still is.
+            // Closed: a two-point or there-and-back line stays open (closed, it would be lost from the file)
+            using (EditorForm f = new EditorForm(Canvas.BlankImage(300, 200, Color.White), "t"))
+            {
+                Canvas hc = f.CanvasControl;
+                Mk(hc, Tool.PolyDraw, 20, 20, 90, 20); Mk(hc, Tool.PolyDraw, 20, 50, 90, 50, 20, 50); Mk(hc, Tool.PolyDraw, 20, 80, 90, 80, 90, 120);
+                hc.HideAll(); hc.Undo(); hc.Redo(); hc.Undo();
+                string saved16 = f.UnsavedWork + ",";
+                hc.SelectAll(); hc.Nudge(5, 0); hc.HideAll(); hc.Undo();
+                saved16 += f.UnsavedWork;
+                check("Undoing a hide leaves nothing to save", saved16, "False,True");
+                hc.SelectAll(); hc.CloseShapes();
+                string open16 = ""; foreach (Shape x in hc.Shapes) open16 += x.IsOpenPath + ",";
+                hc.Undo(); hc.SelectAll();
+                CheckBox tick = (CheckBox)typeof(EditorForm).GetField("cClosed", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(f);
+                tick.Checked = !tick.Checked; if (!tick.Checked) tick.Checked = true;
+                foreach (Shape x in hc.Shapes) open16 += x.IsOpenPath + ",";
+                check("Only a line round an area can be closed", open16, "True,True,False,True,True,False,");
+            }
+
+            // an area with very many openings comes back from its file
+            {
+                Shape sieve = new Shape { Kind = ShapeKind.Area, Pts = new List<PointF> { new PointF(0, 0), new PointF(900, 0), new PointF(900, 900), new PointF(0, 900) }, Holes = new List<List<PointF>>() };
+                for (int i = 0; i < 1500; i++) { float hx = 5 + i % 50 * 17, hy = 5 + i / 50 * 17; sieve.Holes.Add(new List<PointF> { new PointF(hx, hy), new PointF(hx + 9, hy), new PointF(hx + 9, hy + 9) }); }
+                List<Shape> read = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new[] { sieve }));
+                check("1500 openings are read back", read.Count + "," + (read.Count > 0 && read[0].Holes != null ? read[0].Holes.Count : 0), "1,1500");
+            }
+
             // marker start from a damaged file is limited; 0 stays 0
             string pm = Path.Combine(dir, "selftest-marker.snapm");
             string got2 = "";
@@ -2102,10 +2130,10 @@ namespace SnapMeasure
                 RectangleF lk0 = ShapeOps.Bounds(lk);
                 cv.SetLock(true);
                 cv.SelectAll();
-                string r1 = (ShapeOps.Bounds(lk) == lk0) + "|" + cv.HiddenByLock(lk) + "|" + cv.HiddenByLock(lo) + "|" + cv.Sel.Contains(lo);
+                string r1 = (ShapeOps.Bounds(lk) == lk0) + "|" + cv.NotShown(lk) + "|" + cv.NotShown(lo) + "|" + cv.Sel.Contains(lo);
                 cv.SetLock(false);
                 cv.SelectAll();
-                string r2 = cv.HiddenByLock(lo) + "|" + cv.Sel.Contains(lo);
+                string r2 = cv.NotShown(lo) + "|" + cv.Sel.Contains(lo);
                 check("Lock hides outside shapes, moves nothing", r1 + "|" + r2, "True|False|True|False|False|True");
                 cv.Sel.Clear(); cv.Shapes.Remove(lk); cv.Shapes.Remove(lo);
             }
@@ -2187,7 +2215,8 @@ namespace SnapMeasure
                 Shape a1 = Mk(cv, Tool.Area, 300, 300, 400, 300, 400, 400, 300, 400);
                 cv.Sel.Clear(); cv.ToggleHideAll();
                 cv.SelectAll();
-                string h1 = (!cv.HideAll) + "";
+                string h1 = cv.Sel.Count + "";       // what is hidden cannot be selected
+                cv.ToggleHideAll();
                 cv.Sel.Clear(); cv.Sel.Add(a1); cv.ToggleShapeLock();
                 cv.AddNode(a1, -1, 0, new PointF(350, 300));
                 cv.RemoveNode(a1, -1, 0);
@@ -2199,7 +2228,7 @@ namespace SnapMeasure
                 PointF[] sq = { new PointF(0, 0), new PointF(100, 0), new PointF(100, 100), new PointF(0, 100) };
                 string h4 = (Canvas.OffsetPath(sq, true, -80) == null) + "";
                 string h5 = (Canvas.QuadMatrix(new[] { new PointF(0, 0), new PointF(100, 100), new PointF(100, 0), new PointF(0, 90) }) == null) + "";
-                check("1.6 guards", h1 + "|" + h2 + "|" + h3 + "|" + h4 + "|" + h5, "True|4|True|True|True");
+                check("1.6 guards", h1 + "|" + h2 + "|" + h3 + "|" + h4 + "|" + h5, "0|4|True|True|True");
                 Shape d1 = Mk(cv, Tool.Dimension, 100, 500, 200, 500); d1.Text = "label";
                 Shape nx = Canvas.ChainStart(d1);
                 check("1.6 chain starts at the last end", nx.Pts.Count + "|" + nx.Pts[0].X + "|" + nx.Pts[1].X + "|" + nx.Text.Length, "2|200|200|0");
@@ -2210,8 +2239,9 @@ namespace SnapMeasure
             {
                 Shape h1 = Mk(cv, Tool.Area, 600, 100, 650, 100, 650, 150);
                 cv.ToggleHideAll(); cv.SelectShape(h1);
-                string r1 = (!cv.HideAll) + "";
+                string r1 = (!h1.Hidden) + "";
                 cv.Sel.Clear(); cv.Shapes.Remove(h1);
+                if (cv.AnyHidden) cv.ToggleHideAll();
                 Shape m1 = Mk(cv, Tool.Counter, 620, 200), m2 = Mk(cv, Tool.Counter, 660, 200);
                 m1.Locked = true; float w1 = m1.FontSize, w2 = m1.Width; m2.FontSize = w1 + 20; m2.Width = w2 + 5;
                 cv.MatchMarkerSeries(m2);
@@ -2309,9 +2339,177 @@ namespace SnapMeasure
                 foreach (Control box in pv.Controls) if (box is TextBox) box.Text = "";
                 pv.EndTextEdit(true);
                 lk += "|" + pv.Shapes.Contains(word) + "," + word.Text;
-                pv.HideAll = true;
+                pv.HideAll();
                 pv.FillAt(new PointF(125, 125));
-                check("1.6 locks hold, fill shows hidden shapes", lk + "|" + pv.HideAll, "100|True|True|True,abc|False");
+                check("1.6 locks hold, a fill leaves hidden shapes hidden", lk + "|" + held.Hidden + "," + pv.Shapes.FindAll(x => !x.Hidden).Count, "100|True|True|True,abc|True,0");
+            }
+
+            // 1.6 hand test: hide / isolate with undo, pasted pictures, offset, subtract and dimension on every shape, lock icon, menu icons
+            using (Canvas pv = new Canvas())
+            {
+                pv.Size = new Size(800, 600); pv.Dpi = 1; pv.ShowRulers = false;
+                pv.Image = Canvas.BlankImage(800, 600, Color.White);
+                using (Graphics g = Graphics.FromImage(pv.Image)) for (int x = 300; x < 400; x += 4) g.FillRectangle(Brushes.Red, x, 300, 2, 60);
+                pv.Zoom = 1; pv.Pan = PointF.Empty;
+                Func<string> seen = () => string.Concat(pv.Shapes.ConvertAll(x => x.Hidden ? "-" : "+").ToArray());
+                Func<Bitmap, string> pixels = b => { using (b) using (System.IO.MemoryStream ms = new System.IO.MemoryStream()) { b.Save(ms, ImageFormat.Bmp); return Convert.ToBase64String(System.Security.Cryptography.SHA1.Create().ComputeHash(ms.ToArray())); } };
+                Mk(pv, Tool.Area, 10, 10, 60, 10, 60, 60); Mk(pv, Tool.Rect, 100, 10, 150, 60);
+                Mk(pv, Tool.Area, 200, 10, 260, 10, 260, 60); Mk(pv, Tool.Pixelate, 295, 295, 405, 365);
+                string plain = pixels(pv.Flatten(null));
+                pv.HideAll();
+                string t1 = seen() + " " + (plain == pixels(pv.Flatten(null)));      // a hidden pixelate still hides in the saved picture
+                pv.Undo(); t1 += " " + seen(); pv.Redo(); t1 += " " + seen();
+                pv.InsertImage(Canvas.BlankImage(20, 20, Color.Blue), new PointF(500, 500)); t1 += " " + seen();
+                pv.Undo(); pv.ToggleHideAll(); t1 += " " + seen();
+                pv.Sel.Clear(); pv.Sel.Add(pv.Shapes[2]); pv.Isolate(); t1 += " " + seen() + " " + pv.Sel.Count;
+                pv.SelectAll(); t1 += " " + pv.Sel.Count;
+                using (Bitmap one = new Bitmap(800, 600)) using (Graphics g = Graphics.FromImage(one)) { g.Clear(Color.White); Renderer.DrawAll(g, pv.Shapes, pv.Image, pv.Scale, null); t1 += " " + (one.GetPixel(100, 30).ToArgb() == Color.White.ToArgb()); }
+                pv.Undo(); t1 += " " + seen();
+                check("1.6 hide all and isolate: undo, redo, paste, saved picture", t1, "---- True ++++ ---- ----+ ++++ --+- 1 1 True ++++");
+                // the isolated second area is still drawn as A2: the same pixels round it as with everything shown
+                Func<string> label = () =>
+                {
+                    using (Bitmap b = new Bitmap(800, 600)) { using (Graphics g = Graphics.FromImage(b)) { g.Clear(Color.White); Renderer.DrawAll(g, pv.Shapes, null, pv.Scale, null); } return pixels(b.Clone(new Rectangle(190, 0, 100, 80), b.PixelFormat)); }
+                };
+                pv.Shapes.Remove(pv.Shapes[1]);
+                string all = label(); pv.Sel.Clear(); pv.Sel.Add(pv.Shapes[1]); pv.Isolate();
+                check("1.6 isolate keeps the names", (all == label()) + "", "True");
+
+                pv.Shapes = new List<Shape>(); pv.Sel.Clear();
+                int lost;
+                Func<Shape, double, string> off = (s, d) =>
+                {
+                    Shape c = Canvas.OffsetCopy(s, true, d, out lost);
+                    if (c == null) return "none";
+                    RectangleF b = Geo.Rect(c.Pts[0], c.Pts[1]);
+                    return c.Kind + " " + Math.Round(b.X) + "," + Math.Round(b.Y) + "," + Math.Round(b.Width) + "x" + Math.Round(b.Height) + (c.Angle != 0 ? " @" + c.Angle : "");
+                };
+                Shape rc = Mk(pv, Tool.Rect, 200, 150, 100, 100); rc.Angle = 30;
+                Shape el = Mk(pv, Tool.Ellipse, 100, 100, 200, 200);
+                string t2 = off(rc, 10) + "|" + off(rc, -10) + "|" + off(rc, -25) + "|" + off(el, 10);
+                Shape bow = Canvas.OffsetCopy(Mk(pv, Tool.Arc, 0, 100, 100, 0, 200, 100), true, 20, out lost), ring = Canvas.OffsetCopy(Mk(pv, Tool.Radius, 0, 100, 200, 100, 0, 100), true, -50, out lost);
+                t2 += "|" + Math.Round(bow.Pts[0].X) + "," + Math.Round(bow.Pts[1].Y) + "|" + Math.Round(ring.Pts[0].X) + "," + Math.Round(ring.Pts[1].X) + "," + (ring.Pts[0] == ring.Pts[2]);
+                Shape dia = Mk(pv, Tool.Highlight, 0, 0, 200, 200); dia.Form = (int)HighlightForm.Diamond;
+                Shape dia2 = Canvas.OffsetCopy(dia, true, 10, out lost);
+                t2 += "|" + dia2.IsFocusPoly + "," + dia2.Pts.Exists(q => Math.Abs(q.X - 214.14f) < 0.1f);
+                check("1.6 offset of boxes, ovals, arcs and focus", t2, "Rect 90,90,120x70 @30|Rect 110,110,80x30 @30|none|Ellipse 90,90,120x120|-20,-20|50,150,True|True,True");
+
+                Func<Shape, Shape, string> cut2 = (o, i) => { pv.Sel.Clear(); pv.Sel.Add(i); pv.Sel.Add(o); pv.SubtractSelection(); return pv.Shapes.Contains(i) + "," + (o.Holes == null ? 0 : o.Holes.Count); };
+                pv.Shapes = new List<Shape>();
+                Shape hall = Mk(pv, Tool.Area, 0, 0, 400, 0, 400, 400, 0, 400);
+                string t3 = cut2(hall, Mk(pv, Tool.Ellipse, 100, 100, 200, 200));
+                t3 += "," + (Math.Abs(Measure.NetArea(hall) - (160000 - Math.PI * 2500)) < 8);
+                Shape tilt = Mk(pv, Tool.Rect, 250, 250, 300, 300); tilt.Angle = 45;
+                t3 += "|" + cut2(hall, tilt) + "," + ShapeOps.Handles(hall, 30).FindAll(q => q.Kind == HKind.HolePoint).Count;     // the circle has no corner knobs
+                Shape focus = Mk(pv, Tool.Highlight, 450, 0, 700, 300);
+                t3 += "|" + cut2(focus, Mk(pv, Tool.Ellipse, 500, 100, 600, 200)) + "|" + cut2(focus, Mk(pv, Tool.Arc, 500, 250, 520, 230, 540, 250)) + "|" + cut2(focus, Mk(pv, Tool.Rect, 680, 250, 760, 290));
+                check("1.6 subtract any closed shape from an area or focus", t3, "False,1,True|False,2,4|False,1|True,1|True,1");
+
+                // several at once: all go in, or none; the biggest one is the outer; then hide selected and close
+                pv.Shapes = new List<Shape>(); pv.Sel.Clear();
+                Mk(pv, Tool.Rect, 20, 20, 60, 60); Mk(pv, Tool.Area, 0, 0, 400, 0, 400, 400, 0, 400); Mk(pv, Tool.Ellipse, 100, 100, 200, 200); Mk(pv, Tool.Area, 300, 300, 350, 300, 350, 350, 300, 350);
+                Shape stray = Mk(pv, Tool.Rect, 380, 380, 450, 450);
+                pv.SelectAll(); pv.SubtractSelection();
+                string t6 = pv.Shapes.Count + ",";
+                pv.Shapes.Remove(stray); pv.SelectAll(); pv.SubtractSelection();
+                t6 += pv.Shapes.Count + "," + pv.Shapes[0].Holes.Count + ","; pv.Undo(); t6 += pv.Shapes.Count + "|";
+                pv.Sel.Clear(); pv.Sel.Add(pv.Shapes[0]); pv.HideSelected(); pv.Sel.Add(pv.Shapes[2]); pv.HideSelected(); t6 += seen() + "|";
+                pv.Shapes = new List<Shape>(); pv.Sel.Clear();
+                Mk(pv, Tool.PolyDraw, 0, 0, 100, 0, 100, 100); Mk(pv, Tool.Polyline, 0, 0, 100, 0, 100, 100, 0, 0); Mk(pv, Tool.Perimeter, 0, 0, 100, 0, 100, 100); Mk(pv, Tool.PolyDraw, 0, 0, 100, 0);
+                pv.SelectAll(); pv.CloseShapes();
+                foreach (Shape s in pv.Shapes) t6 += s.Kind + " " + s.Pts.Count + (s.IsOpenPath ? " open," : " closed,");
+                check("1.6 subtract several, hide selected, close", t6, "5,1,3,4|-+-+|Polygon 3 closed,Perimeter 3 closed,Perimeter 3 closed,Polygon 2 open,");
+
+                // align parallel: the clicked side turns about its middle; touching = it also lies on the line; a turned box; undo; a miss keeps waiting
+                Func<PointF[], PointF[], string> how = (a, b) =>
+                {
+                    double ux = b[1].X - b[0].X, uy = b[1].Y - b[0].Y, ul = Math.Sqrt(ux * ux + uy * uy), vx = a[1].X - a[0].X, vy = a[1].Y - a[0].Y;
+                    bool par = Math.Abs(ux * vy - uy * vx) / ul / Math.Sqrt(vx * vx + vy * vy) < 0.0005;
+                    return (par ? "parallel " : "- ") + Math.Round(Math.Abs((a[0].X - b[0].X) * uy - (a[0].Y - b[0].Y) * ux) / ul);
+                };
+                pv.Shapes = new List<Shape>(); pv.Sel.Clear();
+                Shape rail = Mk(pv, Tool.Line, 480, 0, 540, 470), vee = Mk(pv, Tool.PolyDraw, 65, 165, 137, 387, 460, 431, 220, 132); rail.Locked = true;
+                PointF[] line2 = rail.Pts.ToArray();
+                double len0 = Geo.Perimeter(vee.Pts, false);
+                pv.BeginAlign(vee, new PointF(342, 280)); pv.AlignClick(new PointF(200, 20), false);
+                string t7 = pv.Aligning + "|"; pv.AlignClick(new PointF(510, 235), false);
+                PointF[] leg = { vee.Pts[2], vee.Pts[3] };
+                t7 += how(leg, line2).StartsWith("parallel") + "," + (Geo.Dist(Geo.Mid(leg[0], leg[1]), new PointF(340, 281.5f)) < 0.1f) + "," + (Math.Abs(Geo.Perimeter(vee.Pts, false) - len0) < 0.1) + "," + (leg[0].Y > leg[1].Y) + "," + pv.Aligning + "|";
+                pv.BeginAlign(vee, Geo.Mid(leg[0], leg[1])); pv.AlignClick(new PointF(510, 235), true);
+                t7 += how(new[] { vee.Pts[2], vee.Pts[3] }, line2) + "|";
+                pv.Undo(); pv.Undo(); t7 += Math.Round(pv.Shapes[1].Pts[3].X) + "|";
+                Shape crate = Mk(pv, Tool.Rect, 200, 480, 300, 520); crate.Angle = 20;
+                pv.BeginAlign(crate, ShapeOps.Center(crate)); pv.AlignClick(new PointF(510, 235), true);
+                PointF[] bo = ShapeOps.Outline(crate);
+                string near = "";
+                for (int i = 0; i < 4; i++) { string w = how(new[] { bo[i], bo[(i + 1) % 4] }, line2); if (w == "parallel 0") near += w; }
+                t7 += near + " " + Math.Round(crate.Pts[1].X - crate.Pts[0].X) + "|" + pv.UndoCount;
+                int steps = pv.UndoCount;
+                pv.BeginAlign(rail, new PointF(500, 100)); t7 += "," + pv.Aligning;       // locked
+                pv.BeginAlign(crate, new PointF(500, 100)); pv.CurrentTool = Tool.Line; t7 += "," + pv.Aligning + "," + (pv.UndoCount - steps); pv.CurrentTool = Tool.Select;
+                check("1.6 align parallel and touching", System.Text.RegularExpressions.Regex.Replace(t7, @"\|\d+,(?=False)", "|"), "True|True,True,True,True,False|parallel 0|220|parallel 0 100|False,False,0");
+                // a line at the picture's edge: the shape may stick out, but its side stays on the line
+                bool lockWas = pv.LockInside; pv.LockInside = true;
+                float edgeX = pv.Image.Width - 5;
+                Shape border = Mk(pv, Tool.Line, edgeX, 50, edgeX, 300), hang = Mk(pv, Tool.Area, 100, 100, 200, 100, 200, 180, 100, 180);
+                pv.BeginAlign(hang, new PointF(100, 140)); pv.AlignClick(new PointF(edgeX, 280), true);
+                check("1.6 align touching at the picture's edge", (Math.Abs(hang.Pts[0].X - edgeX) < 0.01f) + "", "True");
+                pv.LockInside = lockWas;
+                // real mouse events: undo and a right-click only end the picking; a left click turns the shape
+                pv.Shapes = new List<Shape>(); pv.Sel.Clear();
+                Mk(pv, Tool.Line, 300, 50, 300, 250); Shape slant8 = Mk(pv, Tool.Line, 100, 100, 200, 200);
+                Func<MouseButtons, float, MouseEventArgs> press = (b, py) => { PointF q = pv.ToScr(new PointF(300, py)); return new MouseEventArgs(b, 1, (int)q.X, (int)q.Y, 0); };
+                int undos = pv.UndoCount;
+                pv.BeginAlign(slant8, new PointF(150, 150)); pv.Undo(); string t8 = pv.Aligning + "," + (pv.UndoCount - undos) + "|";
+                pv.BeginAlign(slant8, new PointF(150, 150)); Send(pv, "OnMouseDown", press(MouseButtons.Right, 150)); Send(pv, "OnMouseUp", press(MouseButtons.Right, 150)); t8 += pv.Aligning + "," + (pv.UndoCount - undos) + "|";
+                pv.BeginAlign(slant8, new PointF(150, 150)); Send(pv, "OnMouseMove", press(MouseButtons.None, 150)); Send(pv, "OnMouseDown", press(MouseButtons.Left, 150)); Send(pv, "OnMouseUp", press(MouseButtons.Left, 150));
+                t8 += pv.Aligning + "," + Math.Round(slant8.Pts[0].X) + "," + Math.Round(slant8.Pts[1].X);
+                check("1.6 align with the mouse", t8, "False,0|False,0|False,150,150");
+                // a double-click on the line to follow leaves that line alone; the next one works; Perspective ends the picking
+                Shape bar8 = Mk(pv, Tool.PolyDraw, 300, 50, 300, 250, 380, 250); pv.Shapes.RemoveAt(0);
+                pv.BeginAlign(slant8, new PointF(150, 150)); Send(pv, "OnMouseDown", press(MouseButtons.Left, 100)); Send(pv, "OnMouseUp", press(MouseButtons.Left, 100));
+                MouseEventArgs second = press(MouseButtons.Left, 100); second = new MouseEventArgs(second.Button, 2, second.X, second.Y, 0);
+                Send(pv, "OnMouseDown", second); Send(pv, "OnMouseUp", second); string t9 = bar8.Pts.Count + ",";
+                Send(pv, "OnMouseDown", press(MouseButtons.Left, 100)); Send(pv, "OnMouseUp", press(MouseButtons.Left, 100)); Send(pv, "OnMouseDown", second); Send(pv, "OnMouseUp", second); t9 += bar8.Pts.Count + ",";
+                pv.BeginAlign(slant8, new PointF(150, 150)); pv.BeginPerspective(); t9 += pv.Aligning; pv.Undo();
+                check("1.6 align: double-click and perspective", t9, "3,4,False");
+
+                // Dimension tool: a click on a line, side or circle measures it; its end, a drag or the inside of a shape starts as before
+                Func<int, int, MouseEventArgs> mouse = (x, y) => new MouseEventArgs(MouseButtons.Left, 1, x, y, 0);
+                Func<int, int, string> press1 = (x, y) =>
+                {
+                    int n = pv.Shapes.Count;
+                    pv.CurrentTool = Tool.Dimension;
+                    Send(pv, "OnMouseMove", mouse(x, y)); Send(pv, "OnMouseDown", mouse(x, y)); Send(pv, "OnMouseUp", mouse(x, y));
+                    string r = pv.CreatingShape != null ? "drawing" : pv.Shapes.Count == n ? "nothing" : "";
+                    if (r == "") { Shape m = pv.Shapes[n]; r = m.Kind + " " + string.Join(" ", m.Pts.ConvertAll(q => Math.Round(q.X) + "," + Math.Round(q.Y)).ToArray()); pv.Shapes.RemoveAt(n); }
+                    pv.CurrentTool = Tool.Select; pv.Sel.Clear();
+                    return r;
+                };
+                pv.Shapes = new List<Shape>();
+                Mk(pv, Tool.Line, 100, 100, 300, 100); Mk(pv, Tool.Ellipse, 400, 100, 500, 200);
+                Shape solid = Mk(pv, Tool.Rect, 100, 300, 300, 400); solid.FillOpacity = 100;
+                string t4 = press1(160, 101) + "|" + press1(200, 100) + "|" + press1(101, 100) + "|" + press1(150, 350) + "|" + press1(150, 400) + "|" + press1(500, 150);
+                check("1.6 click a line or circle to measure it", t4,
+                      "Dimension 100,100 300,100 100,76|Dimension 100,100 300,100 100,76|drawing|drawing|Dimension 300,400 100,400 300,424|Radius 400,150 500,150 400,150");
+
+                pv.CurrentTool = Tool.Select; pv.Sel.Clear(); pv.Sel.Add(solid);
+                RectangleF pad = pv.LockIcon();
+                Point on = Point.Round(Geo.Center(pad));
+                string t5 = (pad.X > 200 && pad.X < 230 && pad.Bottom < 300) + ",";
+                Send(pv, "OnMouseDown", mouse(on.X, on.Y)); Send(pv, "OnMouseUp", mouse(on.X, on.Y)); t5 += solid.Locked + "," + pv.Sel.Count + ",";
+                Send(pv, "OnMouseDown", mouse(on.X, on.Y)); Send(pv, "OnMouseUp", mouse(on.X, on.Y)); t5 += solid.Locked + "," + solid.Pts[0].X;
+                check("1.6 lock icon on the canvas", t5, "True,True,1,False,100");
+
+                string blank = "";
+                foreach (KeyValuePair<string, object> mi in Canvas.MenuIcons)
+                    using (Bitmap b = mi.Value is Tool ? Icons.Make((Tool)mi.Value, 16) : Icons.Cmd((string)mi.Value, 16))
+                    {
+                        bool ink = false;
+                        for (int i = 0; i < 256; i++) ink |= b.GetPixel(i % 16, i / 16).A > 0;
+                        if (!ink) blank += mi.Key + ";";
+                    }
+                check("1.6 every right-click icon is drawn", blank, "");
             }
 
             // area tool, Closed unticked: the area becomes an open length (kept through saving) and comes back when ticked

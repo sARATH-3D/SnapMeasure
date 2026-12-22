@@ -112,6 +112,7 @@ namespace SnapMeasure
         public bool Frame;           // Text: draw a frame round the text in the line colour and width
         public int Strength;         // Focus magnify / pixelate: 1..10; 0 = older files (pixel size from the line width, magnify ×2)
         public bool Locked;          // 1.6: cannot be moved, resized or deleted until unlocked
+        public bool Hidden;          // 1.6: Hide all / Isolate, on the canvas only: not in project files, and saved pictures still show the shape
         public int FromArea;         // open length made with the Area tool (Closed unticked): its Show setting + 1, so ticking Closed gives the area back
 
         /// <summary>Pixelate block size in picture pixels.</summary>
@@ -189,10 +190,10 @@ namespace SnapMeasure
         public bool IsPoly { get { return Kind == ShapeKind.Polygon || Kind == ShapeKind.Area || Kind == ShapeKind.Polyline || Kind == ShapeKind.Perimeter || IsFocusPoly; } }
         /// <summary>Focus drawn as a perimeter: its corners clicked one by one, like an area (Form = Perimeter).</summary>
         public bool IsFocusPoly { get { return Kind == ShapeKind.Highlight && Form == (int)HighlightForm.Perimeter; } }
-        /// <summary>Open path: path length, or a perimeter with "Closed" switched off (Mode 1).</summary>
         /// <summary>Area shape: Mode 0 shows area and perimeter, 1 area only, 2 perimeter only.</summary>
         public bool ShowsArea { get { return Kind == ShapeKind.Area && Mode != 2; } }
         public bool ShowsPerimeter { get { return Kind == ShapeKind.Area ? Mode != 1 : Kind == ShapeKind.Perimeter; } }
+        /// <summary>Open path: path length, or a perimeter with "Closed" switched off (Mode 1).</summary>
         public bool IsOpenPath { get { return Kind == ShapeKind.Polyline || ((Kind == ShapeKind.Perimeter || Kind == ShapeKind.Polygon) && Mode == 1); } }
         public bool HasOutlineStyle
         {
@@ -696,18 +697,26 @@ namespace SnapMeasure
             return false;
         }
 
+        static RectangleF Box(IList<PointF> p)
+        {
+            float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+            foreach (PointF q in p) { x0 = Math.Min(x0, q.X); y0 = Math.Min(y0, q.Y); x1 = Math.Max(x1, q.X); y1 = Math.Max(y1, q.Y); }
+            return RectangleF.FromLTRB(x0, y0, x1, y1);
+        }
+
         /// <summary>Null when the opening lies inside the area and clear of the other openings; else what is wrong.</summary>
         public static string CutoutProblem(IList<PointF> outline, IList<List<PointF>> others, IList<PointF> cut)
         {
             // how far an opening may stray (a door drawn by eye on the floor line): grows with the area
-            float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
-            foreach (PointF p in outline) { minX = Math.Min(minX, p.X); minY = Math.Min(minY, p.Y); maxX = Math.Max(maxX, p.X); maxY = Math.Max(maxY, p.Y); }
-            float tol = Math.Max(1.5f, 0.002f * Geo.Dist(new PointF(minX, minY), new PointF(maxX, maxY)));
+            RectangleF all = Box(outline);
+            float tol = Math.Max(1.5f, 0.002f * Geo.Dist(all.Location, new PointF(all.Right, all.Bottom)));
             List<PointF> mine = Samples(cut);
             if (mine.Exists(p => !Geo.InPolygon(p, outline) && EdgeDist(p, outline) > tol) || EdgesCross(cut, outline, tol))
                 return Lang.T("The cut-out must stay inside the area – it was not added");
+            RectangleF box = Box(cut);
             foreach (List<PointF> h in others)
-                if (EdgesCross(cut, h, tol) || mine.Exists(p => Geo.InPolygon(p, h) && EdgeDist(p, h) > tol) ||
+                if (!box.IntersectsWith(Box(h))) continue;       // clear of each other: round openings have too many corners to compare each time
+                else if (EdgesCross(cut, h, tol) || mine.Exists(p => Geo.InPolygon(p, h) && EdgeDist(p, h) > tol) ||
                     Samples(h).Exists(p => Geo.InPolygon(p, cut) && EdgeDist(p, cut) > tol))
                     return Lang.T("The cut-out overlaps another one – it was not added");
             return null;
@@ -1347,6 +1356,10 @@ namespace SnapMeasure
             // change them too, not only the captured picture under them
             // The screenshot's own grayscale / pixelated copies are kept as they are; the pasted pictures get a small
             // picture of their own (only where they lie), so moving one rebuilds just that, not the whole screenshot.
+            // names and the origin come from every shape, so hiding some never renumbers the others
+            Dictionary<Shape, string> names = Labels(shapes, sc);
+            Shape origin = Origin(shapes);
+            if (!export && shapes.Exists(x => x.Hidden)) shapes = shapes.FindAll(x => !x.Hidden);
             bool globals = shapes.Exists(IsGlobalFocus);
             Bitmap src = img;
             if (img != null && shapes.Exists(UsesPicture)) src = WithPictures(img, shapes, sc, skip);
@@ -1361,8 +1374,6 @@ namespace SnapMeasure
                     throw new InvalidOperationException(Lang.T(NotHidden));
             }
             if (img != null) DrawGlobalHighlights(g, shapes, img, new RectangleF(0, 0, img.Width, img.Height));
-            Dictionary<Shape, string> names = Labels(shapes, sc);
-            Shape origin = Origin(shapes);
             foreach (Shape s in shapes)
             {
                 if (s == skip) continue;
@@ -2949,6 +2960,7 @@ namespace SnapMeasure
                         // the corners of its cut-outs: drag to reshape a cut-out (Ctrl+click removes a corner)
                         if (s.Holes != null && !traced)
                             for (int k = 0; k < s.Holes.Count; k++)
+                                if (s.Holes[k].Count <= 40)          // a subtracted circle has hundreds: no knobs for those
                                 for (int i = 0; i < s.Holes[k].Count && i < HoleStride; i++) h.Add(new Handle(s.Holes[k][i], HKind.HolePoint, k * HoleStride + i));
                         // area / perimeter label: yellow knob in its middle = move it, corner = size of its text
                         if ((s.Kind == ShapeKind.Area || (s.Kind == ShapeKind.Perimeter && !s.IsOpenPath)) && !s.LabelRect.IsEmpty)
@@ -3654,6 +3666,7 @@ namespace SnapMeasure
         public const long MaxImagePixels = 250L * 1000 * 1000;
         const float MaxCoord = 1000000f;
         const int MaxPoints = 200000;
+        const int MaxHoles = 20000;         // far more than anyone draws; must stay below int.MaxValue / ShapeOps.HoleStride
 
         /// <summary>XML reader that refuses DTDs and never resolves external entities (no XXE).</summary>
         static XmlDocument SafeXml(TextReader src)
@@ -3714,7 +3727,7 @@ namespace SnapMeasure
             if (s.Kind == ShapeKind.Polygon && s.Mode == 0) s.HeadStart = s.HeadEnd = 0;     // before 1.4.2 closed polygons hid a head
             if (s.Holes != null)
             {
-                if ((s.Kind != ShapeKind.Area && s.Kind != ShapeKind.Polygon && s.Kind != ShapeKind.Highlight) || s.Holes.Count > 1000) s.Holes = null;
+                if ((s.Kind != ShapeKind.Area && s.Kind != ShapeKind.Polygon && s.Kind != ShapeKind.Highlight) || s.Holes.Count > MaxHoles) s.Holes = null;
                 else
                 {
                     s.Holes.RemoveAll(h => h == null || h.Count < 3 || !CleanPoints(h));
@@ -3815,7 +3828,7 @@ namespace SnapMeasure
             XmlNodeList holes = e.SelectNodes("hole");
             if (holes.Count > 0)
             {
-                if (holes.Count > 1000) return null;
+                if (holes.Count > MaxHoles) return null;
                 s.Holes = new List<List<PointF>>();
                 foreach (XmlElement he in holes)
                 {

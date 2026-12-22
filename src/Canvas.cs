@@ -17,6 +17,7 @@ namespace SnapMeasure
         public Rectangle? Crop;
         public int[] AddedRoom;
         public float[] HGuides, VGuides;
+        public bool ViewOnly;       // the step only hid or showed shapes: undoing it does not change the drawing
     }
 
     public partial class Canvas : Control
@@ -241,6 +242,7 @@ namespace SnapMeasure
                 creating = null;
                 marquee = false;
                 perspPts = null;
+                EndAlign();
                 Tool old = tool;
                 tool = value;
                 // the Focus tool always starts as a rectangular highlight box; a shape or mode picked on the style bar lasts while the tool is in use
@@ -289,13 +291,32 @@ namespace SnapMeasure
             List<Shape> t = Sel.FindAll(x => x.Kind == ShapeKind.Perimeter && x.FromArea > 0 && x.Pts.Count >= 3);
             if (t.Count == 0) return false;
             PushUndo(Snapshot());
-            foreach (Shape x in t)
-            {
-                x.Kind = ShapeKind.Area; x.Mode = Math.Max(0, Math.Min(3, x.FromArea - 1)); x.FromArea = 0;
-                x.ClearCache();
-            }
+            foreach (Shape x in t) Close(x);
             FireDoc(); FireSel(); Invalidate();
             return true;
+        }
+
+        static void Close(Shape x)
+        {
+            if (x.Pts.Count > 3 && Geo.Dist(x.Pts[0], x.Pts[x.Pts.Count - 1]) < 0.5f) x.Pts.RemoveAt(x.Pts.Count - 1);     // drawn back to its start already
+            if (x.FromArea > 0) { x.Kind = ShapeKind.Area; x.Mode = Math.Max(0, Math.Min(3, x.FromArea - 1)); x.FromArea = 0; }
+            else { if (x.Kind == ShapeKind.Polyline) x.Kind = ShapeKind.Perimeter; x.Mode = 0; }
+            x.ClearCache();
+        }
+
+        static bool CanClose(Shape x) { return !x.Locked && x.IsOpenPath && EnclosesArea(x); }
+
+        /// <summary>False for a line of two points or one drawn flat (there and back): closed, it would be nothing, and one of two points would not be read back from a file.</summary>
+        internal static bool EnclosesArea(Shape x) { return x.Pts.Count >= 3 && Math.Abs(Geo.SignedArea(x.Pts)) >= 1; }
+
+        /// <summary>1.6: joins the last point of the selected open lines to the first: a polyline becomes a polygon, a length a perimeter.</summary>
+        internal void CloseShapes()
+        {
+            List<Shape> t = Sel.FindAll(CanClose);
+            if (t.Count == 0) return;
+            PushUndo(Snapshot());
+            t.ForEach(Close);
+            FireDoc(); FireSel(); Invalidate();
         }
 
         /// <summary>Stamp text: the stamp word, then the date (and anything the user adds below).</summary>
@@ -516,6 +537,8 @@ namespace SnapMeasure
             base.Dispose(disposing);
         }
 
+        internal bool RestoringView;        // DocChanged comes from undoing a hide or show: nothing new to save
+
         void Restore(DocState s)
         {
             // keep the same shapes selected (by position) so the style panel shows their restored values
@@ -530,10 +553,12 @@ namespace SnapMeasure
             guideAxis = 0; guideIdx = -1;
             Sel.Clear();
             for (int i = 0; i < idx.Count; i++)
-                if (idx[i] >= 0 && idx[i] < Shapes.Count && Shapes[idx[i]].Kind == kinds[i]) Sel.Add(Shapes[idx[i]]);
+                if (idx[i] >= 0 && idx[i] < Shapes.Count && Shapes[idx[i]].Kind == kinds[i] && !Shapes[idx[i]].Hidden) Sel.Add(Shapes[idx[i]]);
             creating = null;
             if (cropChanged) Fit();
-            FireDoc(); FireSel(); Invalidate();
+            RestoringView = s.ViewOnly;
+            try { FireDoc(); } finally { RestoringView = false; }
+            FireSel(); Invalidate();
         }
 
         public bool CanUndo { get { return undo.Count > 0; } }
@@ -544,9 +569,11 @@ namespace SnapMeasure
             EndTextEdit(true);
             if (creating != null) { creating = null; Invalidate(); return; }
             if (perspPts != null) { perspPts = null; Invalidate(); return; }
+            if (alignShape != null) { EndAlign(); return; }
             if (undo.Count == 0) return;
-            redo.Add(Snapshot());
-            DocState s = undo[undo.Count - 1]; undo.RemoveAt(undo.Count - 1);
+            DocState now = Snapshot(), s = undo[undo.Count - 1];
+            now.ViewOnly = s.ViewOnly;
+            redo.Add(now); undo.RemoveAt(undo.Count - 1);
             Restore(s);
         }
 
@@ -554,12 +581,13 @@ namespace SnapMeasure
         {
             EndTextEdit(true);
             if (redo.Count == 0) return;
-            undo.Add(Snapshot());
-            DocState s = redo[redo.Count - 1]; redo.RemoveAt(redo.Count - 1);
+            DocState now = Snapshot(), s = redo[redo.Count - 1];
+            now.ViewOnly = s.ViewOnly;
+            undo.Add(now); redo.RemoveAt(redo.Count - 1);
             Restore(s);
         }
 
-        void FireDoc() { perspPts = null; if (DocChanged != null) DocChanged(this, EventArgs.Empty); }
+        void FireDoc() { perspPts = null; alignShape = null; if (DocChanged != null) DocChanged(this, EventArgs.Empty); }
         void FireSel() { if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty); }
 
         public void NotifyDocChanged() { FireDoc(); Invalidate(); }
@@ -568,7 +596,6 @@ namespace SnapMeasure
         {
             PushUndo(Snapshot());
             Shapes.Add(s);
-            HideAll = false;
             KeepInside(new List<Shape> { s });
             Selected = s;
             FireDoc(); FireSel(); Invalidate();
@@ -597,19 +624,45 @@ namespace SnapMeasure
             if (Message != null) Message(on ? "Locked – it cannot be moved, resized or deleted" : "Unlocked");
         }
 
-        /// <summary>1.6: view only – every shape is hidden so the bare picture shows; saving and copying still include them.</summary>
-        public bool HideAll;
+        /// <summary>1.6: view only – some or all shapes are hidden on the canvas; saving and copying still include them.</summary>
+        public bool AnyHidden { get { return Shapes.Exists(x => x.Hidden); } }
+
         public void ToggleHideAll()
         {
-            HideAll = !HideAll;
-            if (HideAll) { EndTextEdit(true); Sel.Clear(); FireSel(); }
-            Invalidate();
-            if (Message != null) Message(HideAll ? "All shapes hidden (view only) – press Ctrl+Shift+H to show them" : "Shapes shown");
+            if (AnyHidden) SetHidden(x => false, "Shapes shown");
+            else HideAll();
+        }
+
+        public void HideAll() { SetHidden(x => true, "All shapes hidden (view only) – press Ctrl+Shift+H to show them"); }
+
+        /// <summary>1.6: shows only the selected shapes.</summary>
+        public void Isolate()
+        {
+            if (Sel.Count > 0) SetHidden(x => !Sel.Contains(x), "Only the selected shapes are shown (view only) – press Ctrl+Shift+H to show all");
+        }
+
+        public void HideSelected()
+        {
+            if (Sel.Count > 0) SetHidden(x => x.Hidden || Sel.Contains(x), "Selected shapes hidden (view only) – press Ctrl+Shift+H to show all");
+        }
+
+        void SetHidden(Predicate<Shape> hide, string said)
+        {
+            EndTextEdit(true);
+            if (!Shapes.Exists(x => x.Hidden != hide(x))) return;
+            EndAlign();
+            DocState before = Snapshot();
+            before.ViewOnly = true;
+            PushUndo(before);
+            foreach (Shape s in Shapes) s.Hidden = hide(s);
+            Sel.RemoveAll(x => x.Hidden);
+            FireSel(); FireState(); Invalidate();      // not FireDoc: the drawing itself has not changed
+            if (Message != null) Message(said);
         }
 
         public void SelectShape(Shape s)
         {
-            if (s != null) HideAll = false;
+            if (s != null) s.Hidden = false;       // picked in the list or by Find: this one shows again
             Selected = s;
             FireSel(); Invalidate();
         }
@@ -618,9 +671,8 @@ namespace SnapMeasure
         {
             EndTextEdit(true);
             if (tool != Tool.Select) CurrentTool = Tool.Select;
-            HideAll = false;
             Sel.Clear();
-            foreach (Shape s in Shapes) if (!HiddenByLock(s)) Sel.Add(s);
+            foreach (Shape s in Shapes) if (!NotShown(s)) Sel.Add(s);
             FireSel(); Invalidate();
         }
 
@@ -630,7 +682,7 @@ namespace SnapMeasure
             EndTextEdit(true);
             if (tool != Tool.Select) CurrentTool = Tool.Select;
             Sel.Clear();
-            foreach (Shape s in Shapes) if (!HiddenByLock(s) && Similar(s, like)) Sel.Add(s);
+            foreach (Shape s in Shapes) if (!NotShown(s) && Similar(s, like)) Sel.Add(s);
             FireSel(); Invalidate();
         }
 
@@ -687,7 +739,6 @@ namespace SnapMeasure
             }
             PushUndo(Snapshot());
             Sel.Clear();
-            HideAll = false;
             foreach (Shape s in list) { s.Locked = false; CopiedOrigin(s); s.Offset(dx, dy); Shapes.Add(s); Sel.Add(s); }
             KeepInside(list);
             if (tool != Tool.Select) CurrentTool = Tool.Select;
@@ -866,7 +917,6 @@ namespace SnapMeasure
             PushUndo(Snapshot());
             List<Shape> src = SelInOrder();
             Sel.Clear();
-            HideAll = false;
             foreach (Shape s in src) { Shape c = s.Clone(); c.Locked = false; c.ClearCache(); CopiedOrigin(c); c.Offset(12, 12); Shapes.Add(c); Sel.Add(c); }
             KeepInside(new List<Shape>(Sel));
             FireDoc(); FireSel(); Invalidate();
@@ -926,9 +976,10 @@ namespace SnapMeasure
         }
 
         /// <summary>Lock on: a shape lying wholly outside the picture is hidden (not drawn, not picked) until the lock is off.
-        /// Nothing is moved; a shape that sticks out is only cut at the picture's edge.</summary>
-        public bool HiddenByLock(Shape s)
+        /// Nothing is moved; a shape that sticks out is only cut at the picture's edge. Also true for one hidden by Hide all or Isolate.</summary>
+        public bool NotShown(Shape s)
         {
+            if (s.Hidden) return true;
             if (!LockInside || Image == null) return false;
             return !KeepArea.IntersectsWith(ShapeOps.Bounds(s));
         }
@@ -939,7 +990,7 @@ namespace SnapMeasure
             LockInside = on;
             if (on)
             {
-                Sel.RemoveAll(HiddenByLock);
+                Sel.RemoveAll(NotShown);
                 FireSel();
             }
             ClampPan();
@@ -999,7 +1050,6 @@ namespace SnapMeasure
             FireDoc(); FireSel(); Invalidate();
         }
 
-        public bool HasCrop { get { return CropRect.HasValue; } }
 
         public void RemoveCrop()
         {
@@ -1325,7 +1375,7 @@ namespace SnapMeasure
             {
                 foreach (Shape s in Shapes)
                 {
-                    if (s == creating || (Sel.Contains(s) && (dragH.HasValue || dragBody))) continue;
+                    if (s.Hidden || s == creating || (Sel.Contains(s) && (dragH.HasValue || dragBody))) continue;
                     if (MarkerSnap && !Geometry(s.Kind)) continue;
                     bool stroke = s.Kind == ShapeKind.Freehand && !s.IsMarkerPen && LineSnapOn;     // only its two ends are points
                     // a rectangle's four corners as drawn (turned with it), not just the two it is stored by
@@ -1394,7 +1444,7 @@ namespace SnapMeasure
                     float reach = 18f * Dpi / Zoom;      // wider than the other snaps: the touching spot is hard to judge by eye
                     foreach (Shape s in Shapes)
                     {
-                        if (s == creating || (Sel.Contains(s) && dragH.HasValue)) continue;
+                        if (s.Hidden || s == creating || (Sel.Contains(s) && dragH.HasValue)) continue;
                         foreach (PointF from in anchors)
                             foreach (PointF q in Tangents(s, from))
                                 if (Geo.Dist(q, ip) < reach) { reach = Geo.Dist(q, ip); found = q; snapKind = SnapKind.Tan; }
@@ -1479,10 +1529,10 @@ namespace SnapMeasure
         Shape HitShape(PointF ip)
         {
             // lock on: what lies outside the picture is hidden, so it cannot be picked either
-            if (HideAll || (LockInside && Image != null && !KeepArea.Contains(ip))) return null;
+            if (LockInside && Image != null && !KeepArea.Contains(ip)) return null;
             Shape p = Selected;
             if (p != null && ShapeOps.Hit(p, ip, Tol)) return p;
-            for (int i = Shapes.Count - 1; i >= 0; i--) if (ShapeOps.Hit(Shapes[i], ip, Tol)) return Shapes[i];
+            for (int i = Shapes.Count - 1; i >= 0; i--) if (!Shapes[i].Hidden && ShapeOps.Hit(Shapes[i], ip, Tol)) return Shapes[i];
             return null;
         }
 
@@ -1525,12 +1575,11 @@ namespace SnapMeasure
         /// <summary>Cut-out tool: the outline becomes an opening in the area it was drawn in.</summary>
         void AttachCutout(List<PointF> pts)
         {
-            HideAll = false;
             PointF c = Geo.Centroid(pts);
             Shape target = null;
             if (OpenToCutouts(Selected) && HoleTargetContains(Selected, c)) target = Selected;
             for (int i = Shapes.Count - 1; i >= 0 && target == null; i--)
-                if (OpenToCutouts(Shapes[i]) && HoleTargetContains(Shapes[i], c)) target = Shapes[i];
+                if (!Shapes[i].Hidden && OpenToCutouts(Shapes[i]) && HoleTargetContains(Shapes[i], c)) target = Shapes[i];
             if (target == null)
             {
                 if (Message != null) Message("Draw the cut-out inside an area (M), a polygon (P) or a focus (H)");
@@ -1595,12 +1644,10 @@ namespace SnapMeasure
         public bool FillAt(PointF ip)
         {
             if (Image == null) return false;
-            HideAll = false;
-            Invalidate();
             List<KeyValuePair<List<PointF>, float>> lines = new List<KeyValuePair<List<PointF>, float>>();
             foreach (Shape s in Shapes)
             {
-                if (IsFillShape(s)) continue;     // earlier fills are colour, not boundaries
+                if (s.Hidden || IsFillShape(s)) continue;     // earlier fills are colour, not boundaries
                 List<PointF> e = SnapOutline(s);
                 if (e == null) continue;
                 lines.Add(new KeyValuePair<List<PointF>, float>(e, s.Width));
@@ -1627,7 +1674,7 @@ namespace SnapMeasure
             // already filled there: the same area takes the new colour; a part of it gets its own fill on top
             int old = -1;
             for (int i = Shapes.Count - 1; i >= 0 && old < 0; i--)
-                if (IsFillShape(Shapes[i]) && InFill(Shapes[i], ip)) old = i;
+                if (!Shapes[i].Hidden && IsFillShape(Shapes[i]) && InFill(Shapes[i], ip)) old = i;
             if (old >= 0)
             {
                 double was = Math.Abs(Geo.SignedArea(Shapes[old].Pts)), now = Math.Abs(Geo.SignedArea(f.Pts));
@@ -2109,6 +2156,8 @@ namespace SnapMeasure
         {
             ContextMenuStrip m = new ContextMenuStrip();
             m.Font = Native.UiFont("Segoe UI", 9f, Dpi);
+            int icPx = (int)(16 * Dpi);
+            m.ImageScalingSize = new Size(icPx, icPx);
             bool any = Sel.Count > 0;
             Func<string, string, bool, Action, ToolStripMenuItem> add = (text, keys, enabled, a) =>
             {
@@ -2116,6 +2165,8 @@ namespace SnapMeasure
                 it.ShortcutKeyDisplayString = Lang.T(keys);      // "double-click"
                 it.Enabled = enabled;
                 it.Click += (s, e) => a();
+                object icon;
+                if (MenuIcons.TryGetValue(text, out icon)) it.Image = icon is Tool ? Icons.Make((Tool)icon, icPx) : Icons.Cmd((string)icon, icPx);
                 m.Items.Add(it);
                 return it;
             };
@@ -2127,13 +2178,25 @@ namespace SnapMeasure
             add("Duplicate", "Ctrl+D", any, DuplicateSelection);
             add("Delete", "Del", any, DeleteSelected);
             add(any && Sel.TrueForAll(x => x.Locked) ? "Unlock shape" : "Lock shape", "", any, ToggleShapeLock);
-            add(HideAll ? "Show all shapes" : "Hide all shapes", "Ctrl+Shift+H", Shapes.Count > 0, ToggleHideAll);
+            bool hidden = AnyHidden, shown = Shapes.Exists(x => !x.Hidden);
+            ToolStripMenuItem iso = add("Isolate", "", Shapes.Count > 0, () => { });
+            iso.DropDown.Font = m.Font;
+            iso.DropDown.ImageScalingSize = m.ImageScalingSize;
+            iso.DropDownItems.AddRange(new ToolStripItem[]      // each moves from the menu into the submenu
+            {
+                add("Isolate shapes", "", any && Shapes.Exists(x => !x.Hidden && !Sel.Contains(x)), Isolate),
+                add("Hide shapes", "", any, HideSelected),
+                add("Hide all shapes", hidden ? "" : "Ctrl+Shift+H", shown, HideAll),
+                add("Show all shapes", hidden ? "Ctrl+Shift+H" : "", hidden, ToggleHideAll)
+            });
             Shape one = Sel.Count == 1 ? Selected : null;
             if (tool == Tool.Dimension) add("Chain dimensions (each starts where the last ended)", "", true, () => { ChainDims = !ChainDims; if (Message != null) Message(ChainDims ? "Chain on – each dimension starts where the last one ended (Esc ends the chain)" : "Chain off"); }).Checked = ChainDims;
             if (one != null && one.Kind != ShapeKind.Origin) add("Select similar", "", true, () => SelectSimilar(one));
             if (Sel.Exists(x => !x.Locked && x.Pts.Count >= 2)) add("Scale…", "", true, ScaleDialog);
             if (CanOffset(one)) add("Offset…", "", true, () => OffsetDialog(one));
-            if (Sel.Count == 2 && CanSubtract(Sel[0]) && CanSubtract(Sel[1])) add("Subtract one shape from the other", "", true, SubtractSelection);
+            if (CanAlign(one)) add("Align parallel to…", "", true, () => BeginAlign(one, ip));
+            if (CanSubtract) add("Subtract inner shapes", "", true, SubtractSelection);
+            if (Sel.Exists(CanClose)) add("Close shape", "", true, CloseShapes);
             if (one != null && !one.Locked && (one.IsPoly || one.Holes != null))
             {
                 int hole, index;
@@ -2228,7 +2291,7 @@ namespace SnapMeasure
                 // a pasted or inserted picture: back to its real size, and how see-through it is
                 m.Items.Add(new ToolStripSeparator());
                 add("Reset picture (real size, not rotated)", "", true, () => ResetPicture(one));
-                ToolStripMenuItem op = new ToolStripMenuItem("Picture opacity");
+                ToolStripMenuItem op = new ToolStripMenuItem("Picture opacity", Icons.Cmd("opacity", icPx));
                 op.DropDown.Font = m.Font;
                 foreach (int v in new[] { 100, 75, 50, 25 })
                 {
@@ -2246,7 +2309,7 @@ namespace SnapMeasure
             add("Send backward", "Ctrl+[", any, () => Order(2));
             add("Send to back", "Ctrl+Shift+[", any, () => Order(3));
             m.Items.Add(new ToolStripSeparator());
-            add("Select all", "Ctrl+A", Shapes.Count > 0, SelectAll);
+            add("Select all", "Ctrl+A", shown, SelectAll);
             if (CropRect.HasValue) add("Remove crop", "", true, RemoveCrop);
             if (showRulers && HGuides.Count + VGuides.Count > 0) add("Clear guides", "", true, ClearGuides);
             m.Closed += (s, e) => BeginInvoke((Action)(() =>
@@ -2278,6 +2341,26 @@ namespace SnapMeasure
         }
 
         internal ContextMenuStrip LastMenu;      // for the self-test
+
+        /// <summary>The icon of each right-click command: a drawing name for Icons.Cmd, or the tool it belongs to.
+        /// Commands that carry a tick (Chain, Strike out) have none, so the tick shows.</summary>
+        internal static readonly Dictionary<string, object> MenuIcons = new Dictionary<string, object>
+        {
+            { "Cut", "cut" }, { "Copy", "copy" }, { "Paste here", "clipboard" }, { "Paste picture here", "picture" }, { "Duplicate", "duplicate" }, { "Delete", "delete" },
+            { "Lock shape", "lock" }, { "Unlock shape", "unlock" }, { "Hide all shapes", "hide" }, { "Show all shapes", "show" }, { "Isolate", "isolate" }, { "Isolate shapes", "isolate" }, { "Hide shapes", "hide" }, { "Close shape", Tool.Polygon },
+            { "Select similar", "similar" }, { "Scale…", "resize" }, { "Offset…", "offset" }, { "Subtract inner shapes", "subtract" }, { "Align parallel to…", "parallel" },
+            { "Remove node", "nodedel" }, { "Add node here", "nodeadd" },
+            { "Align markers level", "alignm" }, { "Align markers upright", "alignc" }, { "Space markers evenly", "spread" },
+            { "Check calibration…", Tool.Calibrate }, { "Flip", "fliph" },
+            { "Change the symbol…", Tool.Symbol }, { "Label the letter series…", "edit" }, { "Label the number series…", "edit" }, { "Edit note…", "edit" },
+            { "Edit stamp text…", "edit" }, { "Label…", "edit" },
+            { "Make this point the origin (0,0)", Tool.Coord }, { "Z value of the origin…", Tool.Coord }, { "Origin coordinates…", Tool.Coord },
+            { "Show X and Y", Tool.Coord }, { "Show Z only (elevation)", Tool.Coord },
+            { "Add a cut-out (opening)", Tool.Cutout }, { "Add a cut-out", Tool.Cutout }, { "Add a cut-out (hollow section)", Tool.Cutout }, { "Remove cut-outs", "nodedel" },
+            { "Reset picture (real size, not rotated)", "actual" },
+            { "Bring to front", "front" }, { "Bring forward", "forward" }, { "Send backward", "backward" }, { "Send to back", "back" },
+            { "Select all", "selectall" }, { "Remove crop", Tool.Crop }, { "Clear guides", "rulers" }
+        };
 
         static readonly Dictionary<string, char> FixedLetters = new Dictionary<string, char>
         {
@@ -2403,6 +2486,13 @@ namespace SnapMeasure
             Focus();
             PointF ip = ToImg(e.Location);
             if (perspPts != null && e.Button != MouseButtons.Middle && !(e.Button == MouseButtons.Left && spaceDown)) { PerspectiveClick(ip, e.Button == MouseButtons.Left); return; }
+            if (e.Clicks >= 2 && alignClicked && e.Button == MouseButtons.Left) return;      // a double-click on the line to follow is one click
+            alignClicked = false;
+            if (alignShape != null && e.Button != MouseButtons.Middle && !(e.Button == MouseButtons.Left && spaceDown))
+            {
+                if (e.Button == MouseButtons.Left) AlignClick(ip, (ModifierKeys & Keys.Shift) != 0); else EndAlign();
+                return;
+            }
             if (tool != Tool.Select && tool != Tool.Crop) ip = Keep(ip);     // lock: new shapes start inside the picture
             bool shift = (ModifierKeys & Keys.Shift) != 0, ctrl = (ModifierKeys & Keys.Control) != 0;
 
@@ -2454,6 +2544,7 @@ namespace SnapMeasure
             {
                 case Tool.Select:
                     {
+                        if (LockIcon().Contains(e.Location)) { ToggleShapeLock(); return; }
                         if (e.Clicks == 2) { DoubleClickSelect(ip); return; }
                         Handle? h = HandleAt(e.Location);
                         if (h.HasValue)
@@ -2656,6 +2747,12 @@ namespace SnapMeasure
                     creating = NewShape(tool, tool == Tool.Freehand ? Snap(ip) : ip);     // 1.4.2: the stroke starts on a nearby shape
                     break;
                 default:
+                    if (tool == Tool.Dimension)
+                    {
+                        if (e.Clicks >= 2 && dimPicked) return;      // a double-click on a line measures it once
+                        dimPicked = false;
+                        dimOf = PickToMeasure() ? DimensionFor(snapPt ?? ip) : null;
+                    }
                     Sel.Clear(); FireSel();
                     creating = NewShape(tool, sp);
                     creating.Pts.Add(sp);
@@ -2776,6 +2873,14 @@ namespace SnapMeasure
                 guideOverRuler = guideAxis == 1 ? e.Y < RulerSize : e.X < RulerSize;
                 Cursor = guideAxis == 1 ? Cursors.HSplit : Cursors.VSplit;
                 Invalidate();
+                return;
+            }
+            if (alignShape != null)
+            {
+                PointF[] was = alignTo;
+                alignTo = SideAt(ip);
+                Cursor = alignTo != null ? Cursors.Hand : Cursors.Cross;
+                if (was != null || alignTo != null) InvalidateLight();
                 return;
             }
             bool shift = (ModifierKeys & Keys.Shift) != 0;
@@ -2936,7 +3041,8 @@ namespace SnapMeasure
                 snapPt = null;
                 Handle? h = HandleAt(e.Location);
                 int ga, gi;
-                if (h.HasValue) Cursor = HandleCursor(h.Value, Selected);
+                if (LockIcon().Contains(e.Location)) Cursor = Cursors.Hand;
+                else if (h.HasValue) Cursor = HandleCursor(h.Value, Selected);
                 else if (HitShape(ip) != null) Cursor = Cursors.SizeAll;
                 else if (GuideAt(e.Location, out ga, out gi)) Cursor = ga == 1 ? Cursors.HSplit : Cursors.VSplit;
                 else Cursor = Cursors.Default;
@@ -2984,9 +3090,8 @@ namespace SnapMeasure
                 RectangleF r = Geo.Rect(marqA, marqB);
                 if (r.Width * Zoom > 3 || r.Height * Zoom > 3)
                 {
-                    HideAll = false;      // a box dragged over hidden shapes shows what it picks
                     foreach (Shape s in Shapes)
-                        if (!Sel.Contains(s) && !HiddenByLock(s) && r.IntersectsWith(ShapeOps.Bounds(s))) Sel.Add(s);
+                        if (!Sel.Contains(s) && !NotShown(s) && r.IntersectsWith(ShapeOps.Bounds(s))) Sel.Add(s);
                     FireSel();
                 }
                 Invalidate();
@@ -3130,6 +3235,7 @@ namespace SnapMeasure
                         if (TwoPointTool && TypedRefused()) break;
                         creating = null;
                         if (c.Pts.Count >= 2 && Geo.Dist(c.Pts[0], c.Pts[1]) >= 3f / Zoom) { AddShape(c); ChainNext(c); }
+                        else if (tool == Tool.Dimension && dimOf != null) { AddShape(dimOf); dimOf = null; dimPicked = true; }     // 1.6: a click on a line or circle
                         else if (TwoPointTool) creating = c;      // 1.4.4: a click, not a drag: the next click ends the line
                         else if (tool == Tool.Rect || tool == Tool.Ellipse) { creating = clickBox = c; boxStart = c.Pts[0]; }   // 1.5.0: the same for a rectangle or oval
                         break;
@@ -3274,6 +3380,7 @@ namespace SnapMeasure
                     if (perspPts != null) { perspPts = null; Invalidate(); if (Message != null) Message("Perspective correction cancelled"); }
                     else if (zoomBox) EndZoomBox();
                     else if (matchSource != null) EndMatch();
+                    else if (alignShape != null) EndAlign();
                     else if (creating != null) creating = null;
                     else
                     {
@@ -3724,7 +3831,7 @@ namespace SnapMeasure
             g.InterpolationMode = InterpolationMode.Bilinear;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = TextRenderingHint.AntiAlias;
-            Renderer.DrawAll(g, HideAll ? new List<Shape>() : Shapes, Image, Scale, skip);
+            Renderer.DrawAll(g, Shapes, Image, Scale, skip);
             g.Restore(st);
         }
 
@@ -3836,6 +3943,7 @@ namespace SnapMeasure
                 }
                 DrawSelection(g);
                 g.Restore(ss);
+                DrawLockIcon(g);
             }
             if (Sel.Count == 1 && Selected.Kind == ShapeKind.Note && editBox == null) DrawNotePopup(g, Selected);
             if (marquee)
@@ -3846,6 +3954,7 @@ namespace SnapMeasure
                 using (Pen p = new Pen(Color.FromArgb(0, 120, 215), 1f)) { p.DashStyle = DashStyle.Dash; g.DrawRectangle(p, r.X, r.Y, r.Width, r.Height); }
             }
             if (perspPts != null) DrawPerspective(g);
+            if (alignShape != null) DrawAlign(g);
             if (snapPt.HasValue) DrawSnapMark(g);
             if (creating != null) DrawReadout(g);
             else if (DynInput && dragH.HasValue && dragH.Value.Kind == HKind.Rotate && Selected != null) DrawRotateReadout(g);

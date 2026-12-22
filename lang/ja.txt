@@ -156,7 +156,7 @@ Pixelate: drag over what to hide.	モザイク: 隠したい部分をドラッ�
 Crop	トリミング
 Crop: drag the part to keep, then press Enter.	トリミング: 残す部分をドラッグしてから Enter。
 Dimension	寸法
-Dimension: press at the start point.	寸法: 始点でボタンを押します。
+Dimension: press at the start point, or click a line or circle to measure it.	寸法: 始点でボタンを押すか、線や円をクリックして測ります。
 Area	面積
 Area / perimeter: click the corners, show area, perimeter or both (M; Q = perimeter only)	面積 / 周長: 頂点をクリックし、面積・周長または両方を表示 (M、Q = 周長のみ)
 Area: click the corners, double-click to finish.	面積: 頂点をクリックし、ダブルクリックで終了。
@@ -947,10 +947,9 @@ Offset distance ({0}) – negative = other side	オフセット距離 ({0}) – 
 Enter a number that is not zero, for example 150	0 以外の数値を入力してください (例: 150)
 This shape cannot be offset	この図形はオフセットできません
 Too far inside – the shape would vanish	内側に寄せすぎです。図形が消えてしまいます
-Subtract one shape from the other	一方の図形をもう一方から引く
-Select two areas (or polygons), one inside the other	2つの面積 (または多角形) を選択してください。一方が他方の内側にあること
-Subtract needs one shape wholly inside the other (not touching its edge)	引くには、一方の図形が他方の完全に内側にある必要があります (辺に接しない)
-Subtracted – the inner shape is now an opening (Ctrl+Z undoes it)	引きました。内側の図形は開口部になりました (Ctrl+Z で元に戻す)
+Subtract inner shapes	内側の図形を引く
+Select an area, polygon or focus, and closed shapes inside it	面積・多角形・フォーカスと、その内側の閉じた図形を選択してください
+Subtracted – the inner shapes are now openings (Ctrl+Z undoes it)	引きました。内側の図形は開口部になりました (Ctrl+Z で元に戻す)
 Chain dimensions (each starts where the last ended)	連続寸法 (前の寸法の終点から開始)
 Chain on – each dimension starts where the last one ended (Esc ends the chain)	連続寸法オン。各寸法は前の終点から始まります (Esc で終了)
 Chain off	連続寸法オフ
@@ -965,3 +964,13 @@ Enter the width and height, for example 900 x 2100 mm (units: mm, cm, m, in, ft)
 {0} shape(s) too far outside the rectangle were removed.	長方形から離れすぎた図形 {0} 個を削除しました。
 {0} opening(s) do not fit the copy and were left out	{0} 個の開口はコピーに収まらないため省きました
 The inner shape has openings of its own – remove them first (right-click → Remove cut-outs)	内側の図形にも開口があります。先に削除してください（右クリック → 開口を削除）
+Isolate	選択表示
+Only the selected shapes are shown (view only) – press Ctrl+Shift+H to show all	選択した図形だけを表示しています (表示のみ)。Ctrl+Shift+H ですべて表示
+Close shape	図形を閉じる
+Hide shapes	選択した図形を隠す
+Isolate shapes	選択した図形だけを表示
+Selected shapes hidden (view only) – press Ctrl+Shift+H to show all	選択した図形を隠しました (表示のみ)。Ctrl+Shift+H ですべて表示
+Align parallel to…	平行に揃える…
+Align: click the line or side to follow. Shift+click = also move onto it. Esc cancels.	平行に揃える: 基準にする線または辺をクリックします。Shift+クリック = その線の上へ移動もします。Escで取り消し。
+Click a straight line or side of another shape (Esc cancels)	ほかの図形の直線または辺をクリックしてください (Escで取り消し)
+Already lined up	すでに揃っています

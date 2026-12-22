@@ -3220,7 +3220,29 @@ namespace SnapMeasure
             return b;
         }
 
-        /// <summary>Small command icons for the editor's top bar, drawn as vectors at the exact size.</summary>
+        /// <summary>A padlock in a 16 × 16 box; open = its shackle stands loose.</summary>
+        public static void Padlock(Graphics g, Color ink, bool open)
+        {
+            float up = open ? 1.2f : 0f;
+            using (Pen pp = new Pen(ink, 1.6f))
+            using (SolidBrush lb = new SolidBrush(ink))
+            {
+                g.DrawArc(pp, 4.5f, 1.5f - up, 7f, 8f, 180f, 180f);
+                if (!open) g.DrawLine(pp, 4.5f, 5.5f, 4.5f, 8f);
+                g.DrawLine(pp, 11.5f, 5.5f - up, 11.5f, 8f);
+                g.FillRectangle(lb, 2.5f, 7.5f, 11f, 7.5f);
+                g.FillEllipse(Brushes.White, 7f, 9.5f, 2f, 2.5f);
+            }
+        }
+
+        static void Eye(Graphics g, Pen p, Brush pupil, float dx, float dy)
+        {
+            g.DrawBezier(p, 1f + dx, 8f + dy, 4f + dx, 2.8f + dy, 12f + dx, 2.8f + dy, 15f + dx, 8f + dy);
+            g.DrawBezier(p, 1f + dx, 8f + dy, 4f + dx, 13.2f + dy, 12f + dx, 13.2f + dy, 15f + dx, 8f + dy);
+            g.FillEllipse(pupil, 5.7f + dx, 5.7f + dy, 4.6f, 4.6f);
+        }
+
+        /// <summary>Small command icons for the editor's top bar and the right-click menu, drawn as vectors at the exact size.</summary>
         public static Bitmap Cmd(string name, int size)
         {
             Bitmap b = new Bitmap(size, size, PixelFormat.Format32bppArgb);
@@ -3416,16 +3438,90 @@ namespace SnapMeasure
                             g.DrawLine(pb, 6f, 3.5f, 6f, 8.5f); g.DrawLine(pb, 3.5f, 6f, 8.5f, 6f);
                             break;
                         case "lock":
-                            // padlock: shackle and body with a keyhole
-                            using (Pen pp = new Pen(ink, 1.6f))
-                            using (SolidBrush lb = new SolidBrush(ink))
+                        case "unlock":
+                            Padlock(g, ink, name == "unlock");
+                            break;
+                        // the canvas's right-click menu
+                        case "cut":         // scissors
+                            g.DrawLine(p, 4, 1.5f, 10.2f, 10.5f); g.DrawLine(p, 12, 1.5f, 5.8f, 10.5f);
+                            g.DrawEllipse(pb, 2, 10, 4.5f, 4.5f); g.DrawEllipse(pb, 9.5f, 10, 4.5f, 4.5f);
+                            break;
+                        case "duplicate":   // two sheets, the front one with a plus
+                            g.DrawRectangle(p, 1.5f, 1.5f, 9, 9);
+                            g.FillRectangle(Paper, 5, 5, 9.5f, 9.5f); g.DrawRectangle(p, 5, 5, 9.5f, 9.5f);
+                            using (Pen gp = new Pen(green, 1.7f)) { g.DrawLine(gp, 9.75f, 7, 9.75f, 12.5f); g.DrawLine(gp, 7, 9.75f, 12.5f, 9.75f); }
+                            break;
+                        case "delete":      // waste bin
+                            using (Pen rp = new Pen(red, 1.4f))
                             {
-                                g.DrawArc(pp, 4.5f, 1.5f, 7f, 8f, 180f, 180f);
-                                g.DrawLine(pp, 4.5f, 5.5f, 4.5f, 8f);
-                                g.DrawLine(pp, 11.5f, 5.5f, 11.5f, 8f);
-                                g.FillRectangle(lb, 2.5f, 7.5f, 11f, 7.5f);
-                                using (SolidBrush hole = new SolidBrush(Color.White)) g.FillEllipse(hole, 7f, 9.5f, 2f, 2.5f);
+                                g.DrawLine(rp, 2, 4, 14, 4); g.DrawLine(rp, 6, 2, 10, 2);
+                                g.DrawLines(rp, new[] { new PointF(3.5f, 4), new PointF(4.5f, 14.5f), new PointF(11.5f, 14.5f), new PointF(12.5f, 4) });
+                                g.DrawLine(rp, 6.7f, 6.5f, 6.9f, 12); g.DrawLine(rp, 9.3f, 6.5f, 9.1f, 12);
                             }
+                            break;
+                        case "picture":     // hills and sun
+                            g.FillRectangle(Paper, 1.5f, 2.5f, 13, 11); g.DrawRectangle(p, 1.5f, 2.5f, 13, 11);
+                            using (SolidBrush sun = new SolidBrush(amber)) g.FillEllipse(sun, 10, 4.2f, 3, 3);
+                            using (SolidBrush hill = new SolidBrush(green)) g.FillPolygon(hill, new[] { new PointF(2.2f, 12.8f), new PointF(6, 6.5f), new PointF(9, 10.8f), new PointF(10.5f, 9), new PointF(13.8f, 12.8f) });
+                            break;
+                        case "show":
+                            Eye(g, p, bb, 0, 0);
+                            break;
+                        case "hide":
+                            Eye(g, p, bb, 0, 0);
+                            using (Pen rp = new Pen(red, 1.8f)) g.DrawLine(rp, 2.5f, 14, 13.5f, 2);
+                            break;
+                        case "isolate":     // one solid shape, the others faint
+                            using (Pen d = new Pen(Color.FromArgb(150, ink), 1f)) { d.DashStyle = DashStyle.Dot; g.DrawRectangle(d, 1, 1, 5.5f, 5.5f); g.DrawRectangle(d, 9.5f, 9.5f, 5.5f, 5.5f); }
+                            g.FillEllipse(bb, 4.5f, 4.5f, 7, 7);
+                            break;
+                        case "similar":     // the same shape three times
+                            g.DrawRectangle(pb, 1.5f, 1.5f, 5, 5); g.DrawRectangle(pb, 9.5f, 1.5f, 5, 5); g.DrawRectangle(pb, 1.5f, 9.5f, 5, 5);
+                            g.DrawEllipse(p, 9.5f, 9.5f, 5, 5);
+                            break;
+                        case "selectall":
+                            using (Pen d = new Pen(ink, 1.2f)) { d.DashStyle = DashStyle.Dash; g.DrawRectangle(d, 1.5f, 1.5f, 13, 13); }
+                            g.FillRectangle(bb, 4.5f, 4.5f, 7, 7);
+                            break;
+                        case "resize":      // a small box growing to a big one
+                            g.DrawRectangle(p, 1.5f, 8.5f, 6, 6);
+                            using (Pen d = new Pen(ink, 1f)) { d.DashStyle = DashStyle.Dot; g.DrawRectangle(d, 1.5f, 1.5f, 13, 13); }
+                            g.DrawLine(pb, 8.5f, 7.5f, 12.5f, 3.5f); g.DrawLine(pb, 9, 3.5f, 12.5f, 3.5f); g.DrawLine(pb, 12.5f, 3.5f, 12.5f, 7);
+                            break;
+                        case "offset":      // an outline and its parallel copy
+                            g.DrawRectangle(p, 4.5f, 4.5f, 7, 7); g.DrawRectangle(pb, 1.2f, 1.2f, 13.6f, 13.6f);
+                            break;
+                        case "parallel":    // a line turned to follow another
+                            g.DrawLine(p, 1.5f, 13, 8.5f, 2); g.DrawLine(pb, 7.5f, 14, 14.5f, 3);
+                            break;
+                        case "subtract":    // a solid shape with a round opening
+                            using (GraphicsPath sp = new GraphicsPath()) { sp.AddRectangle(new RectangleF(1.5f, 1.5f, 13, 13)); sp.AddEllipse(4.5f, 4.5f, 7, 7); g.FillPath(bb, sp); }
+                            break;
+                        case "nodeadd":
+                        case "nodedel":     // a corner point, plus or minus
+                            g.DrawLine(p, 1, 13, 6, 8); g.DrawLine(p, 6, 8, 15, 13);
+                            g.FillRectangle(bb, 4, 6, 4.5f, 4.5f);
+                            using (Pen np = new Pen(name == "nodeadd" ? green : red, 1.8f)) { g.DrawLine(np, 10, 4, 15, 4); if (name == "nodeadd") g.DrawLine(np, 12.5f, 1.5f, 12.5f, 6.5f); }
+                            break;
+                        case "spread":      // three markers, even gaps
+                            g.FillEllipse(bb, 0.5f, 6, 4, 4); g.FillEllipse(bb, 6, 6, 4, 4); g.FillEllipse(bb, 11.5f, 6, 4, 4);
+                            g.DrawLine(p, 2.5f, 13, 13.5f, 13);
+                            break;
+                        case "opacity":     // half solid, half clear
+                            g.DrawEllipse(p, 1.5f, 1.5f, 13, 13); g.FillPie(bi, 1.5f, 1.5f, 13, 13, 90, 180);
+                            break;
+                        case "front":
+                        case "back":        // the blue sheet in front of, or behind, two others
+                            if (name == "back") g.FillRectangle(bb, 4, 4, 8, 8);
+                            g.FillRectangle(Paper, 1, 1, 6, 6); g.DrawRectangle(p, 1, 1, 6, 6);
+                            g.FillRectangle(Paper, 9, 9, 6, 6); g.DrawRectangle(p, 9, 9, 6, 6);
+                            if (name == "front") g.FillRectangle(bb, 4, 4, 8, 8);
+                            break;
+                        case "forward":
+                        case "backward":    // one step
+                            if (name == "backward") g.FillRectangle(bb, 1.5f, 1.5f, 8.5f, 8.5f);
+                            g.FillRectangle(Paper, 6, 6, 8.5f, 8.5f); g.DrawRectangle(p, 6, 6, 8.5f, 8.5f);
+                            if (name == "forward") g.FillRectangle(bb, 1.5f, 1.5f, 8.5f, 8.5f);
                             break;
                         case "actual":
                             g.DrawRectangle(p, 1.5f, 2.5f, 13, 11);

@@ -31,7 +31,6 @@ namespace SnapMeasure
             }
         }
 
-        public static bool HasSaved { get { try { return File.Exists(FilePath); } catch (Exception) { return false; } } }
 
         /// <summary>Writes the canvas's tool styles and numbering. Returns false (quietly) if the file can't be written.</summary>
         public static bool Save(Canvas cv)
