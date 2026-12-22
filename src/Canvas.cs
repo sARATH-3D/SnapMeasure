@@ -240,6 +240,7 @@ namespace SnapMeasure
                 if (creating != null && creating.IsPoly && tool != value) FinishPoly();
                 creating = null;
                 marquee = false;
+                perspPts = null;
                 Tool old = tool;
                 tool = value;
                 // the Focus tool always starts as a rectangular highlight box; a shape or mode picked on the style bar lasts while the tool is in use
@@ -542,6 +543,7 @@ namespace SnapMeasure
         {
             EndTextEdit(true);
             if (creating != null) { creating = null; Invalidate(); return; }
+            if (perspPts != null) { perspPts = null; Invalidate(); return; }
             if (undo.Count == 0) return;
             redo.Add(Snapshot());
             DocState s = undo[undo.Count - 1]; undo.RemoveAt(undo.Count - 1);
@@ -557,7 +559,7 @@ namespace SnapMeasure
             Restore(s);
         }
 
-        void FireDoc() { if (DocChanged != null) DocChanged(this, EventArgs.Empty); }
+        void FireDoc() { perspPts = null; if (DocChanged != null) DocChanged(this, EventArgs.Empty); }
         void FireSel() { if (SelectionChanged != null) SelectionChanged(this, EventArgs.Empty); }
 
         public void NotifyDocChanged() { FireDoc(); Invalidate(); }
@@ -615,6 +617,7 @@ namespace SnapMeasure
         {
             EndTextEdit(true);
             if (tool != Tool.Select) CurrentTool = Tool.Select;
+            HideAll = false;
             Sel.Clear();
             foreach (Shape s in Shapes) if (!HiddenByLock(s)) Sel.Add(s);
             FireSel(); Invalidate();
@@ -683,7 +686,8 @@ namespace SnapMeasure
             }
             PushUndo(Snapshot());
             Sel.Clear();
-            foreach (Shape s in list) { CopiedOrigin(s); s.Offset(dx, dy); Shapes.Add(s); Sel.Add(s); }
+            HideAll = false;
+            foreach (Shape s in list) { s.Locked = false; CopiedOrigin(s); s.Offset(dx, dy); Shapes.Add(s); Sel.Add(s); }
             KeepInside(list);
             if (tool != Tool.Select) CurrentTool = Tool.Select;
             FireDoc(); FireSel(); Invalidate();
@@ -832,7 +836,7 @@ namespace SnapMeasure
         /// <summary>A picture back to its real size (1 picture pixel = 1 pixel) and upright, around its middle.</summary>
         public void ResetPicture(Shape s)
         {
-            if (s == null || s.Kind != ShapeKind.Image || s.Img == null || s.Pts.Count < 2) return;
+            if (s == null || s.Locked || s.Kind != ShapeKind.Image || s.Img == null || s.Pts.Count < 2) return;
             EndTextEdit(true);
             PushUndo(Snapshot());
             PointF c = ShapeOps.Center(s);
@@ -861,7 +865,8 @@ namespace SnapMeasure
             PushUndo(Snapshot());
             List<Shape> src = SelInOrder();
             Sel.Clear();
-            foreach (Shape s in src) { Shape c = s.Clone(); c.ClearCache(); CopiedOrigin(c); c.Offset(12, 12); Shapes.Add(c); Sel.Add(c); }
+            HideAll = false;
+            foreach (Shape s in src) { Shape c = s.Clone(); c.Locked = false; c.ClearCache(); CopiedOrigin(c); c.Offset(12, 12); Shapes.Add(c); Sel.Add(c); }
             KeepInside(new List<Shape>(Sel));
             FireDoc(); FireSel(); Invalidate();
         }
@@ -1519,9 +1524,9 @@ namespace SnapMeasure
         {
             PointF c = Geo.Centroid(pts);
             Shape target = null;
-            if (CanHaveHoles(Selected) && HoleTargetContains(Selected, c)) target = Selected;
+            if (OpenToCutouts(Selected) && HoleTargetContains(Selected, c)) target = Selected;
             for (int i = Shapes.Count - 1; i >= 0 && target == null; i--)
-                if (CanHaveHoles(Shapes[i]) && HoleTargetContains(Shapes[i], c)) target = Shapes[i];
+                if (OpenToCutouts(Shapes[i]) && HoleTargetContains(Shapes[i], c)) target = Shapes[i];
             if (target == null)
             {
                 if (Message != null) Message("Draw the cut-out inside an area (M), a polygon (P) or a focus (H)");
@@ -1554,6 +1559,9 @@ namespace SnapMeasure
             if (s.Kind == ShapeKind.Highlight) return s.Pts.Count >= (s.IsFocusPoly ? 3 : 2);   // a focus (any form)
             return s.Pts.Count >= 3 && (s.Kind == ShapeKind.Area || (s.Kind == ShapeKind.Polygon && !s.IsOpenPath));
         }
+
+        // 1.6: a locked shape takes no new or removed openings
+        static bool OpenToCutouts(Shape s) { return CanHaveHoles(s) && !s.Locked; }
 
         /// <summary>Whether a cut-out drawn around p belongs to s: inside its outline (a focus: inside its form).</summary>
         static bool HoleTargetContains(Shape s, PointF p)
@@ -1718,7 +1726,7 @@ namespace SnapMeasure
         public void ClearCutouts()
         {
             Shape s = Selected;
-            if (s == null || s.Holes == null) return;
+            if (s == null || s.Locked || s.Holes == null) return;
             PushUndo(Snapshot());
             s.Holes = null;
             FireDoc(); Invalidate();
@@ -2065,6 +2073,7 @@ namespace SnapMeasure
 
         internal void AddNode(Shape s, int hole, int edge, PointF ip)
         {
+            if (s.Locked) return;
             PushUndo(Snapshot());
             List<PointF> pts = hole < 0 ? s.Pts : s.Holes[hole];
             pts.Insert(edge + 1, Geo.Project(ip, pts[edge], pts[(edge + 1) % pts.Count]));
@@ -2074,7 +2083,7 @@ namespace SnapMeasure
 
         internal void RemoveNode(Shape s, int hole, int index)
         {
-            if (!CanRemoveNode(s, hole)) return;
+            if (s.Locked || !CanRemoveNode(s, hole)) return;
             PushUndo(Snapshot());
             if (hole < 0) s.Pts.RemoveAt(index);
             else if (s.Holes[hole].Count > 3) s.Holes[hole].RemoveAt(index);
@@ -2114,7 +2123,7 @@ namespace SnapMeasure
             if (Sel.Exists(x => !x.Locked && x.Pts.Count >= 2)) add("Scale…", "", true, ScaleDialog);
             if (CanOffset(one)) add("Offset…", "", true, () => OffsetDialog(one));
             if (Sel.Count == 2 && CanSubtract(Sel[0]) && CanSubtract(Sel[1])) add("Subtract one shape from the other", "", true, SubtractSelection);
-            if (one != null && (one.IsPoly || one.Holes != null))
+            if (one != null && !one.Locked && (one.IsPoly || one.Holes != null))
             {
                 int hole, index;
                 if (NodeAt(one, ip, Tol + one.Width, false, out hole, out index))
@@ -2184,7 +2193,7 @@ namespace SnapMeasure
                 add(Elevation ? "Z value of the origin…" : "Origin coordinates…", "double-click", true, SetOriginValue);
                 add(Elevation ? "Show X and Y" : "Show Z only (elevation)", "", true, ToggleElevation);
             }
-            if (CanHaveHoles(one))
+            if (OpenToCutouts(one))
             {
                 if (one.Kind != ShapeKind.Area) m.Items.Add(new ToolStripSeparator());
                 add(one.Kind == ShapeKind.Area ? "Add a cut-out (opening)" : one.Kind == ShapeKind.Highlight ? "Add a cut-out" : "Add a cut-out (hollow section)", "X", true, () => CurrentTool = Tool.Cutout);
@@ -2382,7 +2391,7 @@ namespace SnapMeasure
             }
             Focus();
             PointF ip = ToImg(e.Location);
-            if (perspPts != null) { PerspectiveClick(ip, e.Button == MouseButtons.Left); return; }
+            if (perspPts != null && e.Button != MouseButtons.Middle && !(e.Button == MouseButtons.Left && spaceDown)) { PerspectiveClick(ip, e.Button == MouseButtons.Left); return; }
             if (tool != Tool.Select && tool != Tool.Crop) ip = Keep(ip);     // lock: new shapes start inside the picture
             bool shift = (ModifierKeys & Keys.Shift) != 0, ctrl = (ModifierKeys & Keys.Control) != 0;
 
@@ -2962,6 +2971,7 @@ namespace SnapMeasure
             {
                 marquee = false;
                 RectangleF r = Geo.Rect(marqA, marqB);
+                if (r.Width * Zoom > 3 || r.Height * Zoom > 3) HideAll = false;      // a box dragged over hidden shapes shows what it picks
                 if (r.Width * Zoom > 3 || r.Height * Zoom > 3)
                 {
                     foreach (Shape s in Shapes)

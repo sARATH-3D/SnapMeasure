@@ -2174,6 +2174,30 @@ namespace SnapMeasure
                       "10,10;90,20;80,90;0,70;|50x40 FFFF0000|True/900/2100/mm|True/cm|False");
             }
 
+            // 1.6: hide all, chain, lock guards, copies, offset too far, crossed corners
+            {
+                Shape a1 = Mk(cv, Tool.Area, 300, 300, 400, 300, 400, 400, 300, 400);
+                cv.Sel.Clear(); cv.ToggleHideAll();
+                cv.SelectAll();
+                string h1 = (!cv.HideAll) + "";
+                cv.Sel.Clear(); cv.Sel.Add(a1); cv.ToggleShapeLock();
+                cv.AddNode(a1, -1, 0, new PointF(350, 300));
+                cv.RemoveNode(a1, -1, 0);
+                string h2 = a1.Pts.Count + "";
+                cv.DuplicateSelection();
+                Shape dup = cv.Sel[0];
+                string h3 = (dup != a1 && !dup.Locked) + "";
+                cv.Shapes.Remove(dup); cv.Shapes.Remove(a1); cv.Sel.Clear();
+                PointF[] sq = { new PointF(0, 0), new PointF(100, 0), new PointF(100, 100), new PointF(0, 100) };
+                string h4 = (Canvas.OffsetPath(sq, true, -80) == null) + "";
+                string h5 = (Canvas.QuadMatrix(new[] { new PointF(0, 0), new PointF(100, 100), new PointF(100, 0), new PointF(0, 90) }) == null) + "";
+                check("1.6 guards", h1 + "|" + h2 + "|" + h3 + "|" + h4 + "|" + h5, "True|4|True|True|True");
+                Shape d1 = Mk(cv, Tool.Dimension, 100, 500, 200, 500); d1.Text = "label";
+                Shape nx = Canvas.ChainStart(d1);
+                check("1.6 chain starts at the last end", nx.Pts.Count + "|" + nx.Pts[0].X + "|" + nx.Pts[1].X + "|" + nx.Text.Length, "2|200|200|0");
+                cv.Shapes.Remove(d1);
+            }
+
             // area tool, Closed unticked: the area becomes an open length (kept through saving) and comes back when ticked
             {
                 Shape ao = Mk(cv, Tool.Area, 600, 500, 800, 500, 800, 650, 600, 650); ao.Mode = 2;

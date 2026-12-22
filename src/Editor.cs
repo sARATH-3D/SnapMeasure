@@ -218,7 +218,7 @@ namespace SnapMeasure
             Controls.Add(bar);
             Controls.Add(status);
 
-            cv.DocChanged += (s, e) => { dirty = true; editablePath = null; RefreshMeasurements(); UpdateUndo(); LoadMarker(); UpdateGuide(); };
+            cv.DocChanged += (s, e) => { dirty = true; editablePath = null; RefreshMeasurements(); UpdateUndo(); LoadScale(); LoadMarker(); UpdateGuide(); };
             cv.SelectionChanged += (s, e) => { LoadStyle(); SyncListSelection(); UpdateGuide(); };
             cv.StateChanged += (s, e) => UpdateGuide();
             cv.ToolChanged += (s, e) => { SyncToolButtons(); LoadStyle(); };

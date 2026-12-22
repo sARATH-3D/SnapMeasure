@@ -90,6 +90,12 @@ namespace SnapMeasure
         /// <summary>Square (0,0)-(1,1) → the quad q0 q1 q2 q3 (top-left, top-right, bottom-right, bottom-left), as 3 × 3 matrix rows a b c / d e f / g h 1.</summary>
         internal static double[] QuadMatrix(PointF[] q)
         {
+            // top-left, top-right, bottom-right, bottom-left turn the same way (clockwise on screen) at every corner: not crossed, not mirrored
+            for (int i = 0; i < 4; i++)
+            {
+                PointF a = q[i], b = q[(i + 1) % 4], c = q[(i + 2) % 4];
+                if ((double)(b.X - a.X) * (c.Y - b.Y) - (double)(b.Y - a.Y) * (c.X - b.X) <= 0) return null;
+            }
             double x0 = q[0].X, y0 = q[0].Y, x1 = q[1].X, y1 = q[1].Y, x2 = q[2].X, y2 = q[2].Y, x3 = q[3].X, y3 = q[3].Y;
             double sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3;
             double g = 0, h = 0;
@@ -177,7 +183,10 @@ namespace SnapMeasure
             if (crop.HasValue) for (int i = 0; i < 4; i++) q[i] = new PointF(q[i].X - crop.Value.X, q[i].Y - crop.Value.Y);
             m = QuadMatrix(q);
             double[] inv = Inv3(m);
-            Bitmap nb = WarpQuad(Image, m, (int)ow, (int)oh);
+            Bitmap nb;
+            Cursor.Current = Cursors.WaitCursor;                      // a big picture takes a second or two
+            try { nb = WarpQuad(Image, m, (int)ow, (int)oh); }
+            finally { Cursor.Current = Cursors.Default; }
             Func<PointF, PointF> map = p =>
             {
                 double w = inv[6] * p.X + inv[7] * p.Y + inv[8];
@@ -221,11 +230,16 @@ namespace SnapMeasure
         void ChainNext(Shape c)
         {
             if (!ChainDims || c.Kind != ShapeKind.Dimension || creating != null || c.Pts.Count < 2) return;
+            creating = ChainStart(c);
+        }
+
+        internal static Shape ChainStart(Shape c)
+        {
             Shape n = c.Clone();
             PointF e = c.Pts[1];
             n.Pts = new List<PointF> { e, e };
             n.Locked = false; n.Text = ""; n.ClearCache();
-            creating = n;
+            return n;
         }
 
         // ---------- Offset ----------
@@ -279,6 +293,13 @@ namespace SnapMeasure
                 float m = Math.Min(4f, 2f / k);                                      // mitre factor, capped at 4
                 res.Add(new PointF(p.X + sx * dd * m / 2f, p.Y + sy * dd * m / 2f));
             }
+            // too far: an edge of the closed outline would point backwards (the shape folded over itself)
+            if (closed)
+                for (int i = 0; i < n; i++)
+                {
+                    int j = (i + 1) % n;
+                    if ((res[j].X - res[i].X) * (src[j].X - src[i].X) + (res[j].Y - res[i].Y) * (src[j].Y - src[i].Y) <= 0) return null;
+                }
             return res;
         }
 
@@ -297,12 +318,7 @@ namespace SnapMeasure
             }
             double px = v / Scale.Upp;
             List<PointF> np = OffsetPath(s.Pts, closed, px);
-            if (np == null) { if (Message != null) Message("This shape cannot be offset"); return; }
-            if (closed && v < 0 && (Math.Sign(Geo.SignedArea(np)) != Math.Sign(Geo.SignedArea(s.Pts)) || Math.Abs(Geo.SignedArea(np)) < 1.0))
-            {
-                if (Message != null) Message("Too far inside – the shape would vanish");
-                return;
-            }
+            if (np == null) { if (Message != null) Message(closed && v < 0 ? "Too far inside – the shape would vanish" : "This shape cannot be offset"); return; }
             Shape c = s.Clone();
             c.Pts = np; c.Holes = null; c.Locked = false; c.LabelOffset = PointF.Empty;
             c.ClearCache();

@@ -203,6 +203,7 @@ namespace SnapMeasure
         List<PointF[]> DrawnSegments()
         {
             List<PointF[]> segs = new List<PointF[]>();
+            if (HideAll) return segs;
             foreach (Shape s in Shapes)
             {
                 if (s == creating || (Sel.Contains(s) && (dragH.HasValue || dragBody))) continue;
@@ -215,6 +216,7 @@ namespace SnapMeasure
         List<List<PointF>> DrawnCurves()
         {
             List<List<PointF>> r = new List<List<PointF>>();
+            if (HideAll) return r;
             foreach (Shape s in Shapes)
             {
                 if (s == creating || (Sel.Contains(s) && (dragH.HasValue || dragBody)) || s.Pts.Count < 2 || s.IsMarkerPen || !Geometry(s.Kind)) continue;
@@ -554,6 +556,7 @@ namespace SnapMeasure
                 m.Sort((a, b) => across ? a.Pts[0].X.CompareTo(b.Pts[0].X) : a.Pts[0].Y.CompareTo(b.Pts[0].Y));
                 for (int i = 1; i < m.Count - 1; i++)
                 {
+                    if (m[i].Locked) continue;
                     PointF p = m[i].Pts[0];
                     if (across) m[i].Offset(minX + (maxX - minX) * i / (m.Count - 1) - p.X, 0);
                     else m[i].Offset(0, minY + (maxY - minY) * i / (m.Count - 1) - p.Y);
@@ -562,10 +565,11 @@ namespace SnapMeasure
             else
                 foreach (Shape s in m)
                 {
+                    if (s.Locked) continue;
                     if (mode == 0) s.Offset(0, at.Y - s.Pts[0].Y);
                     else s.Offset(at.X - s.Pts[0].X, 0);
                 }
-            KeepInside(m);
+            KeepInside(m.FindAll(x => !x.Locked));
             FireDoc(); Invalidate();
         }
 

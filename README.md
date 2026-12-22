@@ -26,6 +26,16 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
 
 **See it in 40 seconds:** [the trailer](docs/SnapMeasure-trailer.mp4) · **New to SnapMeasure?** Read the [Quick user guide](docs/USER-GUIDE.md).
 
+**What's new in 1.6 (not released yet):**
+
+* **Lock shape:** right-click → Lock shape. A locked shape cannot be moved, resized or deleted.
+* **Hide all shapes:** Ctrl+Shift+H shows the bare picture. Saving and copying still include the shapes.
+* **Scale shape:** right-click → Scale… (percent), or drag a corner of the dashed box (Shift keeps the shape, Alt scales from the centre).
+* **Chain dimensions:** with the Dimension tool, right-click → Chain dimensions. Each one starts where the last ended.
+* **Offset:** right-click an area, polygon or line → Offset… for a parallel copy (negative = inside).
+* **Subtract:** select two areas, one inside the other → Subtract one shape from the other.
+* **Correct perspective:** Adjust → Correct perspective…, click the 4 corners of a rectangle and type its real size. The photo is made flat and the scale is set.
+
 **What's new in 1.5.2:**
 
 * **Fewer "not responding" freezes:** while Windows opens or renders a PDF or reads text, SnapMeasure now keeps answering instead of freezing the window. If Windows is really stuck, press Esc to stop waiting (a hint shows after 5 seconds).
