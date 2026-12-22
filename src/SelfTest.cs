@@ -1310,14 +1310,15 @@ namespace SnapMeasure
                     check("Select similar: same type, marker series apart", got, "2;1;2;");
                 }
                 {
-                    string[] en = { "Cut", "Copy", "Delete", "Strike out", "Swap start / end heads", "Label…" };
+                    string[] en = { "Cut", "Delete", "Lock shape", "Scale…", "Select similar", "Align parallel to…", "Close shape", "Add a cut-out", "Label…" };
                     string keyed = string.Join("|", Canvas.MenuLetters(en, en, true));
-                    check("Menu letters: one each, fixed ones first", keyed, "Cu&t|&Copy|De&lete|Strike &out|Swap start / &end heads|La&bel…");
-                    check("Menu letters in other languages go in brackets", string.Join("|", Canvas.MenuLetters(new[] { "Copy", "Label…" }, new[] { "복사", "라벨…" }, false)), "복사 (&C)|라벨 (&B)…");
+                    check("Menu letters: one each, none beside a Ctrl key, the upper of two keeps it", keyed, "Cut|&Delete|&Lock shape|&Scale…|Select si&milar|&Align parallel to…|&Close shape|Add a cut-out|Lab&el…");
+                    check("Menu letters in other languages go in brackets", string.Join("|", Canvas.MenuLetters(new[] { "Copy", "Label…" }, new[] { "복사", "라벨…" }, false)), "복사|라벨 (&E)…");
                     check("Menu letters in Spanish: underlined in the word, never in brackets",
-                          string.Join("|", Canvas.MenuLetters(new[] { "Cut", "Copy", "Bring forward" }, new[] { "Cortar", "Copiar", "Traer adelante" }, true, true)), "Cor&tar|&Copiar|T&raer adelante");
-                    check("Menu letters in English unchanged: a spare letter in brackets",
-                          string.Join("|", Canvas.MenuLetters(new[] { "Cut", "Delete", "Flip" }, new[] { "Cut", "Delete", "Flip" }, true)), "Cu&t|De&lete|Flip (&E)");
+                          string.Join("|", Canvas.MenuLetters(new[] { "Cut", "Delete", "Scale…", "Isolate" }, new[] { "Cortar", "Eliminar", "Escalar…", "Aislar" }, true, true)), "Cortar|Eliminar|E&scalar…|A&islar");
+                    string odd = "";
+                    foreach (KeyValuePair<string, char> l in Canvas.Letters) if (l.Key.IndexOf(l.Value.ToString(), StringComparison.OrdinalIgnoreCase) < 0) odd += l.Key + " ";
+                    check("Menu letters: each is in the command's own name", odd, "");
                     using (Panel pg = new Panel())
                     {
                         Label ml = new Label { AutoSize = true, Location = new Point(10, 10), Text = "Carpeta de guardado muy larga" };
@@ -1338,9 +1339,27 @@ namespace SnapMeasure
                     typeof(Canvas).GetMethod("ShowContextMenu", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(mc, new object[] { new Point(20, 20), new PointF(40, 10) });
                     Application.DoEvents();
                     System.Reflection.MethodInfo press = typeof(ContextMenuStrip).GetMethod("ProcessMnemonic", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-                    press.Invoke(mc.LastMenu, new object[] { 's' });
+                    press.Invoke(mc.LastMenu, new object[] { 'm' });
                     Application.DoEvents();
-                    check("Right-click, then S selects similar", mc.Sel.Count.ToString(), "2");
+                    check("Right-click, then M selects similar", mc.Sel.Count.ToString(), "2");
+                    // a letter without a command (Cut has none) changes nothing; G opens Arrange, whose own letters then work
+                    mc.Sel.Clear(); mc.Sel.Add(mc.Shapes[0]);
+                    Shape first = mc.Shapes[0];
+                    System.Reflection.MethodInfo open = typeof(Canvas).GetMethod("ShowContextMenu", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                    open.Invoke(mc, new object[] { new Point(20, 20), new PointF(40, 10) });
+                    Application.DoEvents();
+                    press.Invoke(mc.LastMenu, new object[] { 'c' });
+                    Application.DoEvents();
+                    string kept = mc.Shapes.Count + "," + mc.Shapes.IndexOf(first);
+                    if (!mc.LastMenu.Visible) { open.Invoke(mc, new object[] { new Point(20, 20), new PointF(40, 10) }); Application.DoEvents(); }
+                    ToolStripMenuItem arrange = null;
+                    foreach (ToolStripItem i in mc.LastMenu.Items) if (i.Text == "Arran&ge") arrange = (ToolStripMenuItem)i;
+                    press.Invoke(mc.LastMenu, new object[] { 'g' });
+                    Application.DoEvents();
+                    bool opened = arrange.DropDown.Visible;
+                    typeof(ToolStripDropDown).GetMethod("ProcessMnemonic", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(arrange.DropDown, new object[] { 'f' });
+                    Application.DoEvents();
+                    check("Right-click, G, then F brings to front", kept + "|" + opened + "|" + mc.Shapes.IndexOf(first), "2,0|True|1");
                 }
                 using (Canvas dk = new Canvas())
                 {

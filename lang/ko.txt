@@ -1012,3 +1012,4 @@ A flat line cannot be closed – it needs three points that go round an area	납
 {0} was saved by another window or program since you opened it here. Overwrite those changes?	{0}을(를) 여기서 연 뒤에 다른 창이나 프로그램에서 저장했습니다. 그 변경 내용을 덮어쓸까요?
 Overwrite	덮어쓰기
 outline crosses itself	윤곽선이 서로 교차함
+Arrange	순서

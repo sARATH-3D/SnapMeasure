@@ -2305,10 +2305,16 @@ namespace SnapMeasure
                 m.Items.Add(op);
             }
             m.Items.Add(new ToolStripSeparator());
-            add("Bring to front", "Ctrl+Shift+]", any, () => Order(0));
-            add("Bring forward", "Ctrl+]", any, () => Order(1));
-            add("Send backward", "Ctrl+[", any, () => Order(2));
-            add("Send to back", "Ctrl+Shift+[", any, () => Order(3));
+            ToolStripMenuItem arr = add("Arrange", "", any, () => { });
+            arr.DropDown.Font = m.Font;
+            arr.DropDown.ImageScalingSize = m.ImageScalingSize;
+            arr.DropDownItems.AddRange(new ToolStripItem[]
+            {
+                add("Bring to front", "Ctrl+Shift+]", any, () => Order(0)),
+                add("Bring forward", "Ctrl+]", any, () => Order(1)),
+                add("Send backward", "Ctrl+[", any, () => Order(2)),
+                add("Send to back", "Ctrl+Shift+[", any, () => Order(3))
+            });
             m.Items.Add(new ToolStripSeparator());
             add("Select all", "Ctrl+A", shown, SelectAll);
             if (CropRect.HasValue) add("Remove crop", "", true, RemoveCrop);
@@ -2329,14 +2335,18 @@ namespace SnapMeasure
                 foreach (Image ic in icons) ic.Dispose();
                 mf.Dispose();
             }));
-            List<ToolStripMenuItem> rows = new List<ToolStripMenuItem>();
-            foreach (ToolStripItem i in m.Items) if (i is ToolStripMenuItem) rows.Add((ToolStripMenuItem)i);
-            string[] english = rows.ConvertAll(x => x.Text).ToArray();
+            // each menu has its own set of letters
+            ToolStrip[] menus = { m, iso.DropDown, arr.DropDown };
+            List<ToolStripMenuItem>[] rows = Array.ConvertAll(menus, x => { List<ToolStripMenuItem> r = new List<ToolStripMenuItem>(); foreach (ToolStripItem i in x.Items) if (i is ToolStripMenuItem) r.Add((ToolStripMenuItem)i); return r; });
+            string[][] english = Array.ConvertAll(rows, r => r.ConvertAll(x => x.Text).ToArray());
             Lang.Apply(m.Items);
-            string[] keyed = MenuLetters(english, rows.ConvertAll(x => x.Text).ToArray(), Lang.Code == "en" || Lang.OwnLetters, Lang.OwnLetters);
-            for (int i = 0; i < rows.Count; i++) rows[i].Text = keyed[i];
-            // the letters stay underlined: Windows would hide them until Alt is pressed
-            m.Renderer = Theme.Dark ? (ToolStripRenderer)new DarkKeysRenderer() : new KeysRenderer();
+            for (int k = 0; k < menus.Length; k++)
+            {
+                string[] keyed = MenuLetters(english[k], rows[k].ConvertAll(x => x.Text).ToArray(), Lang.Code == "en" || Lang.OwnLetters, Lang.OwnLetters);
+                for (int i = 0; i < keyed.Length; i++) rows[k][i].Text = keyed[i];
+                // the letters stay underlined: Windows would hide them until Alt is pressed
+                menus[k].Renderer = Theme.Dark ? (ToolStripRenderer)new DarkKeysRenderer() : new KeysRenderer();
+            }
             LastMenu = m;
             m.Show(this, at);
         }
@@ -2359,19 +2369,29 @@ namespace SnapMeasure
             { "Show X and Y", Tool.Coord }, { "Show Z only (elevation)", Tool.Coord },
             { "Add a cut-out (opening)", Tool.Cutout }, { "Add a cut-out", Tool.Cutout }, { "Add a cut-out (hollow section)", Tool.Cutout }, { "Remove cut-outs", "nodedel" },
             { "Reset picture (real size, not rotated)", "actual" },
-            { "Bring to front", "front" }, { "Bring forward", "forward" }, { "Send backward", "backward" }, { "Send to back", "back" },
+            { "Arrange", "front" }, { "Bring to front", "front" }, { "Bring forward", "forward" }, { "Send backward", "backward" }, { "Send to back", "back" },
             { "Select all", "selectall" }, { "Remove crop", Tool.Crop }, { "Clear guides", "rulers" }
         };
 
-        static readonly Dictionary<string, char> FixedLetters = new Dictionary<string, char>
+        /// <summary>The letter key of each right-click command: one of its own name, the first where possible. Commands that show a
+        /// Ctrl key have none. Where two share a letter they are not normally in one menu; if they are, the upper one has it.</summary>
+        internal static readonly Dictionary<string, char> Letters = new Dictionary<string, char>
         {
-            { "Cut", 'T' }, { "Copy", 'C' }, { "Paste here", 'P' }, { "Paste picture here", 'I' }, { "Duplicate", 'D' }, { "Delete", 'L' },
-            { "Select similar", 'S' }, { "Label…", 'B' }, { "Label the letter series…", 'B' }, { "Label the number series…", 'B' },
-            { "Bring to front", 'F' }, { "Bring forward", 'W' }, { "Send backward", 'N' }, { "Send to back", 'K' }, { "Select all", 'A' }
+            { "Paste picture here", 'P' }, { "Delete", 'D' }, { "Lock shape", 'L' }, { "Unlock shape", 'L' }, { "Isolate", 'I' }, { "Arrange", 'G' },
+            { "Isolate shapes", 'I' }, { "Hide shapes", 'H' }, { "Hide all shapes", 'A' }, { "Show all shapes", 'S' },
+            { "Bring to front", 'F' }, { "Bring forward", 'W' }, { "Send backward", 'B' }, { "Send to back", 'K' },
+            { "Select similar", 'M' }, { "Scale…", 'S' }, { "Offset…", 'O' }, { "Align parallel to…", 'A' }, { "Subtract inner shapes", 'B' }, { "Close shape", 'C' },
+            { "Add node here", 'N' }, { "Remove node", 'N' },
+            { "Add a cut-out (opening)", 'C' }, { "Add a cut-out", 'C' }, { "Add a cut-out (hollow section)", 'C' }, { "Remove cut-outs", 'R' },
+            { "Label…", 'E' }, { "Label the letter series…", 'E' }, { "Label the number series…", 'E' }, { "Change the symbol…", 'E' }, { "Edit note…", 'E' }, { "Edit stamp text…", 'E' },
+            { "Chain dimensions (each starts where the last ended)", 'C' }, { "Check calibration…", 'K' }, { "Start head", 'T' }, { "End head", 'H' }, { "Flip", 'F' },
+            { "Align markers level", 'V' }, { "Align markers upright", 'U' }, { "Space markers evenly", 'E' },
+            { "Make this point the origin (0,0)", 'O' }, { "Origin coordinates…", 'C' }, { "Z value of the origin…", 'Z' }, { "Show Z only (elevation)", 'Z' }, { "Show X and Y", 'X' },
+            { "Strike out", 'K' }, { "Reset picture (real size, not rotated)", 'R' }, { "Picture opacity", 'O' }, { "Remove crop", 'V' }
         };
 
-        /// <summary>The menu texts with a different letter key (&amp;) each. Common commands keep the same letter in every menu;
-        /// other languages show it in brackets after the words, as Windows does. own (Spanish): a letter of the shown words, or none.</summary>
+        /// <summary>The menu texts with their letter key (&amp;). Other languages show it in brackets after the words, as Windows does.
+        /// own (Spanish): a letter of the shown words, or none.</summary>
         internal static string[] MenuLetters(string[] english, string[] shown, bool inline, bool own = false)
         {
             char[] key = new char[english.Length];
@@ -2379,20 +2399,19 @@ namespace SnapMeasure
             for (int i = 0; i < english.Length; i++)
             {
                 char c;
-                if (FixedLetters.TryGetValue(english[i], out c) && used.IndexOf(c) < 0 &&
+                if (Letters.TryGetValue(english[i], out c) && used.IndexOf(c) < 0 &&
                     (!own || shown[i].IndexOf(c.ToString(), StringComparison.OrdinalIgnoreCase) >= 0)) { key[i] = c; used += c; }
             }
-            for (int i = 0; i < english.Length; i++)
+            for (int i = 0; own && i < english.Length; i++)
             {
-                if (key[i] != 0) continue;
-                // the first letter of a word, else any letter of the text, else any free one
-                string src = own ? shown[i] : english[i], initials = "";
-                foreach (string w in src.Split(' ')) if (w.Length > 0) initials += w[0];
-                foreach (char raw in initials + src + (own ? "" : "ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
+                if (key[i] != 0 || !Letters.ContainsKey(english[i]) || english[i] == "Delete") continue;      // Delete: no letter that changes from menu to menu
+                // the first letter of a word, else any letter of the text
+                string initials = "";
+                foreach (string w in shown[i].Split(' ')) if (w.Length > 0) initials += w[0];
+                foreach (char raw in initials + shown[i])
                 {
                     char c = char.ToUpperInvariant(raw);
-                    // a common command's letter is never lent out, so it means the same in every menu
-                    if (c < 'A' || c > 'Z' || used.IndexOf(c) >= 0 || FixedLetters.ContainsValue(c)) continue;
+                    if (c < 'A' || c > 'Z' || used.IndexOf(c) >= 0) continue;
                     key[i] = c; used += c;
                     break;
                 }

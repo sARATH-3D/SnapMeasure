@@ -38,7 +38,7 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
 * **Subtract:** select an area, polygon or focus and one or more closed shapes inside it → right-click → Subtract inner shapes.
 * **Align parallel:** right-click a side of a line, polyline, polygon, area or rectangle → Align parallel to…, then click a line or side of another shape. The shape turns until the two are parallel; `Shift`+click also moves it onto that line.
 * **Close shape:** right-click an open polyline, length or perimeter → Close shape joins its last point to the first.
-* **Icons in the right-click menu.**
+* **Right-click menu:** icons, and new letter keys taken from each command's own name (`L` lock, `S` scale, `O` offset, `D` delete …). Commands that show a Ctrl key have no letter any more. Bring to front, Send to back and their steps are now under *Arrange*.
 * **Correct perspective:** Adjust → Correct perspective…, click the 4 corners of a rectangle and type its real size. The photo is made flat and the scale is set. Rectangles and ovals follow the photo as outlines; blur and pixelate become part of the picture, so nothing hidden shows again.
 * **Fixed:** small radius and arc measurements far from the picture's top-left corner are exact; long thin rectangles keep their height after Correct perspective;
   an area whose outline crosses itself is marked in the list; Ctrl+S asks before it writes over a project that another window has saved;
@@ -419,8 +419,8 @@ on white, grid paper, transparent or black.
 
 ## Selecting, copy / paste and draw order
 * Click to select. **Shift+click** or **drag a box** selects several shapes; `Ctrl+A` selects all.
-* **Right-click** gives Cut, Copy, Paste here, Duplicate, Delete, Bring to front, Bring forward, Send backward, Send to back,
-  Select all, Remove crop and Clear guides.
+* **Right-click** gives Cut, Copy, Paste here, Duplicate, Delete, Arrange ▸ (Bring to front, Bring forward, Send backward, Send to back),
+  Select all, Remove crop and Clear guides. Press the underlined letter of a command to choose it.
 * `Ctrl+C` / `Ctrl+X` / `Ctrl+V` copy, cut and paste **shapes**, even into another editor window. `Ctrl+D` duplicates.
   With nothing selected, `Ctrl+C` copies the whole image.
 * Draw order: `Ctrl+]` brings a shape forward, `Ctrl+[` sends it backward. Add `Shift` for front / back.
