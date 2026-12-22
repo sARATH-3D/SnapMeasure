@@ -1819,6 +1819,7 @@ namespace SnapMeasure
         protected override void OnShown(EventArgs e)
         {
             if (StartPosition == FormStartPosition.CenterParent && Owner != null) CenterToParent();   // after any change of screen
+            else if (StartPosition == FormStartPosition.CenterScreen) CenterToScreen();
             shown = true;
             base.OnShown(e);
         }
@@ -2847,6 +2848,7 @@ namespace SnapMeasure
             Func<float, int> S = v => (int)Math.Round(v * k);
             using (Form f = Base("Open PDF page", k, 380, 150))
             {
+                if (owner == null) f.StartPosition = FormStartPosition.CenterScreen;
                 Label l1 = new Label(); l1.AutoSize = true; l1.UseMnemonic = false;
                 l1.Text = System.IO.Path.GetFileName(file) + "  –  " + pages + " page" + (pages == 1 ? "" : "s");
                 l1.MaximumSize = new Size(S(356), 0);

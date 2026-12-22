@@ -342,6 +342,47 @@ namespace SnapMeasure
             }
         }
 
+        /// <summary>From the 1.6 hand test: the PDF page window opens in the middle of the screen, and the side panel gives the keyboard back.</summary>
+        static void V16HandTest(Action<string, string, string> check)
+        {
+            string seen = "not shown";
+            using (EditorForm f = new EditorForm(Canvas.BlankImage(200, 150, Color.White), "panel"))
+            using (System.Windows.Forms.Timer t = new System.Windows.Forms.Timer { Interval = 200 })
+            {
+                t.Tick += (s, e) =>
+                {
+                    foreach (Form d in Application.OpenForms)
+                        if (d.Text == Lang.T("Open PDF page") || d.Text == Lang.T("Drawing scales"))
+                        {
+                            Rectangle a = Screen.FromControl(d).WorkingArea;
+                            seen = (Math.Abs(d.Left + d.Width / 2 - a.Left - a.Width / 2) < 20 && Math.Abs(d.Top + d.Height / 2 - a.Top - a.Height / 2) < 20) ? "middle" : d.Bounds + " on " + a;
+                            d.DialogResult = DialogResult.Cancel;
+                            return;
+                        }
+                };
+                t.Start();
+                int page, dpi;
+                Dialogs.PdfPage(null, "plan.pdf", 3, out page, out dpi);
+                check("Open PDF page without a window: middle of the screen", seen, "middle");
+
+                f.StartPosition = FormStartPosition.Manual; f.Location = new Point(0, -20000); f.ShowInTaskbar = false;
+                f.Show();
+                Application.DoEvents();
+                Button b = null;
+                Action<Control> find = null;
+                find = c => { foreach (Control x in c.Controls) { if (x is Button && x.Text == Lang.T("Drawing scales…")) b = (Button)x; find(x); } };
+                find(f);
+                b.Select();
+                seen = "not shown";
+                b.PerformClick();
+                Application.DoEvents();
+                Control at = f;
+                while (at is ContainerControl && ((ContainerControl)at).ActiveControl != null) at = ((ContainerControl)at).ActiveControl;
+                check("Drawing scales: tool keys work once it closes", (seen != "not shown") + " " + (at == f.CanvasControl), "True True");
+                f.Close();
+            }
+        }
+
         /// <summary>When the Print Screen hint shows: the Windows switch (on, off, never set) with the build, the keys, seen and Hide.</summary>
         static void V143PrtSc(Action<string, string, string> check)
         {
@@ -4057,6 +4098,7 @@ namespace SnapMeasure
             V143Settings(check, dir);
             V143Egg(check, dir);
             V143PrtSc(check);
+            V16HandTest(check);
             V143PrtScAbout(check, dir);
             V143FillCap(check);
             V143Ini(check);

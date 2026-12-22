@@ -1728,7 +1728,7 @@ namespace SnapMeasure
             finally { fittingStyle = false; }
         }
 
-        /// <summary>After using a style-bar control, give the keyboard back to the canvas so tool keys (V, T, K …) work at once.</summary>
+        /// <summary>After using a control of the style bar or the side panel, give the keyboard back to the canvas so tool keys (V, T, K …) work at once.</summary>
         void ReturnFocusToCanvas(Control root)
         {
             foreach (Control c in root.Controls)
@@ -1930,6 +1930,7 @@ namespace SnapMeasure
             bCopyT.Size = new Size(S(236), S(28));
             bCopyT.Click += (s, e) => CopyAllText();
             f.Controls.Add(bCopyT);
+            ReturnFocusToCanvas(f);
 
             outer.Controls.Add(f);
             outer.Controls.Add(grip);      // added last = docked first: the grip takes the left edge, the lists fill the rest
