@@ -585,8 +585,10 @@ namespace SnapMeasure
             // 1.4.2: menus show names only; the shortcut is in the tooltip
             MenuItem(img, "Extend canvas…", "extend", (s, e) => ExtendCanvas()).ToolTipText =
                 Lang.T("Ctrl+Plus = 10 px more room · Ctrl+Minus = 10 px less (never cuts the picture)");
+            MenuItem(img, "Correct perspective…", "extend", (s, e) => { if (cv.Image != null) { cv.BeginPerspective(); Flash(Lang.T("Click the 4 corners of a rectangle: top-left, top-right, bottom-right, bottom-left (Esc cancels)")); } }).ToolTipText =
+                Lang.T("Makes a slanted photo flat, then sets the scale from the real size of a rectangle in it");
             img.DropDownItems.Add(new ToolStripSeparator());
-            ToolStripMenuItem miGray = MenuItem(img, "Grayscale", "gray", (s, e) => cv.ImageOp("gray"));
+            ToolStripMenuItem miGray =MenuItem(img, "Grayscale", "gray", (s, e) => cv.ImageOp("gray"));
             miGray.ToolTipText = "Ctrl+G";
             img.DropDownOpening += (s, e) => miGray.Checked = cv.IsGray;      // a switch: ticked while the picture is gray, click again for colour
             MenuItem(img, "Invert colours", "invert", (s, e) => cv.ImageOp("invert")).ToolTipText = "Ctrl+I";
@@ -3919,6 +3921,7 @@ namespace SnapMeasure
                 // 1.4.2: Ctrl+I = invert, Ctrl+G = grayscale (in a text box Ctrl+I stays italic)
                 case Keys.Control | Keys.I: if (!inText) { cv.ImageOp("invert"); Flash(Lang.T("Colours inverted (Ctrl+Z undoes it)")); return true; } break;
                 case Keys.Control | Keys.G: if (!inText) { cv.ImageOp("gray"); if (cv.Image != null) Flash(Lang.T(cv.IsGray ? "Grayscale (Ctrl+G again switches it off)" : "Grayscale off")); return true; } break;
+                case Keys.Control | Keys.Shift | Keys.H: if (!inText && cv.Shapes.Count > 0) { cv.ToggleHideAll(); return true; } break;
                 case Keys.Control | Keys.F: if (!inText) { ShowFind(false); return true; } break;
                 case Keys.Control | Keys.H: if (!inText) { ShowFind(true); return true; } break;
                 case Keys.Control | Keys.K: if (!cv.IsEditingText && !textListEditing) { FocusSearch(); return true; } break;

@@ -111,6 +111,7 @@ namespace SnapMeasure
         public int Form;             // HighlightForm for Highlight shapes
         public bool Frame;           // Text: draw a frame round the text in the line colour and width
         public int Strength;         // Focus magnify / pixelate: 1..10; 0 = older files (pixel size from the line width, magnify ×2)
+        public bool Locked;          // 1.6: cannot be moved, resized or deleted until unlocked
         public int FromArea;         // open length made with the Area tool (Closed unticked): its Show setting + 1, so ticking Closed gives the area back
 
         /// <summary>Pixelate block size in picture pixels.</summary>
@@ -2833,7 +2834,7 @@ namespace SnapMeasure
         }
     }
 
-    public enum HKind { Point, Box, Rotate, Center, DimOffset, Tail, Label, LabelSize, HolePoint }
+    public enum HKind { Point, Box, Rotate, Center, DimOffset, Tail, Label, LabelSize, HolePoint, Scale }
 
     public struct Handle
     {
@@ -2902,7 +2903,7 @@ namespace SnapMeasure
         public static List<Handle> Handles(Shape s, float rotDist)
         {
             List<Handle> h = new List<Handle>();
-            if (s.Pts.Count == 0) return h;
+            if (s.Pts.Count == 0 || s.Locked) return h;
             switch (s.Kind)
             {
                 case ShapeKind.Line:
@@ -2946,6 +2947,13 @@ namespace SnapMeasure
                             h.Add(new Handle(new PointF(s.LabelRect.Right, s.LabelRect.Bottom), HKind.LabelSize, 0));
                         }
                         RectangleF b = RawBounds(s.Pts);
+                        // 1.6: the four corners of the dashed box scale the whole shape (not for a traced fill)
+                        if (!traced && s.Pts.Count >= 2 && b.Width > 1f && b.Height > 1f)
+                            for (int i = 0; i < 4; i++)
+                            {
+                                PointF sc = ScaleCorner(b, i);
+                                if (!s.Pts.Exists(q => Geo.Dist(q, sc) < 8f)) h.Add(new Handle(sc, HKind.Scale, i));   // a corner point there: its own handle wins
+                            }
                         h.Add(new Handle(new PointF(b.X + b.Width / 2f, b.Y - rotDist), HKind.Rotate, 0));
                         break;
                     }
@@ -3013,10 +3021,42 @@ namespace SnapMeasure
         }
 
         /// <summary>Apply a handle drag. orig = the shape as it was when the drag started.</summary>
+        /// <summary>Corner of a box: 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left.</summary>
+        public static PointF ScaleCorner(RectangleF b, int i)
+        {
+            i &= 3;
+            return new PointF(i == 0 || i == 3 ? b.Left : b.Right, i < 2 ? b.Top : b.Bottom);
+        }
+
+        /// <summary>1.6: s = src with every point (and cut-out point) moved from anchor a by factors sx, sy.</summary>
+        public static void ScaleFrom(Shape s, Shape src, PointF a, float sx, float sy)
+        {
+            Func<PointF, PointF> map = q => new PointF(a.X + (q.X - a.X) * sx, a.Y + (q.Y - a.Y) * sy);
+            for (int i = 0; i < s.Pts.Count && i < src.Pts.Count; i++) s.Pts[i] = map(src.Pts[i]);
+            if (s.Holes != null && src.Holes != null)
+                for (int k = 0; k < s.Holes.Count && k < src.Holes.Count; k++)
+                    for (int i = 0; i < s.Holes[k].Count && i < src.Holes[k].Count; i++) s.Holes[k][i] = map(src.Holes[k][i]);
+            s.ClearCache();
+        }
+
         public static void DragHandle(Shape s, Shape orig, Handle h, PointF p, bool shift)
         {
             switch (h.Kind)
             {
+                case HKind.Scale:
+                    {
+                        // drag a corner: the opposite corner stays (Alt = the centre stays); Shift keeps the proportions
+                        RectangleF b = RawBounds(orig.Pts);
+                        PointF corner = ScaleCorner(b, h.Index);
+                        PointF anchor = (System.Windows.Forms.Control.ModifierKeys & System.Windows.Forms.Keys.Alt) != 0
+                            ? new PointF(b.X + b.Width / 2f, b.Y + b.Height / 2f) : ScaleCorner(b, h.Index + 2);
+                        float w0 = corner.X - anchor.X, h0 = corner.Y - anchor.Y;
+                        float sx = Math.Abs(w0) > 0.5f ? (p.X - anchor.X) / w0 : 1f, sy = Math.Abs(h0) > 0.5f ? (p.Y - anchor.Y) / h0 : 1f;
+                        if (shift) { float k = Math.Abs(sx) >= Math.Abs(sy) ? sx : sy; sx = sy = k; }
+                        sx = Math.Max(0.02f, sx); sy = Math.Max(0.02f, sy);
+                        ScaleFrom(s, orig, anchor, sx, sy);
+                        break;
+                    }
                 case HKind.Label:
                     {
                         PointF mid = LabelAnchor(orig);
@@ -3557,6 +3597,7 @@ namespace SnapMeasure
             if (s.Form != 0) w.WriteAttributeString("form", s.Form.ToString(Inv));
             if (s.Strength != 0) w.WriteAttributeString("strength", s.Strength.ToString(Inv));
             if (s.FromArea != 0) w.WriteAttributeString("fromarea", s.FromArea.ToString(Inv));
+            if (s.Locked) w.WriteAttributeString("locked", "1");
             if (s.LabelShow != 0) w.WriteAttributeString("labelShow", s.LabelShow.ToString(Inv));
             if (s.LabelOffset.X != 0 || s.LabelOffset.Y != 0)
             {
@@ -3755,6 +3796,7 @@ namespace SnapMeasure
             s.Form = PI(e.GetAttribute("form"), 0);
             s.Strength = PI(e.GetAttribute("strength"), 0);
             s.FromArea = PI(e.GetAttribute("fromarea"), 0);
+            s.Locked = e.GetAttribute("locked") == "1";
             s.LabelShow = Math.Max(0, Math.Min(3, PI(e.GetAttribute("labelShow"), 0)));
             if (e.HasAttribute("lx")) s.LabelOffset = new PointF(Finite(PF(e.GetAttribute("lx"), 0f), 0f, -100000f, 100000f), Finite(PF(e.GetAttribute("ly"), 0f), 0f, -100000f, 100000f));
             s.Frame = e.GetAttribute("frame") == "1";

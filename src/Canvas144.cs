@@ -470,7 +470,7 @@ namespace SnapMeasure
             Shape c = creating;
             creating = null;
             c.Pts[1] = p;
-            if (Geo.Dist(c.Pts[0], p) >= 3f / Zoom || (typedFor == c && Geo.Dist(c.Pts[0], p) > 0.01f)) AddShape(c);
+            if (Geo.Dist(c.Pts[0], p) >= 3f / Zoom || (typedFor == c && Geo.Dist(c.Pts[0], p) > 0.01f)) { AddShape(c); ChainNext(c); }
             typedFor = null;
             snapPt = null;
             Invalidate();

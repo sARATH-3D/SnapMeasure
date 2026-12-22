@@ -566,6 +566,7 @@ namespace SnapMeasure
         {
             PushUndo(Snapshot());
             Shapes.Add(s);
+            HideAll = false;
             KeepInside(new List<Shape> { s });
             Selected = s;
             FireDoc(); FireSel(); Invalidate();
@@ -576,10 +577,32 @@ namespace SnapMeasure
         public void DeleteSelected()
         {
             if (Sel.Count == 0) return;
+            List<Shape> del = Sel.FindAll(x => !x.Locked);
+            if (del.Count == 0) { if (Message != null) Message("Locked shapes cannot be deleted – unlock them first"); return; }
             PushUndo(Snapshot());
-            foreach (Shape s in Sel) Shapes.Remove(s);
-            Sel.Clear();
+            foreach (Shape s in del) { Shapes.Remove(s); Sel.Remove(s); }
             FireDoc(); FireSel(); Invalidate();
+        }
+
+        /// <summary>1.6: lock the selected shapes (all locked already = unlock them).</summary>
+        public void ToggleShapeLock()
+        {
+            if (Sel.Count == 0) return;
+            bool on = !Sel.TrueForAll(x => x.Locked);
+            PushUndo(Snapshot());
+            foreach (Shape s in Sel) s.Locked = on;
+            FireDoc(); FireSel(); Invalidate();
+            if (Message != null) Message(on ? "Locked – it cannot be moved, resized or deleted" : "Unlocked");
+        }
+
+        /// <summary>1.6: view only – every shape is hidden so the bare picture shows; saving and copying still include them.</summary>
+        public bool HideAll;
+        public void ToggleHideAll()
+        {
+            HideAll = !HideAll;
+            if (HideAll) { EndTextEdit(true); Sel.Clear(); FireSel(); }
+            Invalidate();
+            if (Message != null) Message(HideAll ? "All shapes hidden (view only) – press Ctrl+Shift+H to show them" : "Shapes shown");
         }
 
         public void SelectShape(Shape s)
@@ -1411,6 +1434,7 @@ namespace SnapMeasure
             {
                 case HKind.Rotate: return Cursors.Hand;
                 case HKind.LabelSize: return Cursors.SizeNWSE;
+                case HKind.Scale: return (h.Index & 1) == 0 ? Cursors.SizeNWSE : Cursors.SizeNESW;
                 case HKind.Box:
                     {
                         // from which handle it is (0 = top-left, clockwise), not from the centre: on a wide box such as a
@@ -1447,7 +1471,7 @@ namespace SnapMeasure
         Shape HitShape(PointF ip)
         {
             // lock on: what lies outside the picture is hidden, so it cannot be picked either
-            if (LockInside && Image != null && !KeepArea.Contains(ip)) return null;
+            if (HideAll || (LockInside && Image != null && !KeepArea.Contains(ip))) return null;
             Shape p = Selected;
             if (p != null && ShapeOps.Hit(p, ip, Tol)) return p;
             for (int i = Shapes.Count - 1; i >= 0; i--) if (ShapeOps.Hit(Shapes[i], ip, Tol)) return Shapes[i];
@@ -2082,8 +2106,14 @@ namespace SnapMeasure
             add("Paste picture here", ClipboardHasShapes || ClipboardText != null ? "" : "Ctrl+V", ClipboardHasImage, () => PasteImage(ip));
             add("Duplicate", "Ctrl+D", any, DuplicateSelection);
             add("Delete", "Del", any, DeleteSelected);
+            add(any && Sel.TrueForAll(x => x.Locked) ? "Unlock shape" : "Lock shape", "", any, ToggleShapeLock);
+            add(HideAll ? "Show all shapes" : "Hide all shapes", "Ctrl+Shift+H", Shapes.Count > 0, ToggleHideAll);
             Shape one = Sel.Count == 1 ? Selected : null;
+            if (tool == Tool.Dimension) add("Chain dimensions (each starts where the last ended)", "", true, () => { ChainDims = !ChainDims; if (Message != null) Message(ChainDims ? "Chain on – each dimension starts where the last one ended (Esc ends the chain)" : "Chain off"); }).Checked = ChainDims;
             if (one != null && one.Kind != ShapeKind.Origin) add("Select similar", "", true, () => SelectSimilar(one));
+            if (Sel.Exists(x => !x.Locked && x.Pts.Count >= 2)) add("Scale…", "", true, ScaleDialog);
+            if (CanOffset(one)) add("Offset…", "", true, () => OffsetDialog(one));
+            if (Sel.Count == 2 && CanSubtract(Sel[0]) && CanSubtract(Sel[1])) add("Subtract one shape from the other", "", true, SubtractSelection);
             if (one != null && (one.IsPoly || one.Holes != null))
             {
                 int hole, index;
@@ -2352,6 +2382,7 @@ namespace SnapMeasure
             }
             Focus();
             PointF ip = ToImg(e.Location);
+            if (perspPts != null) { PerspectiveClick(ip, e.Button == MouseButtons.Left); return; }
             if (tool != Tool.Select && tool != Tool.Crop) ip = Keep(ip);     // lock: new shapes start inside the picture
             bool shift = (ModifierKeys & Keys.Shift) != 0, ctrl = (ModifierKeys & Keys.Control) != 0;
 
@@ -2868,7 +2899,7 @@ namespace SnapMeasure
                 }
                 if (dx != 0 || dy != 0)
                 {
-                    foreach (Shape s in Sel) s.Offset(dx, dy);
+                    foreach (Shape s in Sel) if (!s.Locked) s.Offset(dx, dy);
                     KeepInside(new List<Shape>(Sel));      // lock: the selection stops at the picture edge
                     dragLast = ip;
                     changedDuringDrag = true;
@@ -3077,7 +3108,7 @@ namespace SnapMeasure
                         creating = c;      // Typed is only known while the line is still being drawn
                         if (TwoPointTool && TypedRefused()) break;
                         creating = null;
-                        if (c.Pts.Count >= 2 && Geo.Dist(c.Pts[0], c.Pts[1]) >= 3f / Zoom) AddShape(c);
+                        if (c.Pts.Count >= 2 && Geo.Dist(c.Pts[0], c.Pts[1]) >= 3f / Zoom) { AddShape(c); ChainNext(c); }
                         else if (TwoPointTool) creating = c;      // 1.4.4: a click, not a drag: the next click ends the line
                         else if (tool == Tool.Rect || tool == Tool.Ellipse) { creating = clickBox = c; boxStart = c.Pts[0]; }   // 1.5.0: the same for a rectangle or oval
                         break;
@@ -3219,7 +3250,8 @@ namespace SnapMeasure
             switch (e.KeyCode)
             {
                 case Keys.Escape:
-                    if (zoomBox) EndZoomBox();
+                    if (perspPts != null) { perspPts = null; Invalidate(); if (Message != null) Message("Perspective correction cancelled"); }
+                    else if (zoomBox) EndZoomBox();
                     else if (matchSource != null) EndMatch();
                     else if (creating != null) creating = null;
                     else
@@ -3293,9 +3325,9 @@ namespace SnapMeasure
 
         void Nudge(int dx, int dy)
         {
-            if (Sel.Count == 0) return;
+            if (Sel.Count == 0 || Sel.TrueForAll(x => x.Locked)) return;
             PushUndo(Snapshot());
-            foreach (Shape s in Sel) s.Offset(dx, dy);
+            foreach (Shape s in Sel) if (!s.Locked) s.Offset(dx, dy);
             KeepInside(new List<Shape>(Sel));
             FireDoc(); Invalidate();
         }
@@ -3671,7 +3703,7 @@ namespace SnapMeasure
             g.InterpolationMode = InterpolationMode.Bilinear;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = TextRenderingHint.AntiAlias;
-            Renderer.DrawAll(g, Shapes, Image, Scale, skip);
+            Renderer.DrawAll(g, HideAll ? new List<Shape>() : Shapes, Image, Scale, skip);
             g.Restore(st);
         }
 
@@ -3792,6 +3824,7 @@ namespace SnapMeasure
                 using (SolidBrush br = new SolidBrush(Color.FromArgb(40, 0, 120, 215))) g.FillRectangle(br, r);
                 using (Pen p = new Pen(Color.FromArgb(0, 120, 215), 1f)) { p.DashStyle = DashStyle.Dash; g.DrawRectangle(p, r.X, r.Y, r.Width, r.Height); }
             }
+            if (perspPts != null) DrawPerspective(g);
             if (snapPt.HasValue) DrawSnapMark(g);
             if (creating != null) DrawReadout(g);
             else if (DynInput && dragH.HasValue && dragH.Value.Kind == HKind.Rotate && Selected != null) DrawRotateReadout(g);

@@ -2118,6 +2118,62 @@ namespace SnapMeasure
                 check("Lock keeps the view on the picture", edge.ToString(), "True");
             }
 
+            // 1.6: scale, lock, offset, subtract
+            {
+                Shape sq = Mk(cv, Tool.Area, 100, 100, 200, 100, 200, 200, 100, 200);
+                cv.Sel.Clear(); cv.Sel.Add(sq);
+                cv.ScaleSelection(2f);
+                RectangleF sb = ShapeOps.Bounds(sq);
+                string r1 = Math.Round(sb.Width) + "x" + Math.Round(sb.Height);
+                cv.ToggleShapeLock();
+                int before = cv.Shapes.Count;
+                cv.DeleteSelected();
+                List<Shape> lk = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { sq }));
+                string r2 = (cv.Shapes.Count == before) + "|" + (lk.Count == 1 && lk[0].Locked) + "|" + ShapeOps.Handles(sq, 20f).Count;
+                List<PointF> op = Canvas.OffsetPath(new List<PointF> { new PointF(0, 0), new PointF(100, 0), new PointF(100, 100), new PointF(0, 100) }, true, 10);
+                float ox0 = float.MaxValue, ox1 = float.MinValue;
+                foreach (PointF q in op) { ox0 = Math.Min(ox0, q.X); ox1 = Math.Max(ox1, q.X); }
+                List<PointF> oi = Canvas.OffsetPath(new List<PointF> { new PointF(0, 0), new PointF(100, 0), new PointF(100, 100), new PointF(0, 100) }, true, -10);
+                float ix0 = float.MaxValue, ix1 = float.MinValue;
+                foreach (PointF q in oi) { ix0 = Math.Min(ix0, q.X); ix1 = Math.Max(ix1, q.X); }
+                cv.ToggleShapeLock();
+                Shape inner = Mk(cv, Tool.Area, 120, 120, 180, 120, 180, 180, 120, 180);
+                cv.Sel.Clear(); cv.Sel.Add(sq); cv.Sel.Add(inner);
+                cv.SubtractSelection();
+                string r3 = (sq.Holes != null && sq.Holes.Count == 1) + "|" + cv.Shapes.Contains(inner);
+                check("1.6 scale, lock, offset, subtract", r1 + "|" + r2 + "|" + Math.Round(ox0) + "," + Math.Round(ox1) + "|" + Math.Round(ix0) + "," + Math.Round(ix1) + "|" + r3,
+                      "204x204|True|True|0|-10,110|10,90|True|False");     // 200 + the outline's width
+                cv.Sel.Clear(); cv.Shapes.Remove(sq);
+            }
+
+            // 1.6: perspective – the 4 corners map to the quad, the flat picture keeps its colour, the typed size is read
+            {
+                PointF[] qq = { new PointF(10, 10), new PointF(90, 20), new PointF(80, 90), new PointF(0, 70) };
+                double[] qm = Canvas.QuadMatrix(qq);
+                string pc = "";
+                double[][] uv = { new[] { 0.0, 0.0 }, new[] { 1.0, 0.0 }, new[] { 1.0, 1.0 }, new[] { 0.0, 1.0 } };
+                for (int i = 0; i < 4; i++)
+                {
+                    double w = qm[6] * uv[i][0] + qm[7] * uv[i][1] + 1;
+                    pc += Math.Round((qm[0] * uv[i][0] + qm[1] * uv[i][1] + qm[2]) / w) + "," + Math.Round((qm[3] * uv[i][0] + qm[4] * uv[i][1] + qm[5]) / w) + ";";
+                }
+                string px = "-";
+                using (Bitmap red = new Bitmap(100, 100))
+                {
+                    using (Graphics rg = Graphics.FromImage(red)) rg.Clear(Color.Red);
+                    double[] im = Canvas.QuadMatrix(new[] { new PointF(0, 0), new PointF(100, 0), new PointF(100, 100), new PointF(0, 100) });
+                    using (Bitmap fl = Canvas.WarpQuad(red, im, 50, 40)) px = fl.Width + "x" + fl.Height + " " + fl.GetPixel(25, 20).ToArgb().ToString("X8");
+                }
+                double pw, ph; string pu;
+                bool ok1 = Canvas.ParseSize("900 x 2100 mm", "px", out pw, out ph, out pu);
+                string s1 = ok1 + "/" + pw + "/" + ph + "/" + pu;
+                bool ok2 = Canvas.ParseSize("1200×800", "cm", out pw, out ph, out pu);
+                string u2 = pu;
+                bool ok3 = Canvas.ParseSize("5 x 6 parsec", "mm", out pw, out ph, out pu);
+                check("1.6 perspective", pc + "|" + px + "|" + s1 + "|" + ok2 + "/" + u2 + "|" + ok3,
+                      "10,10;90,20;80,90;0,70;|50x40 FFFF0000|True/900/2100/mm|True/cm|False");
+            }
+
             // area tool, Closed unticked: the area becomes an open length (kept through saving) and comes back when ticked
             {
                 Shape ao = Mk(cv, Tool.Area, 600, 500, 800, 500, 800, 650, 600, 650); ao.Mode = 2;

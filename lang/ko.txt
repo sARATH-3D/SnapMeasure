@@ -962,3 +962,37 @@ Magnifier	돋보기
 Magnifier at the pointer while placing points (Polyline, Area, Dimension, Polygon, Rectangle …)	점을 찍을 때 포인터 옆에 돋보기 표시 (폴리선, 면적, 치수, 다각형, 사각형 …)
 Magnifier on	돋보기 켜짐
 Magnifier off	돋보기 꺼짐
+Lock shape	ë„í˜• ìž ê¸ˆ
+Unlock shape	ë„í˜• ìž ê¸ˆ í•´ì œ
+Hide all shapes	ëª¨ë“  ë„í˜• ìˆ¨ê¸°ê¸°
+Show all shapes	ëª¨ë“  ë„í˜• í‘œì‹œ
+Locked shapes cannot be deleted â€“ unlock them first	ìž ê¸´ ë„í˜•ì€ ì‚­ì œí•  ìˆ˜ ì—†ìŠµë‹ˆë‹¤. ë¨¼ì € ìž ê¸ˆì„ í•´ì œí•˜ì„¸ìš”
+Locked â€“ it cannot be moved, resized or deleted	ìž ê¸ˆ: ì´ë™, í¬ê¸° ë³€ê²½, ì‚­ì œí•  ìˆ˜ ì—†ìŠµë‹ˆë‹¤
+Unlocked	ìž ê¸ˆ í•´ì œë¨
+All shapes hidden (view only) â€“ press Ctrl+Shift+H to show them	ëª¨ë“  ë„í˜•ì„ ìˆ¨ê²¼ìŠµë‹ˆë‹¤ (ë³´ê¸° ì „ìš©). Ctrl+Shift+Hë¡œ ë‹¤ì‹œ í‘œì‹œ
+Shapes shown	ë„í˜•ì„ í‘œì‹œí–ˆìŠµë‹ˆë‹¤
+Scaleâ€¦	í¬ê¸° ì¡°ì ˆâ€¦
+Nothing here can be scaled	í¬ê¸°ë¥¼ ì¡°ì ˆí•  ìˆ˜ ìžˆëŠ” ê²ƒì´ ì—†ìŠµë‹ˆë‹¤
+Scale (%) â€“ 50 = half, 200 = twice as big	ë°°ìœ¨ (%) â€“ 50 = ì ˆë°˜, 200 = 2ë°°
+Enter a number from 1 to 10000, for example 150	1~10000 ì‚¬ì´ì˜ ìˆ«ìžë¥¼ ìž…ë ¥í•˜ì„¸ìš” (ì˜ˆ: 150)
+Offsetâ€¦	ê°„ê²© ë„ìš°ê¸°â€¦
+Offset distance ({0}) â€“ negative = inside	ê°„ê²© ë„ìš°ê¸° ê±°ë¦¬ ({0}) â€“ ìŒìˆ˜ = ì•ˆìª½
+Offset distance ({0}) â€“ negative = other side	ê°„ê²© ë„ìš°ê¸° ê±°ë¦¬ ({0}) â€“ ìŒìˆ˜ = ë°˜ëŒ€ìª½
+Enter a number that is not zero, for example 150	0ì´ ì•„ë‹Œ ìˆ«ìžë¥¼ ìž…ë ¥í•˜ì„¸ìš” (ì˜ˆ: 150)
+This shape cannot be offset	ì´ ë„í˜•ì€ ê°„ê²©ì„ ë„ìš¸ ìˆ˜ ì—†ìŠµë‹ˆë‹¤
+Too far inside â€“ the shape would vanish	ë„ˆë¬´ ì•ˆìª½ìž…ë‹ˆë‹¤. ë„í˜•ì´ ì‚¬ë¼ì§‘ë‹ˆë‹¤
+Subtract one shape from the other	í•œ ë„í˜•ì„ ë‹¤ë¥¸ ë„í˜•ì—ì„œ ë¹¼ê¸°
+Select two areas (or polygons), one inside the other	ë‘ ë©´ì (ë˜ëŠ” ë‹¤ê°í˜•)ì„ ì„ íƒí•˜ì„¸ìš”. í•˜ë‚˜ê°€ ë‹¤ë¥¸ í•˜ë‚˜ ì•ˆì— ìžˆì–´ì•¼ í•©ë‹ˆë‹¤
+Subtract needs one shape wholly inside the other (not touching its edge)	ë¹¼ë ¤ë©´ í•œ ë„í˜•ì´ ë‹¤ë¥¸ ë„í˜• ì•ˆì— ì™„ì „ížˆ ë“¤ì–´ ìžˆì–´ì•¼ í•©ë‹ˆë‹¤ (ê°€ìž¥ìžë¦¬ì— ë‹¿ì§€ ì•Šê²Œ)
+Subtracted â€“ the inner shape is now an opening (Remove cut-outs undoes it)	ëºìŠµë‹ˆë‹¤. ì•ˆìª½ ë„í˜•ì€ ì´ì œ ê°œêµ¬ë¶€ìž…ë‹ˆë‹¤ (ìž˜ë¼ë‚´ê¸° ì œê±°ë¡œ ë˜ëŒë¦¼)
+Chain dimensions (each starts where the last ended)	ì—°ì† ì¹˜ìˆ˜ (ì´ì „ ì¹˜ìˆ˜ê°€ ëë‚œ ê³³ì—ì„œ ì‹œìž‘)
+Chain on â€“ each dimension starts where the last one ended (Esc ends the chain)	ì—°ì† ì¼œì§: ê° ì¹˜ìˆ˜ê°€ ì´ì „ ì¹˜ìˆ˜ì˜ ëì—ì„œ ì‹œìž‘í•©ë‹ˆë‹¤ (Escë¡œ ì¢…ë£Œ)
+Chain off	ì—°ì† êº¼ì§
+Correct perspectiveâ€¦	ì›ê·¼ ë³´ì •â€¦
+Click the 4 corners of a rectangle: top-left, top-right, bottom-right, bottom-left (Esc cancels)	ì‚¬ê°í˜•ì˜ ë„¤ ëª¨ì„œë¦¬ë¥¼ ì™¼ìª½ ìœ„, ì˜¤ë¥¸ìª½ ìœ„, ì˜¤ë¥¸ìª½ ì•„ëž˜, ì™¼ìª½ ì•„ëž˜ ìˆœìœ¼ë¡œ í´ë¦­í•˜ì„¸ìš” (Escë¡œ ì·¨ì†Œ)
+Makes a slanted photo flat, then sets the scale from the real size of a rectangle in it	ê¸°ìš¸ì–´ì§„ ì‚¬ì§„ì„ í‰í‰í•˜ê²Œ ë§Œë“¤ê³ , ì‚¬ì§„ ì† ì‚¬ê°í˜•ì˜ ì‹¤ì œ í¬ê¸°ë¡œ ì¶•ì²™ì„ ì„¤ì •í•©ë‹ˆë‹¤
+Real size of that rectangle: width x height, e.g. 900 x 2100 mm	ê·¸ ì‚¬ê°í˜•ì˜ ì‹¤ì œ í¬ê¸°: ë„ˆë¹„ x ë†’ì´ (ì˜ˆ: 900 x 2100 mm)
+Perspective correction cancelled	ì›ê·¼ ë³´ì •ì„ ì·¨ì†Œí–ˆìŠµë‹ˆë‹¤
+Those 4 corners do not make a rectangle shape	ì´ ë„¤ ëª¨ì„œë¦¬ë¡œëŠ” ì‚¬ê°í˜•ì´ ë˜ì§€ ì•ŠìŠµë‹ˆë‹¤
+Perspective corrected â€“ the scale is set from the size you typed (Ctrl+Z undoes it)	ì›ê·¼ì„ ë³´ì •í–ˆìŠµë‹ˆë‹¤. ìž…ë ¥í•œ í¬ê¸°ë¡œ ì¶•ì²™ì„ ì„¤ì •í–ˆìŠµë‹ˆë‹¤ (Ctrl+Zë¡œ ë˜ëŒë¦¼)
+Enter the width and height, for example 900 x 2100 mm (units: mm, cm, m, in, ft)	ë„ˆë¹„ì™€ ë†’ì´ë¥¼ ìž…ë ¥í•˜ì„¸ìš” (ì˜ˆ: 900 x 2100 mm, ë‹¨ìœ„: mm, cm, m, in, ft)
