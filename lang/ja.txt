@@ -975,3 +975,6 @@ Align: click the line or side to follow. Shift+click = also move onto it. Esc ca
 Click a straight line or side of another shape (Esc cancels)	ほかの図形の直線または辺をクリックしてください (Escで取り消し)
 Already lined up	すでに揃っています
 A flat line cannot be closed – it needs three points that go round an area	まっすぐな線は閉じられません。面積を囲む3つの点が必要です
+{0} was saved by another window or program since you opened it here. Overwrite those changes?	{0}は、ここで開いたあとに別のウィンドウまたはプログラムで保存されました。その変更を上書きしますか？
+Overwrite	上書き
+outline crosses itself	外形線が交差しています

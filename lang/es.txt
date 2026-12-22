@@ -975,3 +975,6 @@ Align: click the line or side to follow. Shift+click = also move onto it. Esc ca
 Click a straight line or side of another shape (Esc cancels)	Haz clic en una línea recta o en un lado de otra forma (Esc cancela)
 Already lined up	Ya está alineada
 A flat line cannot be closed – it needs three points that go round an area	Una línea plana no se puede cerrar: necesita tres puntos que rodeen un área
+{0} was saved by another window or program since you opened it here. Overwrite those changes?	Otra ventana u otro programa ha guardado {0} desde que lo abriste aquí. ¿Sobrescribir esos cambios?
+Overwrite	Sobrescribir
+outline crosses itself	el contorno se cruza

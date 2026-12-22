@@ -73,6 +73,7 @@ namespace SnapMeasure
             Recent.MoveOld(Path.GetDirectoryName(Settings.FilePath));
             Theme.Init();
             try { StartJitProfile(); } catch { }
+            App.TidyPaintCopies();
 
             // started at sign-in ("Start with Windows"): stay quiet in the tray
             bool atStartup = Array.IndexOf(args, Startup.Arg) >= 0;
@@ -438,14 +439,23 @@ namespace SnapMeasure
             }
         }
 
+        /// <summary>Deletes the Open in Paint copies from earlier days (at start-up, and before a new one).</summary>
+        internal static void TidyPaintCopies()
+        {
+            try
+            {
+                foreach (string old in Directory.GetFiles(Path.Combine(Path.GetTempPath(), "SnapMeasure"), "Paint-*.png"))
+                    if (File.GetLastWriteTime(old) < DateTime.Now.AddDays(-2)) File.Delete(old);
+            }
+            catch (Exception) { }       // no folder yet, or Paint still has one open
+        }
+
         /// <summary>Opens a picture in Windows Paint (a PNG copy in the temp folder; Paint's Save puts it where you choose).</summary>
         public static bool OpenInPaint(Bitmap b)
         {
             string dir = Path.Combine(Path.GetTempPath(), "SnapMeasure");
             Directory.CreateDirectory(dir);
-            // tidy up copies from earlier days
-            try { foreach (string old in Directory.GetFiles(dir, "Paint-*.png")) if (File.GetLastWriteTime(old) < DateTime.Now.AddDays(-2)) File.Delete(old); }
-            catch (Exception) { }
+            TidyPaintCopies();
             string path = Path.Combine(dir, "Paint-" + DateTime.Now.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture) + ".png");
             b.Save(path, ImageFormat.Png);
             try { System.Diagnostics.Process.Start(PaintPath, "\"" + path + "\""); return true; }
@@ -1373,6 +1383,8 @@ namespace SnapMeasure
         /// changed the settings file: read it again so every window uses the latest settings and none overwrites another's.</summary>
         static int lastLook;
 
+        static bool NeverRead { get { return readStamp == DateTime.MinValue && FilePath != null && File.Exists(FilePath); } }
+
         static void Refresh(bool force)
         {
             try
@@ -1382,6 +1394,8 @@ namespace SnapMeasure
                 if (!force && lastLook != 0 && unchecked((uint)(now - lastLook)) < 500u) return;     // TickCount wraps after 24.9 days
                 lastLook = now == 0 ? 1 : now;
                 if (FilePath != null && File.Exists(FilePath) && File.GetLastWriteTimeUtc(FilePath) != readStamp) ReadFile();
+                // before saving: a file not read even once (locked by a backup or virus scanner) gets a few more tries
+                for (int i = 0; force && i < 5 && NeverRead; i++) { Thread.Sleep(40); ReadFile(); }
             }
             catch (Exception) { }
         }
@@ -1402,6 +1416,7 @@ namespace SnapMeasure
         {
             try
             {
+                if (NeverRead) throw new IOException("the settings file could not be read, so it is not written over");
                 List<string> lines = new List<string>();
                 lines.Add(Header);
                 lines.AddRange(kept);

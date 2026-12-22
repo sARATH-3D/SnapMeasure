@@ -262,6 +262,7 @@ namespace SnapMeasure
         {
             EditorForm f = FromProject(copy);
             if (f.lost == 0) f.projectPath = Path.GetFullPath(project);
+            f.projectStamp = File.GetLastWriteTimeUtc(Output.LongPath(project));
             f.lastSaved = project;
             f.editablePath = null;
             f.Text = "SnapMeasure – " + Path.GetFileName(project);

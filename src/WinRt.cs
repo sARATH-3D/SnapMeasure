@@ -413,6 +413,7 @@ namespace SnapMeasure
                 foreach (List<Word> l in res.Lines)
                     // the extra pass must never cost the text Windows already returned
                     try { ReadSkipped(img, r, l, res.Lines, ref reads); }
+                    catch (TimeoutException) { break; }      // Esc, or Windows is stuck: no more tries
                     catch (Exception) { }
             }
             return res;

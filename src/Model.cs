@@ -393,15 +393,16 @@ namespace SnapMeasure
         {
             // end on the start = a closed circle: the middle point is then opposite the start
             if (Dist(a, c) < 0.01f && Dist(a, b) > 0.01f) { centre = Mid(a, b); radius = Dist(a, b) / 2f; return true; }
-            double d = 2.0 * (a.X * (b.Y - c.Y) + b.X * (c.Y - a.Y) + c.X * (a.Y - b.Y));
+            // measured from 'a', in double: squares of positions far from the corner do not fit in a float
+            double bx = (double)b.X - a.X, by = (double)b.Y - a.Y, cx = (double)c.X - a.X, cy = (double)c.Y - a.Y;
+            double d = 2.0 * (bx * cy - by * cx);
             centre = PointF.Empty; radius = 0;
             double scale = Math.Max(1.0, Math.Max(Dist(a, b), Math.Max(Dist(b, c), Dist(a, c))));
             if (Math.Abs(d) < 1e-6 * scale * scale) return false;
-            double a2 = a.X * a.X + a.Y * a.Y, b2 = b.X * b.X + b.Y * b.Y, c2 = c.X * c.X + c.Y * c.Y;
-            double ux = (a2 * (b.Y - c.Y) + b2 * (c.Y - a.Y) + c2 * (a.Y - b.Y)) / d;
-            double uy = (a2 * (c.X - b.X) + b2 * (a.X - c.X) + c2 * (b.X - a.X)) / d;
-            centre = new PointF((float)ux, (float)uy);
-            radius = Dist(centre, a);
+            double b2 = bx * bx + by * by, c2 = cx * cx + cy * cy;
+            double ux = (b2 * cy - c2 * by) / d, uy = (c2 * bx - b2 * cx) / d;
+            centre = new PointF((float)(a.X + ux), (float)(a.Y + uy));
+            radius = (float)Math.Sqrt(ux * ux + uy * uy);
             return radius < 1e6f;
         }
 
@@ -731,6 +732,9 @@ namespace SnapMeasure
             return false;
         }
 
+        /// <summary>True when an area's outline crosses itself (corners clicked in the wrong order): its parts then cancel out.</summary>
+        public static bool OutlineCrosses(Shape s) { return s.Pts.Count <= 1000 && EdgesCross(s.Pts, s.Pts, 0.5f); }      // shortcut: not checked past 1000 corners (quadratic)
+
         public static double GrossArea(Shape s) { return Math.Abs(Geo.SignedArea(s.Pts)); }
         public static double NetArea(Shape s) { return Math.Max(0, GrossArea(s) - HolesArea(s)); }
 
@@ -833,6 +837,7 @@ namespace SnapMeasure
                                 r.Type = CutoutsBad(s) ? "Area (net, check cut-outs)" : "Area (net)";
                                 r.Extra = "gross " + sc.Area(GrossArea(s));
                             }
+                            if (OutlineCrosses(s)) r.Type = "Area (check outline)";
                             break;
                         }
                     case ShapeKind.Coord:
@@ -3682,20 +3687,20 @@ namespace SnapMeasure
         }
 
         /// <summary>Decodes a base64 PNG/JPG and checks its size before handing it to the app.</summary>
-        public static Bitmap DecodeImage(string base64)
+        public static Bitmap DecodeImage(string base64, long maxPixels = MaxImagePixels)
         {
             byte[] data = Convert.FromBase64String(base64);
             using (MemoryStream ms = new MemoryStream(data))
-            using (Image tmp = Image.FromStream(ms, false, true))
             {
-                CheckImageSize(tmp.Width, tmp.Height);
-                return Effects.To32(tmp);
+                using (Image head = Image.FromStream(ms, false, false)) CheckImageSize(head.Width, head.Height, maxPixels);     // the size only: the pixels are not unpacked yet
+                ms.Position = 0;
+                using (Image tmp = Image.FromStream(ms, false, true)) return Effects.To32(tmp);
             }
         }
 
-        public static void CheckImageSize(int w, int h)
+        public static void CheckImageSize(int w, int h, long maxPixels = MaxImagePixels)
         {
-            if (w < 1 || h < 1 || w > MaxImageSide || h > MaxImageSide || (long)w * h > MaxImagePixels)
+            if (w < 1 || h < 1 || w > MaxImageSide || h > MaxImageSide || (long)w * h > maxPixels)
                 throw new InvalidDataException(string.Format(Lang.T("The image is too large ({0} × {1} px)."), w, h));
         }
 
@@ -3979,6 +3984,7 @@ namespace SnapMeasure
         /// <summary>For File Explorer: the stored preview of a project, read from the start of the file without
         /// loading the rest. Older projects have none: then the clean picture is used.</summary>
         internal const long PreviewMaxChars = 32L * 1024 * 1024;
+        internal const long PreviewMaxPixels = 40L * 1000 * 1000;      // a small file can unpack to a huge picture
 
         public static Bitmap ReadPreview(Stream s)
         {
@@ -3997,7 +4003,7 @@ namespace SnapMeasure
                 {
                     if (r.NodeType != XmlNodeType.Element) { r.Read(); continue; }
                     if (r.Name == "preview" || r.Name == "image")
-                        return DecodeImage(r.ReadElementContentAsString());
+                        return DecodeImage(r.ReadElementContentAsString(), PreviewMaxPixels);
                     r.Skip();
                 }
             }

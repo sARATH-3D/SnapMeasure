@@ -143,6 +143,15 @@ namespace SnapMeasure
                 using (Bitmap bi = ProjectFile.Load(pb, none, new ScaleInfo()))
                     check("Ctrl+S after Save as writes the new project", (File.ReadAllText(pa) == before) + "|" + bi.Width + "x" + bi.Height + "|" + (type == Output.Formats.Length + 1), "True|40x60|True");
             }
+            // the same project in two windows: the second one notices the first one's save
+            using (EditorForm f = (EditorForm)EditorForm.FromProject(pa))
+            using (EditorForm g = (EditorForm)EditorForm.FromProject(pa))
+            {
+                string seen = f.ChangedOnDisk(pa) + "|";
+                Thread.Sleep(30);
+                f.QuickSave();
+                check("A project saved by another window is noticed", seen + f.ChangedOnDisk(pa) + "|" + g.ChangedOnDisk(pa), "False|False|True");
+            }
             using (EditorForm f = new EditorForm(Canvas.BlankImage(60, 40, Color.White), "t"))
             {
                 f.SaveAsTo(Path.Combine(dir, "selftest-pic.png"));
@@ -719,6 +728,21 @@ namespace SnapMeasure
             Shape area = new Shape(); area.Kind = ShapeKind.Area; area.Pts.AddRange(wall);
             area.Holes = new List<List<PointF>> { Box(10, 10, 40, 40), Box(30, 30, 60, 60) };
             check("Overlapping cut-outs are flagged in the list", Measure.Rows(new List<Shape> { area }, new ScaleInfo(), false)[0].Type, "Area (net, check cut-outs)");
+            Shape cross = new Shape { Kind = ShapeKind.Area, Pts = { new PointF(0, 0), new PointF(100, 100), new PointF(100, 0), new PointF(0, 90) } };
+            Shape slit = new Shape { Kind = ShapeKind.Area, Pts = { new PointF(0, 0), new PointF(50, 0), new PointF(50, 50), new PointF(50, 0), new PointF(100, 0), new PointF(100, 100), new PointF(0, 100) } };
+            Func<Shape, string> listed = s => Measure.Rows(new List<Shape> { s }, new ScaleInfo(), false)[0].Type;
+            check("An outline that crosses itself is flagged, one that only touches itself is not", listed(cross) + "|" + listed(slit), "Area (check outline)|Area");
+
+            // a 20 px radius far from the corner: every reading within 0.1 %
+            double worst = 0;
+            for (int i = 0; i < 500; i++)
+            {
+                PointF[] arc = new PointF[3];
+                for (int n = 0; n < 3; n++) { double g = i * 0.0126 + n * Math.PI / 4; arc[n] = new PointF((float)(7000.3 + 20 * Math.Cos(g)), (float)(6000.7 + 20 * Math.Sin(g))); }
+                PointF mid; float rad;
+                worst = Geo.Circle3(arc[0], arc[1], arc[2], out mid, out rad) ? Math.Max(worst, Math.Max(Math.Abs(rad - 20), Geo.Dist(mid, new PointF(7000.3f, 6000.7f)))) : 99;
+            }
+            check("A small circle far from the corner is exact", worst < 0.02 ? "ok" : worst.ToString("0.000"), "ok");
 
             Recent.Clear();
             string pj = Path.Combine(dir, "selftest-kept.snapm");
@@ -1395,6 +1419,24 @@ namespace SnapMeasure
             File.AppendAllText(p, "; my note" + Environment.NewLine);
             Settings.Set("IniTest", "2");
             check("Settings: a note typed into the ini stays", File.ReadAllText(p).Contains("; my note") + "|" + Settings.Get("IniTest", ""), "True|2");
+
+            // never read (locked at start-up) and still locked at the first change: the rest of the file must survive
+            System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+            string survived = "";
+            foreach (int ms in new[] { 80, 1000 })       // readable again during the read tries, and only after them
+            {
+                ((Dictionary<string, string>)typeof(Settings).GetField("d", hidden).GetValue(null)).Clear();
+                typeof(Settings).GetField("readStamp", hidden).SetValue(null, DateTime.MinValue);
+                FileStream held = new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.None);
+                Thread free = new Thread(() => { Thread.Sleep(ms); held.Dispose(); });
+                free.Start();
+                Settings.Set("IniTest3", ms.ToString());
+                free.Join();
+                string now = File.ReadAllText(p);
+                survived += now.Contains("IniTest=2") + "," + now.Contains("IniTest3=" + ms) + "|";
+            }
+            typeof(Settings).GetField("readStamp", hidden).SetValue(null, DateTime.MinValue);      // read it afresh
+            check("Settings: a locked file is not wiped", survived + Settings.Get("IniTest", ""), "True,True|True,False|2");
         }
 
         /// <summary>The coffee card: the seventh click on the About logo shows it, Esc closes it, and a new About window
@@ -2320,6 +2362,17 @@ namespace SnapMeasure
                 Shape clipped = pv.Shapes.Count == 1 ? pv.Shapes[0] : new Shape { Pts = { PointF.Empty, PointF.Empty } };
                 string hz = pv.Shapes.Count + "|" + (clipped.Pts[0].Y < 0 && clipped.Pts[0].Y > -20000 && clipped.Pts[1].Y > 0 && clipped.Pts[1].Y < pv.Image.Height) + "|" + pv.Scale.OriginX + pv.Scale.Unit + "|" + said.EndsWith("1 shape(s) too far outside the rectangle were removed.");
                 pv.Undo();
+                using (Canvas thin = new Canvas())
+                {
+                    string strips = "";
+                    foreach (float[] t in new[] { new float[] { 6000, 100, 900, 15 }, new float[] { 10000, 50, 1000, 5 }, new float[] { 100, 6000, 15, 900 } })
+                    {
+                        thin.Image = Canvas.BlankImage(1200, 1000, Color.White);
+                        thin.PerspectiveApply(new[] { new PointF(50, 50), new PointF(50 + t[2], 50), new PointF(50 + t[2], 50 + t[3]), new PointF(50, 50 + t[3]) }, t[0], t[1], "mm");
+                        strips += Math.Round(thin.Image.Width * thin.Scale.Upp) + "x" + Math.Round(thin.Image.Height * thin.Scale.Upp) + " ";
+                    }
+                    check("1.6 perspective: a thin strip keeps both sizes", strips, "6000x100 10000x50 100x6000 ");
+                }
                 check("1.6 perspective at the horizon, origin unit, undo", hz + "|" + pv.Shapes.Count + "|" + pv.Scale.OriginX + pv.Scale.Unit + "|" + pv.CropRect.HasValue, "1|True|1.25m|True|2|1250mm|True");
 
                 pv.Shapes = new List<Shape>(); pv.CropRect = null;

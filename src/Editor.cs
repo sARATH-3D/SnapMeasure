@@ -504,8 +504,10 @@ namespace SnapMeasure
             List<Shape> shapes = new List<Shape>();
             ScaleInfo sc = new ScaleInfo();
             ProjectExtras ex;
+            DateTime stamp = File.GetLastWriteTimeUtc(Output.LongPath(path));      // before reading: a save meanwhile counts as a change
             Bitmap img = ProjectFile.Load(path, shapes, sc, out ex);
             EditorForm f = new EditorForm(img, Path.GetFileName(path));
+            f.projectStamp = stamp;
             // something was left out: Ctrl+S must not write over the file that still holds it
             f.lost = ex.Skipped;
             if (ex.Skipped == 0) f.projectPath = Path.GetFullPath(path);
@@ -2909,6 +2911,7 @@ namespace SnapMeasure
                 if (r.Type == "Symbol marker") continue;      // listed under Texts; the table and exports still count them
                 string extra = string.IsNullOrEmpty(r.Label) ? (r.Extra ?? "") : r.Label + (string.IsNullOrEmpty(r.Extra) ? "" : " · " + r.Extra);
                 if (r.Type == "Area (net, check cut-outs)") extra = "⚠ " + Lang.T("check cut-outs") + (extra.Length > 0 ? " · " + extra : "");
+                if (r.Type == "Area (check outline)") extra = "⚠ " + Lang.T("outline crosses itself") + (extra.Length > 0 ? " · " + extra : "");
                 string name = r.Shape != null ? r.Name : (r.Name == "Letters" ? "ΣA" : "Σ1");     // marker totals
                 ListViewItem it = new ListViewItem(new string[] { name, r.Display, extra });
                 string full = r.Display + (extra.Length > 0 ? "  ·  " + extra : "");
@@ -3774,6 +3777,7 @@ namespace SnapMeasure
                 // an opened project: Ctrl+S saves over that .snapm (no new picture or project)
                 if (projectPath != null)
                 {
+                    if (!MayOverwrite(projectPath)) return;
                     SaveTo(projectPath);
                     bool copied = Output.CopyPath && App.TrySetClipboardText(projectPath);
                     Flash("Saved " + Path.GetFileName(projectPath) + (copied ? "  (path copied)" : ""));
@@ -3795,7 +3799,11 @@ namespace SnapMeasure
                 string b = quickBase != null && Path.GetDirectoryName(quickBase) == dir ? quickBase : Output.UniqueBase(dir, name, ext, proj);
                 // the project first: a picture that is refused must not cost the work. Its name is kept, so the
                 // next try writes over it
-                if (proj) { SaveTo(b + ".snapm"); quickBase = b; }
+                if (proj)
+                {
+                    if (!MayOverwrite(b + ".snapm")) return;
+                    SaveTo(b + ".snapm"); quickBase = b;
+                }
                 SaveTo(b + "." + ext, !proj);            // with a project too, only that one is a "recent file"
                 quickBase = b;
                 bool pathCopied = Output.CopyPath && App.TrySetClipboardText(b + "." + ext);
@@ -3807,6 +3815,25 @@ namespace SnapMeasure
                 dirty = true;       // the picture may be written while the project is not
                 MessageBox.Show(this, Lang.T("Could not save:") + " " + ex.Message, "SnapMeasure", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        DateTime projectStamp;      // the .snapm's time when this editor last read or wrote it
+
+        /// <summary>The project on disk is not the one this editor read or wrote last: another window or program saved it.</summary>
+        internal bool ChangedOnDisk(string path)
+        {
+            path = Output.LongPath(path);
+            return File.Exists(path) && File.GetLastWriteTimeUtc(path) != projectStamp;
+        }
+
+        /// <summary>Asks before Ctrl+S writes over someone else's save. False = do not write.</summary>
+        bool MayOverwrite(string path)
+        {
+            if (!ChangedOnDisk(path)) return true;
+            int r = Dialogs.Choose(this, "SnapMeasure", string.Format(Lang.T("{0} was saved by another window or program since you opened it here. Overwrite those changes?"), Path.GetFileName(path)),
+                "Overwrite", "Save as…", "Cancel");
+            if (r == 1) SaveAs();
+            return r == 0;
         }
 
         /// <summary>The file name for what was typed (remembered as the next suggestion); empty = the automatic one.</summary>
@@ -3862,6 +3889,7 @@ namespace SnapMeasure
             if (ext == ".snapm")
             {
                 ProjectFile.Save(path, cv.Image, cv.Shapes, cv.Scale, Extras());
+                projectStamp = File.GetLastWriteTimeUtc(Output.LongPath(path));
                 // the project this editor opened (and was asked about): its older copies are done with
                 if (projectPath != null && string.Equals(Path.GetFullPath(path), projectPath, StringComparison.OrdinalIgnoreCase)) Recent.RemoveSpares(path);
             }

@@ -180,10 +180,11 @@ namespace SnapMeasure
             double[] m = QuadMatrix(q);
             if (m == null || Image == null) { if (Message != null) Message(WrongCorners); return; }
             float top = Geo.Dist(q[0], q[1]), bot = Geo.Dist(q[3], q[2]);
-            double ow = Math.Max(20, Math.Round(Math.Max(top, bot))), oh = Math.Max(20, Math.Round(ow * rh / rw));
-            double big = Math.Max(ow, oh);
-            if (big > 8000) { ow = Math.Round(ow * 8000 / big); oh = Math.Round(oh * 8000 / big); }
-            ProjectFile.CheckImageSize((int)ow, (int)oh);             // too big: throws before anything changes
+            // both sides grow or shrink together: there is one scale for width and height. A short side under 100 px is
+            // enlarged, or rounding it to whole pixels would change what it measures
+            double ow = Math.Max(top, bot), oh = ow * rh / rw;
+            double grow = Math.Min(Math.Max(1, 100 / Math.Min(ow, oh)), 8000 / Math.Max(ow, oh));
+            ow = Math.Max(1, Math.Round(ow * grow)); oh = Math.Max(1, Math.Round(oh * grow));
             EndTextEdit(true);
             creating = null;
             // enlarging the picture would make a blur readable again: blur and pixelate are drawn into the picture first,

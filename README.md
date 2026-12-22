@@ -40,6 +40,8 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
 * **Close shape:** right-click an open polyline, length or perimeter → Close shape joins its last point to the first.
 * **Icons in the right-click menu.**
 * **Correct perspective:** Adjust → Correct perspective…, click the 4 corners of a rectangle and type its real size. The photo is made flat and the scale is set. Rectangles and ovals follow the photo as outlines; blur and pixelate become part of the picture, so nothing hidden shows again.
+* **Fixed:** small radius and arc measurements far from the picture's top-left corner are exact; long thin rectangles keep their height after Correct perspective;
+  an area whose outline crosses itself is marked in the list; Ctrl+S asks before it writes over a project that another window has saved.
 
 **What's new in 1.5.2:**
 
@@ -463,9 +465,9 @@ Tick *Ask for a name* in *Settings → Output* to name each drawing at its first
 * DLLs are loaded only from System32, never from the exe's folder (DLL planting).
   The build uses ASLR (high-entropy), DEP and an asInvoker manifest, so no admin rights are needed.
 * No telemetry and no installer. The only time SnapMeasure goes online is when you click *Check for updates* in the About window
-  (it asks GitHub for the latest release number). Nothing is written outside the exe folder (or `%APPDATA%\SnapMeasure` when that folder
-  is read-only) or the chosen save folder.
-* Editable copies of the last 5 closed drawings not saved as `.snapm` are kept in `%LOCALAPPDATA%SnapMeasureClosed drawings`, for
+  (it asks GitHub for the latest release number). Settings are kept in the exe folder (or `%APPDATA%\SnapMeasure` when that folder
+  is read-only) and pictures in the save folder you choose; [PRIVACY.md](PRIVACY.md) lists every other file it writes on your PC.
+* Editable copies of the last 5 closed drawings not saved as `.snapm` are kept in `%LOCALAPPDATA%\SnapMeasure\Closed drawings`, for
   *Reopen closed drawing*. They hold the original picture, also under pixelated areas. Switch this off or clear it in
   *Settings → Output*.
 * PDF pages and text recognition use the components built into Windows 10/11; nothing is downloaded.
