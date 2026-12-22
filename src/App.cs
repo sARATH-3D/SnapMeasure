@@ -135,7 +135,7 @@ namespace SnapMeasure
     internal static class ErrorLog
     {
         public static bool Showing;
-        public static string FilePath { get { return Path.Combine(Path.GetTempPath(), "SnapMeasure-error.log"); } }
+        public static string FilePath = Path.Combine(Path.GetTempPath(), "SnapMeasure-error.log");      // the self-test writes to its own
 
         public static void Write(string what, Exception ex)
         {
@@ -1383,7 +1383,8 @@ namespace SnapMeasure
         /// changed the settings file: read it again so every window uses the latest settings and none overwrites another's.</summary>
         static int lastLook;
 
-        static bool NeverRead { get { return readStamp == DateTime.MinValue && FilePath != null && File.Exists(FilePath); } }
+        /// <summary>The settings file is not the one read or written last.</summary>
+        static bool Stale { get { return FilePath != null && File.Exists(FilePath) && File.GetLastWriteTimeUtc(FilePath) != readStamp; } }
 
         static void Refresh(bool force)
         {
@@ -1393,9 +1394,9 @@ namespace SnapMeasure
                 int now = Environment.TickCount;
                 if (!force && lastLook != 0 && unchecked((uint)(now - lastLook)) < 500u) return;     // TickCount wraps after 24.9 days
                 lastLook = now == 0 ? 1 : now;
-                if (FilePath != null && File.Exists(FilePath) && File.GetLastWriteTimeUtc(FilePath) != readStamp) ReadFile();
-                // before saving: a file not read even once (locked by a backup or virus scanner) gets a few more tries
-                for (int i = 0; force && i < 5 && NeverRead; i++) { Thread.Sleep(40); ReadFile(); }
+                if (Stale) ReadFile();
+                // before saving: a file that could not be read (locked by a backup or virus scanner) gets a few more tries
+                for (int i = 0; force && i < 5 && Stale; i++) { Thread.Sleep(40); ReadFile(); }
             }
             catch (Exception) { }
         }
@@ -1416,7 +1417,7 @@ namespace SnapMeasure
         {
             try
             {
-                if (NeverRead) throw new IOException("the settings file could not be read, so it is not written over");
+                if (Stale) throw new IOException("the settings file could not be read, so it is not written over");
                 List<string> lines = new List<string>();
                 lines.Add(Header);
                 lines.AddRange(kept);
@@ -3252,11 +3253,11 @@ namespace SnapMeasure
             }
         }
 
-        static void Eye(Graphics g, Pen p, Brush pupil, float dx, float dy)
+        static void Eye(Graphics g, Pen p, Brush pupil)
         {
-            g.DrawBezier(p, 1f + dx, 8f + dy, 4f + dx, 2.8f + dy, 12f + dx, 2.8f + dy, 15f + dx, 8f + dy);
-            g.DrawBezier(p, 1f + dx, 8f + dy, 4f + dx, 13.2f + dy, 12f + dx, 13.2f + dy, 15f + dx, 8f + dy);
-            g.FillEllipse(pupil, 5.7f + dx, 5.7f + dy, 4.6f, 4.6f);
+            g.DrawBezier(p, 1f, 8f, 4f, 2.8f, 12f, 2.8f, 15f, 8f);
+            g.DrawBezier(p, 1f, 8f, 4f, 13.2f, 12f, 13.2f, 15f, 8f);
+            g.FillEllipse(pupil, 5.7f, 5.7f, 4.6f, 4.6f);
         }
 
         /// <summary>Small command icons for the editor's top bar and the right-click menu, drawn as vectors at the exact size.</summary>
@@ -3482,10 +3483,10 @@ namespace SnapMeasure
                             using (SolidBrush hill = new SolidBrush(green)) g.FillPolygon(hill, new[] { new PointF(2.2f, 12.8f), new PointF(6, 6.5f), new PointF(9, 10.8f), new PointF(10.5f, 9), new PointF(13.8f, 12.8f) });
                             break;
                         case "show":
-                            Eye(g, p, bb, 0, 0);
+                            Eye(g, p, bb);
                             break;
                         case "hide":
-                            Eye(g, p, bb, 0, 0);
+                            Eye(g, p, bb);
                             using (Pen rp = new Pen(red, 1.8f)) g.DrawLine(rp, 2.5f, 14, 13.5f, 2);
                             break;
                         case "isolate":     // one solid shape, the others faint

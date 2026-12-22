@@ -1632,6 +1632,7 @@ namespace SnapMeasure
         {
             Shape o = Renderer.Origin(Shapes);
             if (o == null || point == null) return;
+            if (o.Locked) { if (Message != null) Message("Locked – it cannot be moved, resized or deleted"); return; }
             PushUndo(Snapshot());
             o.Pts[0] = point.Pts[0];
             FireDoc(); Invalidate();

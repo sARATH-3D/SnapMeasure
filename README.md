@@ -41,7 +41,8 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
 * **Icons in the right-click menu.**
 * **Correct perspective:** Adjust → Correct perspective…, click the 4 corners of a rectangle and type its real size. The photo is made flat and the scale is set. Rectangles and ovals follow the photo as outlines; blur and pixelate become part of the picture, so nothing hidden shows again.
 * **Fixed:** small radius and arc measurements far from the picture's top-left corner are exact; long thin rectangles keep their height after Correct perspective;
-  an area whose outline crosses itself is marked in the list; Ctrl+S asks before it writes over a project that another window has saved.
+  an area whose outline crosses itself is marked in the list; Ctrl+S asks before it writes over a project that another window has saved;
+  a setting changed in another window is kept when the settings file is locked for a moment.
 
 **What's new in 1.5.2:**
 

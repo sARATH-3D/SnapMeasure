@@ -1478,6 +1478,17 @@ namespace SnapMeasure
             }
             typeof(Settings).GetField("readStamp", hidden).SetValue(null, DateTime.MinValue);      // read it afresh
             check("Settings: a locked file is not wiped", survived + Settings.Get("IniTest", ""), "True,True|True,False|2");
+
+            // read before, then changed by another window and locked for a moment: that change must survive too
+            Thread.Sleep(60);
+            File.AppendAllText(p, "IniOther=yes" + Environment.NewLine);
+            FileStream busy = new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.None);
+            Thread open = new Thread(() => { Thread.Sleep(80); busy.Dispose(); });
+            open.Start();
+            Settings.Set("IniTest", "4");
+            open.Join();
+            string both = File.ReadAllText(p);
+            check("Settings: another window's change survives a locked file", both.Contains("IniOther=yes") + "," + both.Contains("IniTest=4"), "True,True");
         }
 
         /// <summary>The coffee card: the seventh click on the About logo shows it, Esc closes it, and a new About window
@@ -2292,6 +2303,8 @@ namespace SnapMeasure
                 string s1 = ok1 + "/" + pw + "/" + ph + "/" + pu;
                 bool ok2 = Canvas.ParseSize("1200×800", "cm", out pw, out ph, out pu);
                 string u2 = pu;
+                check("1.6 size with a unit after both numbers", Canvas.ParseSize("900mm x 2100 mm", "px", out pw, out ph, out pu) + "," + pw + "," + ph + "," + pu + "," +
+                      Canvas.ParseSize("3 ft x 6", "mm", out pw, out ph, out pu) + "," + pu + "," + Canvas.ParseSize("3 ft x 600 mm", "mm", out pw, out ph, out pu), "True,900,2100,mm,True,ft,False");
                 bool ok3 = Canvas.ParseSize("5 x 6 parsec", "mm", out pw, out ph, out pu);
                 check("1.6 perspective", pc + "|" + px + "|" + s1 + "|" + ok2 + "/" + u2 + "|" + ok3,
                       "10,10;90,20;80,90;0,70;|50x40 FFFF0000|True/900/2100/mm|True/cm|False");
@@ -2487,6 +2500,27 @@ namespace SnapMeasure
                 string t2 = off(rc, 10) + "|" + off(rc, -10) + "|" + off(rc, -25) + "|" + off(el, 10);
                 Shape bow = Canvas.OffsetCopy(Mk(pv, Tool.Arc, 0, 100, 100, 0, 200, 100), true, 20, out lost), ring = Canvas.OffsetCopy(Mk(pv, Tool.Radius, 0, 100, 200, 100, 0, 100), true, -50, out lost);
                 t2 += "|" + Math.Round(bow.Pts[0].X) + "," + Math.Round(bow.Pts[1].Y) + "|" + Math.Round(ring.Pts[0].X) + "," + Math.Round(ring.Pts[1].X) + "," + (ring.Pts[0] == ring.Pts[2]);
+                // corners under 60°: the sides stay parallel, so a triangle's area grows or shrinks with its inner circle
+                Func<double, string, string> tri = (d, xy) =>
+                {
+                    Shape s = Mk(pv, Tool.Area, Array.ConvertAll(xy.Split(' '), v => float.Parse(v, CultureInfo.InvariantCulture)));
+                    double A = Measure.GrossArea(s), round = 0;
+                    for (int i = 0; i < 3; i++) round += Geo.Dist(s.Pts[i], s.Pts[(i + 1) % 3]);
+                    double f = 1 + d * round / (2 * A);
+                    Shape c = Canvas.OffsetCopy(s, true, d, out lost);
+                    return c == null ? "none" : Math.Abs(Measure.GrossArea(c) / (A * f * f) - 1) < 0.001 ? "ok" : Measure.GrossArea(c) + " not " + A * f * f;
+                };
+                const string gusset = "0 0 1000 0 0 1000", gable = "0 289 1000 289 500 0", needle = "0 0 2000 0 0 350";
+                check("1.6 offset of sharp corners", tri(-50, gusset) + "," + tri(50, gusset) + "," + tri(-50, gable) + "," + tri(50, gable) + "," + tri(-50, needle) + "," + tri(-22, "989 1099 739 1279 1320 852"), "ok,ok,ok,ok,ok,none");
+                // outside a corner of 10°: cut straight across 4 × the distance away, with two points on the parallel sides
+                List<PointF> tip = Canvas.OffsetPath(new[] { new PointF(0, 0), new PointF(2000, 0), new PointF(0, 350) }, true, 50);
+                float farthest = 0;
+                foreach (PointF q in tip) if (q.X > 1500) farthest = Math.Max(farthest, Geo.Dist(q, new PointF(2000, 0)));
+                check("1.6 offset outside a needle corner", tip.Count + "," + tip.Exists(q => q.X > 2100 && Math.Abs(q.Y + 50) < 0.1f) + "," + (farthest > 200 && farthest < 215), "4,True,True");
+                // a line folded back on itself keeps going round its fold
+                List<PointF> back = Canvas.OffsetPath(new[] { new PointF(0, 0), new PointF(100, 0), new PointF(0, 0.001f) }, false, 5);
+                check("1.6 offset of a folded line", back.TrueForAll(q => !float.IsNaN(q.X) && Math.Abs(q.X) < 130 && Math.Abs(q.Y) < 6) + "", "True");
+
                 Shape dia = Mk(pv, Tool.Highlight, 0, 0, 200, 200); dia.Form = (int)HighlightForm.Diamond;
                 Shape dia2 = Canvas.OffsetCopy(dia, true, 10, out lost);
                 t2 += "|" + dia2.IsFocusPoly + "," + dia2.Pts.Exists(q => Math.Abs(q.X - 214.14f) < 0.1f);
@@ -2694,7 +2728,9 @@ namespace SnapMeasure
             Shape c2 = Mk(cv, Tool.Coord, 50, 400, 90, 370);
             check("Coordinate X / Y (Y up)", sc.Coord(c1.Pts[0], org.Pts[0]) + " | " + sc.Coord(c2.Pts[0], org.Pts[0]),
                   "X " + (4.0).ToString("N2", cc) + "   Y " + (2.5).ToString("N2", cc) + " m | X " + (-0.5).ToString("N2", cc) + "   Y " + (-0.5).ToString("N2", cc) + " m");
-            cv.MakeOrigin(c2);
+            org.Locked = true; cv.MakeOrigin(c2);
+            check("A locked origin stays", org.Pts[0].X + "", "100");
+            org.Locked = false; cv.MakeOrigin(c2);
             check("New origin moves every point", sc.Coord(c1.Pts[0], Renderer.Origin(cv.Shapes).Pts[0]),
                   "X " + (4.5).ToString("N2", cc) + "   Y " + (3.0).ToString("N2", cc) + " m");
             string xl = Measure.ExcelText(cv.Shapes, sc);
@@ -3410,6 +3446,7 @@ namespace SnapMeasure
         public static void Run(string dir)
         {
             Directory.CreateDirectory(dir);
+            ErrorLog.FilePath = Path.Combine(dir, "selftest-app-error.log");      // some checks cause errors on purpose: not in the user's own log
             log.Clear();     // the shared log: Main writes it to selftest_error.txt if a check throws
             Action<string, string, string> check = (name, got, want) =>
                 log.AppendLine((got == want ? "PASS  " : "FAIL  ") + name + ": got '" + got + "', expected '" + want + "'");

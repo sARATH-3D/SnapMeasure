@@ -77,18 +77,21 @@ namespace SnapMeasure
         internal static bool ParseSize(string s, string current, out double w, out double h, out string unit)
         {
             w = h = 0; unit = current == "px" ? "mm" : current;
+            string typed = null;
             string[] parts = s.Trim().Replace('×', 'x').Replace('*', 'x').Split(new[] { 'x', 'X' }, 2);
             if (parts.Length != 2) return false;
-            string second = parts[1].Trim();
-            int i = 0;
-            while (i < second.Length && (char.IsDigit(second[i]) || second[i] == '.' || second[i] == ',' || second[i] == ' ')) i++;
-            string num2 = second.Substring(0, i).Trim(), u = second.Substring(i).Trim().ToLowerInvariant();
-            if (u.Length > 0)
+            for (int j = 0; j < 2; j++)      // the unit may stand after either number, or after both
             {
-                if (Array.IndexOf(new[] { "mm", "cm", "m", "in", "ft" }, u) < 0) return false;
-                unit = u;
+                string t = parts[j].Trim();
+                int i = t.Length;
+                while (i > 0 && char.IsLetter(t[i - 1])) i--;
+                string u = t.Substring(i).ToLowerInvariant();
+                parts[j] = t.Substring(0, i);
+                if (u.Length == 0) continue;
+                if (Array.IndexOf(new[] { "mm", "cm", "m", "in", "ft" }, u) < 0 || (typed != null && typed != u)) return false;
+                unit = typed = u;
             }
-            return Geo.TryNumber(parts[0].Trim(), out w) && Geo.TryNumber(num2, out h) && w > 0 && h > 0;
+            return Geo.TryNumber(parts[0], out w) && Geo.TryNumber(parts[1], out h) && w > 0 && h > 0;
         }
 
         /// <summary>Square (0,0)-(1,1) → the quad q0 q1 q2 q3 (top-left, top-right, bottom-right, bottom-left), as 3 × 3 matrix rows a b c / d e f / g h 1.</summary>
@@ -445,6 +448,7 @@ namespace SnapMeasure
             }
             float dd = (float)(d * sign);
             List<PointF> res = new List<PointF>();
+            PointF[][] cut = new PointF[n][];        // the two points that take the place of a very sharp corner
             for (int i = 0; i < n; i++)
             {
                 if (!closed && (i == 0 || i == n - 1))
@@ -456,13 +460,22 @@ namespace SnapMeasure
                 PointF n0 = nm[(i - 1 + edges) % edges], n1 = nm[i % edges];
                 PointF p = src[i];
                 // mitre: along the sum of the two normals, long enough to stay dd away from both edges
-                float sx = n0.X + n1.X, sy = n0.Y + n1.Y;
-                float k = 1f + n0.X * n1.X + n0.Y * n1.Y;                           // 1 + cos(turn)
-                if (k < 0.06f) { res.Add(new PointF(p.X + n1.X * dd, p.Y + n1.Y * dd)); continue; }   // a hairpin: keep to one edge
-                float m = Math.Min(4f, 2f / k);                                      // mitre factor, capped at 4
-                res.Add(new PointF(p.X + sx * dd * m / 2f, p.Y + sy * dd * m / 2f));
+                double sx = (double)n0.X + n1.X, sy = (double)n0.Y + n1.Y;
+                double dot = (double)n0.X * n1.X + (double)n0.Y * n1.Y, cross = (double)n0.Y * n1.X - (double)n0.X * n1.Y;
+                double k = dot < 0 ? cross * cross / (1 - dot) : 1 + dot;                   // 1 + cos(turn), exact for needles too
+                bool sharp = k < 0.125;                                                     // the mitre is longer than 4 × d (a corner under 29°)
+                if (sharp && cross * dd <= 0)
+                {
+                    // on the outer side: both edges stay parallel and are cut straight across, 4 × d from the corner
+                    double e = Math.Abs(dd) * (4 - Math.Sqrt(k / 2)) / Math.Sqrt(1 - k / 2);
+                    cut[i] = new[] { new PointF((float)(p.X + n0.X * dd - n0.Y * e), (float)(p.Y + n0.Y * dd + n0.X * e)),
+                                     new PointF((float)(p.X + n1.X * dd + n1.Y * e), (float)(p.Y + n1.Y * dd - n1.X * e)) };
+                }
+                if (k < 1e-8) { res.Add(new PointF(p.X + n1.X * dd, p.Y + n1.Y * dd)); continue; }      // a hairpin: keep to one edge
+                double m = sharp && !closed ? 4 / Math.Sqrt(2 * k) : 1 / k;                 // an open line has no edges to drop: not further than 4 × d
+                res.Add(new PointF((float)(p.X + sx * dd * m), (float)(p.Y + sy * dd * m)));
             }
-            if (!closed) return res;
+            if (!closed) return CutCorners(res, cut);
             // an edge that points backwards is too short for this distance (a small cut corner): drop it, let its neighbours meet, try again
             int flip = -1;
             for (int i = 0; i < n; i++)
@@ -484,7 +497,15 @@ namespace SnapMeasure
                 less.RemoveAt(next);
                 return OffsetPath(less, true, d);
             }
+            res = CutCorners(res, cut);
             return SelfCrosses(res) ? null : res;        // two parts ran through each other (a narrow neck)
+        }
+
+        static List<PointF> CutCorners(List<PointF> pts, PointF[][] cut)
+        {
+            List<PointF> r = new List<PointF>();
+            for (int i = 0; i < pts.Count; i++) if (cut[i] != null) r.AddRange(cut[i]); else r.Add(pts[i]);
+            return r;
         }
 
         /// <summary>Whether two edges of a closed outline that are not neighbours cross.</summary>

@@ -1,6 +1,6 @@
 # SnapMeasure — Quick User Guide
 
-For SnapMeasure 1.5.0 · [Trailer video (40 s)](SnapMeasure-trailer.mp4) · [Full feature list](../README.md)
+For SnapMeasure 1.6.0 · [Trailer video (40 s)](SnapMeasure-trailer.mp4) · [Full feature list](../README.md)
 
 ## What SnapMeasure does
 
@@ -96,6 +96,30 @@ Pick a tool from the column on the left (or press its key), click the points, an
 
 **Fix a point:** press `Esc` to return to Select, then drag any point. `Ctrl+Z` undoes.
 
+### Work on shapes you have drawn
+
+Select a shape with `Esc` and a click, then right-click it.
+
+| To | Do this |
+| --- | --- |
+| Measure a line, side or circle in one click | Dimension tool (`D`), then click it |
+| Dimension a row of points | Dimension tool, right-click → *Chain dimensions*: each one starts where the last ended |
+| Make a parallel copy | *Offset…* and type the distance; negative = inside |
+| Cut shapes out of an area | Select the area and the closed shapes inside it → *Subtract inner shapes* |
+| Turn a shape parallel to another | Right-click one of its sides → *Align parallel to…*, then click the line to follow; `Shift`+click also moves it onto that line |
+| Make it bigger or smaller | *Scale…* and type a percentage, or drag a corner of the dashed box |
+| Join the ends of an open line | *Close shape* |
+| Protect it | Click the padlock above it, or *Lock shape*: it cannot be moved, resized or deleted |
+| See less | *Isolate* ▸ show only the selected shapes, or hide some. `Ctrl+Shift+H` hides or shows all. Saved pictures still include hidden shapes |
+
+### Measure on a photo taken at an angle
+
+1. Choose *Adjust → Correct perspective…*
+2. Click the 4 corners of something you know is a rectangle, such as a window: top-left, top-right, bottom-right, bottom-left.
+3. Type its real size, for example `900 x 2100 mm`.
+
+The photo becomes flat and the scale is set. Only things on the same flat face as the rectangle (the same wall) measure correctly.
+
 ## Step 4 — Mark up
 
 Add notes for colleagues on the same picture; they are saved with it.
@@ -148,6 +172,7 @@ One click copies every value; `Ctrl+S` keeps the work.
 | `Ctrl+K` | Search tools and commands |
 | `Ctrl+F` / `Ctrl+H` | Find / replace text in the drawing |
 | `Ctrl+I` / `Ctrl+G` | Invert colours / grayscale |
+| `Ctrl+Shift+H` | Hide or show all shapes |
 | `F4` | Show or hide the scale and measurements panel |
 | `Ctrl+R` | Show or hide the rulers (drag from a ruler for a guide) |
 | `Ctrl+A`, `Ctrl+D` | Select all, duplicate |
