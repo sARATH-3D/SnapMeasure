@@ -1,6 +1,6 @@
 <img src="docs/icon.png" alt="SnapMeasure icon: a capture frame with an amber measuring arrow" width="96" align="right">
 
-# SnapMeasure 1.5.2
+# SnapMeasure 1.6.0
 
 Portable screenshot and **quantity takeoff** tool: **dimensions, areas with cut-outs, path lengths, perimeters, angles, counts,
 drawing scales**, mark-up (clouds, stamps, text markup, notes), **PDF pages**, **OCR** and **scrolling capture**,
@@ -26,7 +26,7 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
 
 **See it in 40 seconds:** [the trailer](docs/SnapMeasure-trailer.mp4) · **New to SnapMeasure?** Read the [Quick user guide](docs/USER-GUIDE.md).
 
-**What's new in 1.6 (not released yet):**
+**What's new in 1.6.0:**
 
 * **Lock shape:** click the padlock above a selected shape, or right-click → Lock shape. A locked shape cannot be moved, resized or deleted.
 * **Hide all shapes:** Ctrl+Shift+H shows the bare picture. Saving and copying still include the shapes.
