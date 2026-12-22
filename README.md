@@ -34,7 +34,7 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
 * **Chain dimensions:** with the Dimension tool, right-click → Chain dimensions. Each one starts where the last ended.
 * **Offset:** right-click an area, polygon or line → Offset… for a parallel copy (negative = inside).
 * **Subtract:** select two areas, one inside the other → Subtract one shape from the other.
-* **Correct perspective:** Adjust → Correct perspective…, click the 4 corners of a rectangle and type its real size. The photo is made flat and the scale is set.
+* **Correct perspective:** Adjust → Correct perspective…, click the 4 corners of a rectangle and type its real size. The photo is made flat and the scale is set. Rectangles and ovals follow the photo as outlines; blur and pixelate become part of the picture, so nothing hidden shows again.
 
 **What's new in 1.5.2:**
 

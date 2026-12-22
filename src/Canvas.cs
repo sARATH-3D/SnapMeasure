@@ -897,7 +897,9 @@ namespace SnapMeasure
         /// <summary>Slides shapes back inside the picture as a group (lock on). Bigger than the picture = top-left aligned.</summary>
         void KeepInside(List<Shape> list)
         {
-            if (!LockInside || Image == null || list == null || list.Count == 0) return;
+            if (!LockInside || Image == null || list == null) return;
+            list = list.FindAll(s => !s.Locked);
+            if (list.Count == 0) return;
             RectangleF a = KeepArea, b = KeepBounds(list[0]);
             foreach (Shape s in list) b = RectangleF.Union(b, KeepBounds(s));
             float dx = 0, dy = 0;
@@ -1523,6 +1525,7 @@ namespace SnapMeasure
         /// <summary>Cut-out tool: the outline becomes an opening in the area it was drawn in.</summary>
         void AttachCutout(List<PointF> pts)
         {
+            HideAll = false;
             PointF c = Geo.Centroid(pts);
             Shape target = null;
             if (OpenToCutouts(Selected) && HoleTargetContains(Selected, c)) target = Selected;
@@ -1592,6 +1595,8 @@ namespace SnapMeasure
         public bool FillAt(PointF ip)
         {
             if (Image == null) return false;
+            HideAll = false;
+            Invalidate();
             List<KeyValuePair<List<PointF>, float>> lines = new List<KeyValuePair<List<PointF>, float>>();
             foreach (Shape s in Shapes)
             {
@@ -2032,6 +2037,11 @@ namespace SnapMeasure
             else if (editIsNew)
             {
                 if (text.Trim().Length > 0 || s.Kind == ShapeKind.Bubble || s.Kind == ShapeKind.Cloud) { s.Text = text; AddShape(s); }
+            }
+            else if (s.Locked && s.Kind == ShapeKind.Text && text.Trim().Length == 0)
+            {
+                s.Text = editOrigText;       // emptying a text deletes it
+                if (Message != null) Message("Locked – it cannot be moved, resized or deleted");
             }
             else if (text != editOrigText)
             {
@@ -3334,7 +3344,7 @@ namespace SnapMeasure
             }
         }
 
-        void Nudge(int dx, int dy)
+        internal void Nudge(int dx, int dy)
         {
             if (Sel.Count == 0 || Sel.TrueForAll(x => x.Locked)) return;
             PushUndo(Snapshot());
@@ -3957,19 +3967,19 @@ namespace SnapMeasure
         void DrawGuides(Graphics g)
         {
             if (!showRulers || (HGuides.Count + VGuides.Count == 0 && guideAxis == 0)) return;     // hidden with the rulers
-            float rs = RulerSize;
+            float rs = RulerSize;       // whole pixels below: between two of them a line is drawn pale and twice as wide
             using (Pen p = new Pen(Color.FromArgb(230, GuideColor), 1f))
             {
                 for (int i = 0; i < HGuides.Count; i++)
                 {
                     if (guideAxis == 1 && guideIdx == i) continue;
-                    float y = HGuides[i] * Zoom + Pan.Y;
+                    float y = (float)Math.Round(HGuides[i] * Zoom + Pan.Y);
                     g.DrawLine(p, rs, y, Width, y);
                 }
                 for (int i = 0; i < VGuides.Count; i++)
                 {
                     if (guideAxis == 2 && guideIdx == i) continue;
-                    float x = VGuides[i] * Zoom + Pan.X;
+                    float x = (float)Math.Round(VGuides[i] * Zoom + Pan.X);
                     g.DrawLine(p, x, rs, x, Height);
                 }
             }
@@ -3977,8 +3987,8 @@ namespace SnapMeasure
                 using (Pen p = new Pen(GuideColor, 1f))
                 {
                     p.DashStyle = DashStyle.Dash;
-                    if (guideAxis == 1) { float y = guideVal * Zoom + Pan.Y; g.DrawLine(p, rs, y, Width, y); }
-                    else { float x = guideVal * Zoom + Pan.X; g.DrawLine(p, x, rs, x, Height); }
+                    if (guideAxis == 1) { float y = (float)Math.Round(guideVal * Zoom + Pan.Y); g.DrawLine(p, rs, y, Width, y); }
+                    else { float x = (float)Math.Round(guideVal * Zoom + Pan.X); g.DrawLine(p, x, rs, x, Height); }
                 }
         }
 

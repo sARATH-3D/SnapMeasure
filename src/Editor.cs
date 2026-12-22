@@ -3543,13 +3543,11 @@ namespace SnapMeasure
         void ScalePresetDialog()
         {
             int iw = cv.CropRect.HasValue ? cv.CropRect.Value.Width : cv.Image.Width;
-            ScaleInfo before = cv.Scale.Clone();
-            if (Dialogs.ScalePreset(this, cv.Scale, iw, PaperMmPerPx))
+            ScaleInfo after = cv.Scale.Clone();
+            if (Dialogs.ScalePreset(this, after, iw, PaperMmPerPx))
             {
-                ScaleInfo after = cv.Scale.Clone();
-                cv.Scale.Upp = before.Upp; cv.Scale.Unit = before.Unit;
                 cv.PushUndo(cv.Snapshot());
-                cv.Scale.Upp = after.Upp; cv.Scale.Unit = after.Unit;
+                cv.Scale = after;
                 cv.NotifyDocChanged();
                 SaveScaleDefaults();
                 Flash(cv.Scale.Describe());

@@ -2665,7 +2665,7 @@ namespace SnapMeasure
                     double v;
                     if (Geo.TryNumber(t.Text, out v) && v > 0)
                     {
-                        sc.Unit = (string)u.SelectedItem;
+                        sc.SetUnit((string)u.SelectedItem);
                         sc.Upp = v / px;
                         return true;
                     }
@@ -2779,7 +2779,7 @@ namespace SnapMeasure
                 {
                     if (saved.SelectedIndex < 0) return;
                     ScalePresets.Saved p = list[saved.SelectedIndex];
-                    sc.Unit = p.Unit; sc.Upp = p.Upp;
+                    sc.SetUnit(p.Unit); sc.Upp = p.Upp;
                     changed = true;
                     f.DialogResult = DialogResult.Cancel;   // done – the scale is set already
                     f.Close();
@@ -2810,7 +2810,7 @@ namespace SnapMeasure
                 while (f.ShowDialog(owner) == DialogResult.OK)
                 {
                     if (!compute()) continue;
-                    sc.Unit = (string)unit.SelectedItem;
+                    sc.SetUnit((string)unit.SelectedItem);
                     sc.Upp = upp;
                     Settings.Set("PresetRatio", ratio.Text.Trim());
                     Settings.Set("PresetUnit", sc.Unit);

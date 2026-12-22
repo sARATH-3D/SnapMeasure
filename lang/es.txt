@@ -950,7 +950,7 @@ Too far inside – the shape would vanish	Demasiado hacia dentro: la forma desap
 Subtract one shape from the other	Restar una forma de la otra
 Select two areas (or polygons), one inside the other	Selecciona dos áreas (o polígonos), una dentro de la otra
 Subtract needs one shape wholly inside the other (not touching its edge)	Restar necesita una forma totalmente dentro de la otra (sin tocar su borde)
-Subtracted – the inner shape is now an opening (Remove cut-outs undoes it)	Restada: la forma interior ahora es una abertura (Quitar recortes lo deshace)
+Subtracted – the inner shape is now an opening (Ctrl+Z undoes it)	Restada: la forma interior ahora es una abertura (Ctrl+Z lo deshace)
 Chain dimensions (each starts where the last ended)	Cotas en cadena (cada una empieza donde acabó la anterior)
 Chain on – each dimension starts where the last one ended (Esc ends the chain)	Cadena activada: cada cota empieza donde acabó la anterior (Esc termina la cadena)
 Chain off	Cadena desactivada
@@ -962,3 +962,6 @@ Perspective correction cancelled	Corrección de perspectiva cancelada
 Click the corners clockwise: top-left, top-right, bottom-right, bottom-left (lines must not cross)	Haz clic en las esquinas en sentido horario: arriba izquierda, arriba derecha, abajo derecha, abajo izquierda (las líneas no deben cruzarse)
 Perspective corrected – the scale is set from the size you typed (Ctrl+Z undoes it)	Perspectiva corregida: la escala se fijó con el tamaño que escribiste (Ctrl+Z lo deshace)
 Enter the width and height, for example 900 x 2100 mm (units: mm, cm, m, in, ft)	Escribe el ancho y el alto, por ejemplo 900 x 2100 mm (unidades: mm, cm, m, in, ft)
+{0} shape(s) too far outside the rectangle were removed.	{0} forma(s) demasiado lejos del rectángulo se quitaron.
+{0} opening(s) do not fit the copy and were left out	{0} abertura(s) no caben en la copia y se omitieron
+The inner shape has openings of its own – remove them first (right-click → Remove cut-outs)	La forma interior tiene sus propias aberturas: quítalas primero (clic derecho → Quitar huecos)

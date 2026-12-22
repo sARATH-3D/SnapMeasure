@@ -167,7 +167,14 @@ namespace SnapMeasure
             return nb;
         }
 
-        void PerspectiveApply(PointF[] q, double rw, double rh, string unit)
+        /// <summary>Focus boxes that hide the picture: blur and pixelate, inside or outside.</summary>
+        static bool HidesPicture(Shape s)
+        {
+            return s.Kind == ShapeKind.Pixelate || (s.Kind == ShapeKind.Highlight && (s.Mode == (int)HighlightMode.Pixelate || s.Mode == (int)HighlightMode.Blur ||
+                   s.Mode == (int)HighlightMode.PixelateOutside || s.Mode == (int)HighlightMode.BlurOutside));
+        }
+
+        internal void PerspectiveApply(PointF[] q, double rw, double rh, string unit)
         {
             double[] m = QuadMatrix(q);
             if (m == null || Image == null) { if (Message != null) Message(WrongCorners); return; }
@@ -178,34 +185,184 @@ namespace SnapMeasure
             ProjectFile.CheckImageSize((int)ow, (int)oh);             // too big: throws before anything changes
             EndTextEdit(true);
             creating = null;
-            PushUndo(Snapshot());
-            Rectangle? crop = CropRect;
-            Bitmap preBake = Image;
-            BakeCrop();
-            Bitmap baked = ReferenceEquals(preBake, Image) ? null : Image;
-            if (crop.HasValue) for (int i = 0; i < 4; i++) q[i] = new PointF(q[i].X - crop.Value.X, q[i].Y - crop.Value.Y);
-            m = QuadMatrix(q);
-            double[] inv = Inv3(m);
-            Bitmap nb;
-            Cursor.Current = Cursors.WaitCursor;                      // a big picture takes a second or two
-            try { nb = WarpQuad(Image, m, (int)ow, (int)oh); }
-            finally { Cursor.Current = Cursors.Default; }
-            Func<PointF, PointF> map = p =>
-            {
-                double w = inv[6] * p.X + inv[7] * p.Y + inv[8];
-                return new PointF((float)((inv[0] * p.X + inv[1] * p.Y + inv[2]) / w * ow), (float)((inv[3] * p.X + inv[4] * p.Y + inv[5]) / w * oh));
-            };
+            // enlarging the picture would make a blur readable again: blur and pixelate are drawn into the picture first,
+            // with the pasted pictures they lie on
+            int last = Shapes.FindLastIndex(HidesPicture);
+            List<Shape> bake = Shapes.GetRange(0, last + 1).FindAll(s => HidesPicture(s) || s.Kind == ShapeKind.Image)
+                .ConvertAll(s => { Shape c = s.Clone(); if (HidesPicture(s)) c.StrokeOpacity = 0; return c; });       // the border stays on the shape
             List<Shape> ns = new List<Shape>();
-            foreach (Shape s in Shapes) { Shape c = s.Clone(); c.ClearCache(); ShapeOps.Transform(c, map, 0f, false); ns.Add(c); }
+            Bitmap src = null, nb;
+            Cursor.Current = Cursors.WaitCursor;                      // a big picture takes a second or two
+            try
+            {
+                if (bake.Count > 0 || CropRect.HasValue) src = Renderer.Flatten(Image, bake, Scale, null, CropRect);
+                Point o = CropRect.HasValue ? CropRect.Value.Location : Point.Empty;
+                nb = WarpQuad(src ?? Image, QuadMatrix(Array.ConvertAll(q, p => new PointF(p.X - o.X, p.Y - o.Y))), (int)ow, (int)oh);
+            }
+            finally
+            {
+                foreach (Shape s in bake) s.ClearCache();
+                if (src != null) { Renderer.ReleaseCache(src); src.Dispose(); }
+                Cursor.Current = Cursors.Default;
+            }
+            Flattener flat = new Flattener(Inv3(m), q, ow, oh);
+            int lost = 0;
+            for (int i = 0; i < Shapes.Count; i++)
+            {
+                if (i < last && Shapes[i].Kind == ShapeKind.Image) continue;      // in the picture now
+                Shape c = flat.Correct(Shapes[i]);
+                if (c != null) ns.Add(c); else lost++;
+            }
+            PushUndo(Snapshot());
+            CropRect = null;
             HGuides.Clear(); VGuides.Clear();
             Image = nb;
-            if (baked != null) ReleaseImage(baked);
             Shapes = ns;
             AddedRoom = new int[4];
-            Scale.Upp = rw / ow; Scale.Unit = unit;
+            Scale.Upp = rw / ow; Scale.SetUnit(unit);
             Sel.Clear();
             Fit(); FireDoc(); FireSel();
-            if (Message != null) Message("Perspective corrected – the scale is set from the size you typed (Ctrl+Z undoes it)");
+            if (Message == null) return;
+            string done = "Perspective corrected – the scale is set from the size you typed (Ctrl+Z undoes it)";
+            Message(lost == 0 ? done : Lang.T(done) + " " + string.Format(Lang.T("{0} shape(s) too far outside the rectangle were removed."), lost));
+        }
+
+        /// <summary>Moves shapes along with a perspective correction. What covered a part of the picture still covers it.</summary>
+        class Flattener
+        {
+            readonly double[] inv;
+            readonly double ow, oh, near;      // 'near': points closer to the horizon than this have no place on the flat picture
+
+            public Flattener(double[] inverse, PointF[] q, double w, double h)
+            {
+                inv = inverse; ow = w; oh = h;
+                near = double.MaxValue;
+                foreach (PointF p in q) near = Math.Min(near, W(p) * 0.05);
+            }
+
+            // above 0 on the rectangle's side of the horizon (its corners all turn the same way, so Inv3 keeps the sign)
+            double W(PointF p) { return inv[6] * p.X + inv[7] * p.Y + inv[8]; }
+
+            PointF Map(PointF p)
+            {
+                double w = W(p);
+                return new PointF((float)((inv[0] * p.X + inv[1] * p.Y + inv[2]) / w * ow), (float)((inv[3] * p.X + inv[4] * p.Y + inv[5]) / w * oh));
+            }
+
+            /// <summary>The part of an outline or line on the rectangle's side of the horizon.</summary>
+            List<PointF> Clip(List<PointF> pts, bool closed)
+            {
+                List<PointF> r = new List<PointF>();
+                for (int i = 0; i < pts.Count; i++)
+                {
+                    PointF p = pts[i], a = pts[(i + pts.Count - 1) % pts.Count];
+                    double d = W(p) - near, e = W(a) - near;
+                    if ((i > 0 || closed) && (d >= 0) != (e >= 0))
+                    {
+                        double t = e / (e - d);
+                        r.Add(new PointF((float)(a.X + (p.X - a.X) * t), (float)(a.Y + (p.Y - a.Y) * t)));
+                    }
+                    if (d >= 0) r.Add(p);
+                }
+                return r;
+            }
+
+            /// <summary>How much larger the picture gets along these points, at most (never below 1).</summary>
+            double Stretch(List<PointF> pts, bool closed)
+            {
+                double k = 1;
+                for (int i = closed || pts.Count == 1 ? 0 : 1; i < pts.Count; i++)
+                    for (int j = 0; j < 8; j++)
+                    {
+                        PointF a = pts[(i + pts.Count - 1) % pts.Count], b = pts[i];
+                        PointF p = new PointF(b.X + (a.X - b.X) * j / 8f, b.Y + (a.Y - b.Y) * j / 8f), c = Map(p);
+                        if (c.X < 0 || c.Y < 0 || c.X > ow || c.Y > oh) continue;
+                        foreach (PointF d in new[] { new PointF(1, 0), new PointF(0, 1), new PointF(0.7071f, 0.7071f), new PointF(0.7071f, -0.7071f) })
+                        {
+                            PointF n = new PointF(p.X + d.X, p.Y + d.Y);
+                            if (W(n) >= near) k = Math.Max(k, Geo.Dist(Map(n), c));
+                        }
+                    }
+                return k;
+            }
+
+            /// <summary>The corners of a box or focus shape, turned as drawn (curves as short straight pieces).</summary>
+            static List<PointF> Outline(Shape s)
+            {
+                Shape h = s.Clone();
+                h.Holes = null;
+                if (s.Kind != ShapeKind.Highlight) { h.Kind = ShapeKind.Highlight; h.Form = (int)(s.Kind == ShapeKind.Ellipse ? HighlightForm.Ellipse : HighlightForm.Rectangle); }
+                using (System.Drawing.Drawing2D.GraphicsPath p = Renderer.HighlightPath(h))
+                {
+                    p.Flatten(null, 0.1f);
+                    List<PointF> r = new List<PointF>(p.PathPoints);
+                    if (r.Count > 3 && Geo.Dist(r[0], r[r.Count - 1]) < 0.01f) r.RemoveAt(r.Count - 1);
+                    return r;
+                }
+            }
+
+            /// <summary>The shape on the flat picture, or null when it lies at or beyond the horizon.</summary>
+            public Shape Correct(Shape s)
+            {
+                Shape c = s.Clone();
+                if (s.Kind == ShapeKind.Rect || s.Kind == ShapeKind.Ellipse || (s.Kind == ShapeKind.Highlight && !s.IsFocusPoly))
+                {
+                    // a box seen at an angle has slanted sides on the flat picture: it becomes an outline of its own
+                    if (s.Pts.Count < 2) return null;
+                    c.Pts = Outline(s);
+                    c.Angle = 0f;
+                    if (s.Kind == ShapeKind.Highlight) c.Form = (int)HighlightForm.Perimeter;
+                    else { c.Kind = ShapeKind.Polygon; c.Mode = c.Form = c.HeadStart = c.HeadEnd = 0; }
+                }
+                if (c.Kind == ShapeKind.Polygon || c.IsFocusPoly || c.Kind == ShapeKind.Line || c.Kind == ShapeKind.Arrow || c.Kind == ShapeKind.Freehand)
+                {
+                    bool closed = c.IsPoly && !c.IsOpenPath;
+                    c.Pts = Clip(c.Pts, closed);
+                    if (c.Pts.Count < Math.Min(s.Pts.Count, closed ? 3 : 2)) return null;
+                    // a thick line can hide something too: it grows with the picture under it
+                    if (c.Kind != ShapeKind.Arrow && c.Kind != ShapeKind.Highlight) c.Width = (float)Math.Min(200, c.Width * Stretch(c.Pts, closed));
+                    if (c.Holes != null)
+                    {
+                        c.Holes = c.Holes.ConvertAll(h => Clip(h, true)).FindAll(h => h.Count >= 3);
+                        if (c.Holes.Count == 0) c.Holes = null;
+                    }
+                    c.MapPoints(Map);
+                    return c;
+                }
+                bool cover = s.Kind == ShapeKind.Text && s.FillOpacity > 0;
+                if (cover || (s.IsBox && s.Kind != ShapeKind.Stamp && s.Pts.Count >= 2))
+                {
+                    RectangleF r = ShapeOps.LocalRect(s);
+                    PointF mid = Geo.Center(r);
+                    List<PointF> box = Clip(new List<PointF> { Geo.Rot(new PointF(r.Left, r.Top), mid, s.Angle), Geo.Rot(new PointF(r.Right, r.Top), mid, s.Angle),
+                                                               Geo.Rot(new PointF(r.Right, r.Bottom), mid, s.Angle), Geo.Rot(new PointF(r.Left, r.Bottom), mid, s.Angle) }, true);
+                    if (box.Count < 3) return null;
+                    // the smallest box, turned as before, round where its corners went
+                    float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+                    foreach (PointF p in box)
+                    {
+                        PointF t = Geo.Rot(Map(p), PointF.Empty, -s.Angle);
+                        x0 = Math.Min(x0, t.X); y0 = Math.Min(y0, t.Y); x1 = Math.Max(x1, t.X); y1 = Math.Max(y1, t.Y);
+                    }
+                    PointF at = Geo.Rot(new PointF((x0 + x1) / 2f, (y0 + y1) / 2f), PointF.Empty, s.Angle);
+                    float hw = (x1 - x0) / 2f, hh = (y1 - y0) / 2f;
+                    if (cover)
+                    {
+                        float k = (float)Stretch(box, true);
+                        c.FontSize = Math.Min(1000f, s.FontSize * k);
+                        hw = Math.Max(hw, r.Width * k / 2f + 1f);        // the words keep their line breaks
+                    }
+                    List<PointF> np = new List<PointF> { new PointF(at.X - hw, at.Y - hh), new PointF(at.X + hw, at.Y + hh) };
+                    for (int i = 2; i < s.Pts.Count; i++) np.Add(W(s.Pts[i]) >= near ? Map(s.Pts[i]) : at);      // a bubble's tip
+                    c.Pts = np;
+                    return c;
+                }
+                List<PointF> all = s.Rotatable ? new List<PointF> { ShapeOps.Center(s) } : new List<PointF>(s.Pts);
+                if (!s.Rotatable && s.Holes != null) foreach (List<PointF> h in s.Holes) all.AddRange(h);
+                if (all.Exists(p => W(p) < near)) return null;          // cutting a measurement would change its value
+                ShapeOps.Transform(c, Map, 0f, false);
+                return c;
+            }
         }
 
         void DrawPerspective(Graphics g)
@@ -346,6 +503,22 @@ namespace SnapMeasure
             return Math.Sign((double)(b.X - a.X) * (p.Y - a.Y) - (double)(b.Y - a.Y) * (p.X - a.X));
         }
 
+        /// <summary>A copy of 's' offset by px pixels, with the openings that still fit ('lost' = those left out); null when it cannot be done.</summary>
+        internal static Shape OffsetCopy(Shape s, bool closed, double px, out int lost)
+        {
+            lost = 0;
+            List<PointF> np = OffsetPath(s.Pts, closed, px);
+            if (np == null) return null;
+            Shape c = s.Clone();
+            c.Pts = np; c.Locked = false; c.LabelOffset = PointF.Empty;
+            if (s.Holes == null) return c;
+            c.Holes = new List<List<PointF>>();
+            foreach (List<PointF> h in s.Holes)
+                if (Measure.CutoutProblem(np, c.Holes, h) == null) c.Holes.Add(new List<PointF>(h)); else lost++;
+            if (c.Holes.Count == 0) c.Holes = null;
+            return c;
+        }
+
         void OffsetDialog(Shape s)
         {
             if (!CanOffset(s)) return;
@@ -359,13 +532,11 @@ namespace SnapMeasure
                 Dialogs.Report(FindForm(), "Offset", new[] { "Enter a number that is not zero, for example 150" }, null);
                 return;
             }
-            double px = v / Scale.Upp;
-            List<PointF> np = OffsetPath(s.Pts, closed, px);
-            if (np == null) { if (Message != null) Message(closed && v < 0 ? "Too far inside – the shape would vanish" : "This shape cannot be offset"); return; }
-            Shape c = s.Clone();
-            c.Pts = np; c.Holes = null; c.Locked = false; c.LabelOffset = PointF.Empty;
-            c.ClearCache();
+            int lost;
+            Shape c = OffsetCopy(s, closed, v / Scale.Upp, out lost);
+            if (c == null) { if (Message != null) Message(closed && v < 0 ? "Too far inside – the shape would vanish" : "This shape cannot be offset"); return; }
             AddShape(c);
+            if (lost > 0 && Message != null) Message(string.Format(Lang.T("{0} opening(s) do not fit the copy and were left out"), lost));
         }
 
         // ---------- Subtract ----------
@@ -389,6 +560,11 @@ namespace SnapMeasure
                     return;
                 }
             }
+            if (inner.Holes != null && inner.Holes.Count > 0)
+            {
+                if (Message != null) Message("The inner shape has openings of its own – remove them first (right-click → Remove cut-outs)");
+                return;
+            }
             PushUndo(Snapshot());
             if (outer.Holes == null) outer.Holes = new List<List<PointF>>();
             outer.Holes.Add(new List<PointF>(inner.Pts));
@@ -396,7 +572,7 @@ namespace SnapMeasure
             Shapes.Remove(inner);
             Selected = outer;
             FireDoc(); FireSel(); Invalidate();
-            if (Message != null) Message("Subtracted – the inner shape is now an opening (Remove cut-outs undoes it)");
+            if (Message != null) Message("Subtracted – the inner shape is now an opening (Ctrl+Z undoes it)");
         }
     }
 }

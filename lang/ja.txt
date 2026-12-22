@@ -950,7 +950,7 @@ Too far inside – the shape would vanish	内側に寄せすぎです。図形�
 Subtract one shape from the other	一方の図形をもう一方から引く
 Select two areas (or polygons), one inside the other	2つの面積 (または多角形) を選択してください。一方が他方の内側にあること
 Subtract needs one shape wholly inside the other (not touching its edge)	引くには、一方の図形が他方の完全に内側にある必要があります (辺に接しない)
-Subtracted – the inner shape is now an opening (Remove cut-outs undoes it)	引きました。内側の図形は開口部になりました (切り抜きを削除で元に戻せます)
+Subtracted – the inner shape is now an opening (Ctrl+Z undoes it)	引きました。内側の図形は開口部になりました (Ctrl+Z で元に戻す)
 Chain dimensions (each starts where the last ended)	連続寸法 (前の寸法の終点から開始)
 Chain on – each dimension starts where the last one ended (Esc ends the chain)	連続寸法オン。各寸法は前の終点から始まります (Esc で終了)
 Chain off	連続寸法オフ
@@ -962,3 +962,6 @@ Perspective correction cancelled	パース補正を中止しました
 Click the corners clockwise: top-left, top-right, bottom-right, bottom-left (lines must not cross)	角は時計回りにクリック: 左上、右上、右下、左下 (線が交差しないように)
 Perspective corrected – the scale is set from the size you typed (Ctrl+Z undoes it)	パースを補正しました。入力した寸法から縮尺を設定しました (Ctrl+Z で元に戻す)
 Enter the width and height, for example 900 x 2100 mm (units: mm, cm, m, in, ft)	幅と高さを入力してください (例: 900 x 2100 mm、単位: mm, cm, m, in, ft)
+{0} shape(s) too far outside the rectangle were removed.	長方形から離れすぎた図形 {0} 個を削除しました。
+{0} opening(s) do not fit the copy and were left out	{0} 個の開口はコピーに収まらないため省きました
+The inner shape has openings of its own – remove them first (right-click → Remove cut-outs)	内側の図形にも開口があります。先に削除してください（右クリック → 開口を削除）

@@ -2238,6 +2238,82 @@ namespace SnapMeasure
                 check("1.6 translation encoding", tr, "True,True,True,");
             }
 
+            // 1.6 audit fixes: what hid the picture still hides it after a perspective correction; openings, locks, units, hidden shapes
+            using (Canvas pv = new Canvas())
+            {
+                PointF[] quad = { new PointF(150, 50), new PointF(250, 50), new PointF(350, 250), new PointF(50, 250) };
+                Func<Shape, int> shows = s =>
+                {
+                    // red stripes under the shape: how many clearly red pixels are left once the photo is made flat
+                    pv.Image = Canvas.BlankImage(400, 300, Color.White);
+                    using (Graphics g = Graphics.FromImage(pv.Image)) for (int x = 181; x < 219; x += 4) g.FillRectangle(Brushes.Red, x, 72, 2, 16);
+                    pv.Shapes = new List<Shape> { s };
+                    pv.PerspectiveApply((PointF[])quad.Clone(), 900, 900, "mm");
+                    int n = 0;
+                    using (Bitmap b = pv.Flatten(null))
+                        for (int y = 0; y < b.Height; y++) for (int x = 0; x < b.Width; x++) { Color c = b.GetPixel(x, y); if (c.R > 200 && c.G < 90 && c.B < 90) n++; }
+                    return n;
+                };
+                Func<Tool, float, Shape> cover = (t, grow) =>
+                {
+                    Shape s = Mk(pv, t, 175 - grow, 65 - grow, 225 + grow, 95 + grow);
+                    s.Fill = s.Stroke = Color.Black; s.FillOpacity = 100;
+                    return s;
+                };
+                string leak = (shows(new Shape { Kind = ShapeKind.Note, Pts = { new PointF(10, 290) } }) > 0) + "|";     // nothing over it: seen
+                leak += shows(cover(Tool.Rect, 0)) + ",";
+                Shape turned = cover(Tool.Rect, 20); turned.Angle = 30;
+                leak += shows(turned) + "," + shows(cover(Tool.Ellipse, 22)) + "," + shows(cover(Tool.Pixelate, 0)) + ",";
+                foreach (HighlightMode hm in new[] { HighlightMode.Pixelate, HighlightMode.Blur })
+                {
+                    Shape s = cover(Tool.Highlight, 0); s.Mode = (int)hm;
+                    leak += shows(s) + ",";
+                }
+                Shape pen = Mk(pv, Tool.Line, 170, 80, 230, 80); pen.Stroke = Color.Black; pen.Width = 24;
+                leak += shows(pen);
+                check("1.6 perspective keeps things hidden", leak, "True|0,0,0,0,0,0,0");
+
+                // a line that crosses the horizon is cut, a measurement up there goes, the origin's numbers follow the unit, one undo brings all back
+                PointF[] steep = { new PointF(180, 150), new PointF(220, 150), new PointF(390, 290), new PointF(10, 290) };
+                string said = "";
+                pv.Message = t => said = t;
+                pv.Image = Canvas.BlankImage(400, 300, Color.White);
+                pv.Shapes = new List<Shape>();
+                Mk(pv, Tool.Line, 200, 20, 200, 280); Mk(pv, Tool.Dimension, 20, 20, 380, 20);
+                pv.Scale = new ScaleInfo { Unit = "mm", Upp = 5, OriginX = 1250 };
+                pv.CropRect = new Rectangle(5, 5, 390, 290);
+                pv.PerspectiveApply(steep, 0.9, 0.9, "m");
+                Shape clipped = pv.Shapes.Count == 1 ? pv.Shapes[0] : new Shape { Pts = { PointF.Empty, PointF.Empty } };
+                string hz = pv.Shapes.Count + "|" + (clipped.Pts[0].Y < 0 && clipped.Pts[0].Y > -20000 && clipped.Pts[1].Y > 0 && clipped.Pts[1].Y < pv.Image.Height) + "|" + pv.Scale.OriginX + pv.Scale.Unit + "|" + said.EndsWith("1 shape(s) too far outside the rectangle were removed.");
+                pv.Undo();
+                check("1.6 perspective at the horizon, origin unit, undo", hz + "|" + pv.Shapes.Count + "|" + pv.Scale.OriginX + pv.Scale.Unit + "|" + pv.CropRect.HasValue, "1|True|1.25m|True|2|1250mm|True");
+
+                pv.Shapes = new List<Shape>(); pv.CropRect = null;
+                Shape outer = Mk(pv, Tool.Area, 0, 0, 100, 0, 100, 100, 0, 100), inner = Mk(pv, Tool.Area, 20, 20, 80, 20, 80, 80, 20, 80);
+                inner.Holes = new List<List<PointF>> { new List<PointF> { new PointF(40, 40), new PointF(60, 40), new PointF(60, 60), new PointF(40, 60) } };
+                pv.Sel.Clear(); pv.Sel.Add(outer); pv.Sel.Add(inner);
+                pv.SubtractSelection();
+                int l1, l2;
+                double big = Measure.NetArea(Canvas.OffsetCopy(inner, true, 10, out l1)), small = Measure.NetArea(Canvas.OffsetCopy(inner, true, -25, out l2));
+                check("1.6 openings in subtract and offset", pv.Shapes.Count + "|" + (outer.Holes == null) + "|" + Math.Round(big) + "," + l1 + "|" + Math.Round(small) + "," + l2, "2|True|6000,0|100,1");
+
+                pv.Shapes = new List<Shape>(); pv.Sel.Clear();
+                Shape held = Mk(pv, Tool.Rect, 100, 100, 150, 150), free = Mk(pv, Tool.Rect, 340, 100, 390, 150);
+                held.Locked = true; pv.LockInside = true; pv.Sel.Add(held); pv.Sel.Add(free);
+                for (int i = 0; i < 5; i++) pv.Nudge(10, 0);
+                string lk = held.Pts[0].X + "|" + (free.Pts[1].X <= 400);
+                pv.LockInside = false; pv.Sel.Clear();
+                Shape word = Mk(pv, Tool.Text, 20, 20); word.Text = "abc"; word.Locked = true;
+                pv.DoubleClickSelect(new PointF(25, 28));
+                lk += "|" + pv.IsEditingText;
+                foreach (Control box in pv.Controls) if (box is TextBox) box.Text = "";
+                pv.EndTextEdit(true);
+                lk += "|" + pv.Shapes.Contains(word) + "," + word.Text;
+                pv.HideAll = true;
+                pv.FillAt(new PointF(125, 125));
+                check("1.6 locks hold, fill shows hidden shapes", lk + "|" + pv.HideAll, "100|True|True|True,abc|False");
+            }
+
             // area tool, Closed unticked: the area becomes an open length (kept through saving) and comes back when ticked
             {
                 Shape ao = Mk(cv, Tool.Area, 600, 500, 800, 500, 800, 650, 600, 650); ao.Mode = 2;

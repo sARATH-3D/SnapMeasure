@@ -273,6 +273,16 @@ namespace SnapMeasure
         public bool LetterReverse, MarkerReverse;   // marker series counting down (Z, Y, X … / 10, 9, 8 …)
         public double OriginX, OriginY;             // 1.4.2: the origin's own coordinates (real units), e.g. 1250 ; 300 to match a drawing grid
 
+        static double MmPer(string unit) { return unit == "mm" ? 1 : unit == "cm" ? 10 : unit == "m" ? 1000 : unit == "in" ? 25.4 : unit == "ft" ? 304.8 : 0; }
+
+        /// <summary>Changes the unit; the origin's own coordinates keep their real place (1250 mm becomes 1.25 m).</summary>
+        public void SetUnit(string unit)
+        {
+            double a = MmPer(Unit), b = MmPer(unit);
+            if (a > 0 && b > 0 && a != b) { OriginX = OriginX * a / b; OriginY = OriginY * a / b; }     // to or from pixels: the numbers stay
+            Unit = unit;
+        }
+
         public ScaleInfo Clone() { return (ScaleInfo)MemberwiseClone(); }
         public bool Calibrated { get { return !(Unit == "px" && Math.Abs(Upp - 1.0) < 1e-12); } }
 
