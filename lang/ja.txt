@@ -974,3 +974,4 @@ Align parallel to…	平行に揃える…
 Align: click the line or side to follow. Shift+click = also move onto it. Esc cancels.	平行に揃える: 基準にする線または辺をクリックします。Shift+クリック = その線の上へ移動もします。Escで取り消し。
 Click a straight line or side of another shape (Esc cancels)	ほかの図形の直線または辺をクリックしてください (Escで取り消し)
 Already lined up	すでに揃っています
+A flat line cannot be closed – it needs three points that go round an area	まっすぐな線は閉じられません。面積を囲む3つの点が必要です

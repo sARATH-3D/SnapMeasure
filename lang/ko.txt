@@ -1008,3 +1008,4 @@ Align parallel to…	평행하게 맞추기…
 Align: click the line or side to follow. Shift+click = also move onto it. Esc cancels.	평행 맞추기: 기준이 될 선이나 변을 클릭하세요. Shift+클릭 = 그 선 위로 이동까지 합니다. Esc로 취소.
 Click a straight line or side of another shape (Esc cancels)	다른 도형의 직선이나 변을 클릭하세요 (Esc로 취소)
 Already lined up	이미 맞춰져 있습니다
+A flat line cannot be closed – it needs three points that go round an area	납작한 선은 닫을 수 없습니다. 영역을 둘러싸는 점 세 개가 필요합니다

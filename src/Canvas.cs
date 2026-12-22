@@ -2544,9 +2544,9 @@ namespace SnapMeasure
             {
                 case Tool.Select:
                     {
-                        if (LockIcon().Contains(e.Location)) { ToggleShapeLock(); return; }
-                        if (e.Clicks == 2) { DoubleClickSelect(ip); return; }
                         Handle? h = HandleAt(e.Location);
+                        if (!h.HasValue && LockIcon().Contains(e.Location)) { ToggleShapeLock(); return; }      // a handle under the padlock can still be dragged
+                        if (e.Clicks == 2) { DoubleClickSelect(ip); return; }
                         if (h.HasValue)
                         {
                             if (ctrl && h.Value.Kind == HKind.Point && Selected.IsPoly && CanRemoveNode(Selected, -1))
@@ -3041,8 +3041,8 @@ namespace SnapMeasure
                 snapPt = null;
                 Handle? h = HandleAt(e.Location);
                 int ga, gi;
-                if (LockIcon().Contains(e.Location)) Cursor = Cursors.Hand;
-                else if (h.HasValue) Cursor = HandleCursor(h.Value, Selected);
+                if (h.HasValue) Cursor = HandleCursor(h.Value, Selected);
+                else if (LockIcon().Contains(e.Location)) Cursor = Cursors.Hand;
                 else if (HitShape(ip) != null) Cursor = Cursors.SizeAll;
                 else if (GuideAt(e.Location, out ga, out gi)) Cursor = ga == 1 ? Cursors.HSplit : Cursors.VSplit;
                 else Cursor = Cursors.Default;

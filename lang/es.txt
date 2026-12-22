@@ -974,3 +974,4 @@ Align parallel to…	Alinear en paralelo a…
 Align: click the line or side to follow. Shift+click = also move onto it. Esc cancels.	Alinear: haz clic en la línea o el lado que se debe seguir. Mayús+clic = también la mueve encima. Esc cancela.
 Click a straight line or side of another shape (Esc cancels)	Haz clic en una línea recta o en un lado de otra forma (Esc cancela)
 Already lined up	Ya está alineada
+A flat line cannot be closed – it needs three points that go round an area	Una línea plana no se puede cerrar: necesita tres puntos que rodeen un área

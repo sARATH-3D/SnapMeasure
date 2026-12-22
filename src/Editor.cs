@@ -1426,6 +1426,12 @@ namespace SnapMeasure
             {
                 if (loading) return;
                 bool c = cClosed.Checked;
+                if (c && cv.Sel.Count > 0 && !cv.Sel.Exists(x => x.IsOpenPath && Canvas.EnclosesArea(x)))
+                {
+                    loading = true; cClosed.Checked = false; loading = false;
+                    Flash("A flat line cannot be closed – it needs three points that go round an area");
+                    return;
+                }
                 // an open length made by the Area tool in 1.3.0: ticking Closed gives the area back
                 if (c && cv.Sel.Count > 0) cv.CloseOldAreas();
                 // perimeter: closed = perimeter, open = length · polygon: closed = polygon, open = polyline

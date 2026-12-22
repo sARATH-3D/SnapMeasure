@@ -77,6 +77,10 @@ namespace SnapMeasure
                 tick.Checked = !tick.Checked; if (!tick.Checked) tick.Checked = true;
                 foreach (Shape x in hc.Shapes) open16 += x.IsOpenPath + ",";
                 check("Only a line round an area can be closed", open16, "True,True,False,True,True,False,");
+                hc.Sel.Clear(); hc.Sel.Add(hc.Shapes[0]); hc.Styles[Tool.PolyDraw].Mode = 1; tick.Checked = false;
+                hc.Styles[Tool.PolyDraw].Mode = 1; int steps16 = hc.UndoCount;
+                tick.Checked = true;
+                check("Closed on a flat line changes nothing", tick.Checked + "," + hc.Shapes[0].IsOpenPath + "," + hc.Styles[Tool.PolyDraw].Mode + "," + (hc.UndoCount - steps16), "False,True,1,0");
             }
 
             // an area with very many openings comes back from its file
@@ -2473,6 +2477,18 @@ namespace SnapMeasure
                 Send(pv, "OnMouseDown", press(MouseButtons.Left, 100)); Send(pv, "OnMouseUp", press(MouseButtons.Left, 100)); Send(pv, "OnMouseDown", second); Send(pv, "OnMouseUp", second); t9 += bar8.Pts.Count + ",";
                 pv.BeginAlign(slant8, new PointF(150, 150)); pv.BeginPerspective(); t9 += pv.Aligning; pv.Undo();
                 check("1.6 align: double-click and perspective", t9, "3,4,False");
+                // a handle under the padlock is dragged, not locked; beside it the padlock still works
+                pv.Shapes = new List<Shape>(); pv.Sel.Clear();
+                PointF topLeft = pv.ToImg(new Point((int)pv.ToScr(new PointF(150, 0)).X, (int)(pv.RulerSize + 15 * pv.Dpi)));
+                float side8 = 40f * pv.Dpi / pv.Zoom;
+                Shape tight = Mk(pv, Tool.Rect, topLeft.X, topLeft.Y, topLeft.X + side8, topLeft.Y + side8); pv.Sel.Add(tight);
+                PointF corner8 = pv.ToScr(new PointF(topLeft.X + side8, topLeft.Y)); RectangleF pad8 = pv.LockIcon();
+                Func<PointF, MouseEventArgs> left8 = q => new MouseEventArgs(MouseButtons.Left, 1, (int)q.X, (int)q.Y, 0);
+                string t10 = pad8.Contains(corner8) + ",";
+                Send(pv, "OnMouseDown", left8(corner8)); Send(pv, "OnMouseUp", left8(corner8)); t10 += tight.Locked + ",";
+                foreach (PointF q in new[] { new PointF(pad8.X + 3, pad8.Y + pad8.Height / 2), new PointF(pad8.X + pad8.Width / 2, pad8.Bottom - 3), new PointF(pad8.X + pad8.Width / 2, pad8.Y + 3) })
+                    if (!tight.Locked && pv.LockIcon().Contains(q)) { Send(pv, "OnMouseDown", left8(q)); Send(pv, "OnMouseUp", left8(q)); }
+                check("1.6 a handle under the padlock", t10 + tight.Locked, "True,False,True");
 
                 // Dimension tool: a click on a line, side or circle measures it; its end, a drag or the inside of a shape starts as before
                 Func<int, int, MouseEventArgs> mouse = (x, y) => new MouseEventArgs(MouseButtons.Left, 1, x, y, 0);
