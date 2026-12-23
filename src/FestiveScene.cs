@@ -33,7 +33,8 @@ namespace SnapMeasure
                 using (StringFormat middle = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                     words.AddString(Text, font.FontFamily, (int)font.Style, 100, PointF.Empty, middle);
                 FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None;
-                Bounds = area;
+                int high = Math.Min(area.Height, area.Width * 9 / 10);      // an upright screen: a band across the middle, or the sides are cut off
+                Bounds = new Rectangle(area.X, area.Y + (area.Height - high) / 2, area.Width, high);
                 timer.Tick += (s, e) => { if (clock.Elapsed.TotalSeconds >= Length) Close(); else Next(); };
             }
 

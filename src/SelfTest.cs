@@ -483,6 +483,14 @@ namespace SnapMeasure
                 cv.Undo(); got += "," + cv.Shapes[0].Pts[0].X + "," + cv.UndoCount;
                 check("Drag: a locked shape gives no step, a free one gives one, Delete in a drag comes after it", got, "0,True,100|1,True|0,2,True,100,0");
 
+                mouse("OnMouseDown", 150, 140); mouse("OnMouseMove", 190, 170);
+                cv.Capture = false; call("OnMouseCaptureChanged", new object[] { EventArgs.Empty });
+                float left = cv.Shapes[0].Pts[0].X;
+                mouse("OnMouseMove", 250, 200);
+                got = (left > 100) + "|" + (cv.Shapes[0].Pts[0].X == left) + "|" + cv.UndoCount;
+                cv.Undo();
+                check("Drag: ends as one step when another window takes the mouse", got + "|" + cv.Shapes[0].Pts[0].X, "True|True|1|100");
+
                 Shape arrow = Mk(cv, Tool.Arrow, 20, 20, 90, 20);
                 arrow.HeadStart = arrow.HeadEnd = 1; cv.Selected = arrow;
                 int steps = cv.UndoCount;
@@ -525,8 +533,8 @@ namespace SnapMeasure
                 { "2027-04-15", "Songkran" }, { "2027-04-16", "" }, { "2027-06-09", "Dragon Boat Festival" }, { "2028-05-28", "Dragon Boat Festival" }, { "2027-06-25", "Midsummer,Matariki" }, { "2027-06-26", "Midsummer" },
                 { "2027-09-12", "Onam,Ethiopian New Year" }, { "2028-09-11", "Ethiopian New Year" }, { "2027-09-15", "Mid-Autumn Festival / Chuseok" }, { "2028-10-03", "Mid-Autumn Festival / Chuseok" },
                 { "2027-11-25", "Thanksgiving" }, { "2027-12-24", "Hanukkah" }, { "2027-12-25", "Christmas,Hanukkah" }, { "2026-12-23", "" }, { "2027-10-29", "Diwali" }, { "2036-10-19", "" }, { "9000-01-01", "New Year" },
-                { "2027-02-14", "Valentine's Day" }, { "2027-04-14", "Vaisakhi,Songkran" }, { "2027-04-22", "Passover,Earth Day" }, { "2028-04-11", "Passover" }, { "2029-03-31", "Passover" }, { "2028-04-22", "Earth Day" },
-                { "2027-10-02", "Rosh Hashanah" }, { "2028-09-21", "Rosh Hashanah" }, { "2027-09-18", "Oktoberfest" }, { "2029-09-15", "" }, { "2029-09-22", "Oktoberfest,Mid-Autumn Festival / Chuseok" } };
+                { "2027-02-14", "Valentine's Day" }, { "2027-04-14", "Vaisakhi,Songkran" }, { "2027-04-20", "" }, { "2027-04-21", "Passover" }, { "2027-04-22", "Earth Day,Passover" }, { "2028-04-10", "Passover" }, { "2029-03-30", "Passover" }, { "2029-03-29", "" }, { "2028-04-22", "Earth Day" },
+                { "2027-09-30", "" }, { "2027-10-01", "Rosh Hashanah" }, { "2027-10-03", "Rosh Hashanah" }, { "2028-09-20", "Rosh Hashanah" }, { "2027-09-18", "Oktoberfest" }, { "2029-09-15", "" }, { "2029-09-22", "Oktoberfest,Mid-Autumn Festival / Chuseok" } };
             string bad = "";
             for (int i = 0; i < days.GetLength(0); i++) if (on(days[i, 0]) != days[i, 1]) bad += days[i, 0] + "=" + on(days[i, 0]) + " ";
             int eids = 0;
@@ -551,6 +559,8 @@ namespace SnapMeasure
                         if (frames.Count < 5) still += fest.Name + " ";
                     }
             check("Every festival has a moving scene", still, "");
+            using (Festivals.Scene tall = new Festivals.Scene(Festivals.All[0], new Rectangle(100, 0, 500, 850)), wide = new Festivals.Scene(Festivals.All[0], new Rectangle(0, 0, 960, 520)))
+                check("Festival scene: a band in the middle of an upright screen, all of a wide one", tall.Bounds + "|" + wide.Bounds, new Rectangle(100, 200, 500, 450) + "|" + new Rectangle(0, 0, 960, 520));
 
             Func<DateTime> was = Festivals.Today;
             string lang = Settings.Get("Language", "en"), sw = Settings.Get("FestiveIcon", null), mode = Settings.Get("Theme", "Auto");

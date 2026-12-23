@@ -56,7 +56,7 @@ namespace SnapMeasure
                 "Celebrates the end of Ramadan, the month of fasting. Muslims gather for morning prayers, share sweets, and visit family and friends."),
             F("Easter", Ornament.Egg, 1, d => d == EasterDay(d.Year), "Around the world", "Happy Easter!",
                 "A Christian festival celebrating the resurrection of Jesus and new life. People gather with family, share a special meal, and paint eggs."),
-            F("Passover", Ornament.Goblet, 2, d => Nisan(d, 15), "Around the world", "Happy Passover!",
+            F("Passover", Ornament.Goblet, 2, d => Nisan(d, 14), "Around the world", "Happy Passover!",
                 "A Jewish spring festival celebrating freedom and family history. Loved ones gather for a special evening meal, tell stories, and share flatbread."),
             F("Songkran", Ornament.Water, 3, d => Is(d, 4, 13), "Thailand", "Happy Songkran!",
                 "Marks the traditional Thai new year. People pour water over elders' hands as a blessing and splash each other in the streets."),
@@ -84,7 +84,7 @@ namespace SnapMeasure
                 "Kerala's annual harvest festival welcoming the legendary King Mahabali. Homes display floral carpets, and families share a grand feast on banana leaves."),
             F("Ethiopian New Year", Ornament.YellowFlower, 1, d => Is(d, 9, DateTime.IsLeapYear(d.Year + 1) ? 12 : 11), "Ethiopia", "Happy Enkutatash!",
                 "Marks the new year as the rainy season ends and flowers bloom. Children sing songs and hand out bright yellow daisies."),
-            F("Rosh Hashanah", Ornament.Apple, 2, d => Hebrew(d, 1, 1), "Around the world", "Shana Tova!",
+            F("Rosh Hashanah", Ornament.Apple, 3, d => Hebrew(d.AddDays(1), 1, 1), "Around the world", "Shana Tova!",
                 "The Jewish New Year, a time for fresh starts and reflection. Families gather for festive meals and dip apples in honey for a sweet year ahead."),
             F("Oktoberfest", Ornament.Pennant, 2, d => d.Month == 9 && d.Day >= 16 && d.Day <= 22 && d.DayOfWeek == DayOfWeek.Saturday, "Germany & worldwide", "Happy Oktoberfest!",
                 "Bavaria's famous autumn folk festival in Munich. Visitors enjoy traditional brass music, parades, pretzels, and colourful folk dress."),
@@ -98,7 +98,7 @@ namespace SnapMeasure
                 "A warm day to remember loved ones who have passed away. Families build altars with photos, candles, favourite foods, and orange marigolds."),
             F("Diwali", Ornament.OilLamp, 1, d => InTable(d, "2027-10-29 2028-10-17 2029-11-05 2030-10-26"), "India, Nepal & worldwide", "Happy Diwali!",
                 "The festival of lights, celebrating goodness over darkness. Homes glow with small oil lamps, and families share sweets and fireworks."),
-            F("Thanksgiving", Ornament.Turkey, 1, d => d.Month == 11 && d.DayOfWeek == DayOfWeek.Thursday && d.Day >= 22 && d.Day <= 28, "USA & Canada", "Happy Thanksgiving!",
+            F("Thanksgiving", Ornament.Turkey, 1, d => d.Month == 11 && d.DayOfWeek == DayOfWeek.Thursday && d.Day >= 22 && d.Day <= 28, "USA", "Happy Thanksgiving!",
                 "A harvest holiday focused on gratitude and family. Loved ones gather around the table to share a traditional meal together."),
             F("Hanukkah", Ornament.Candles, 2, d => Hebrew(d, 3, 24), "Around the world", "Happy Hanukkah!",
                 "The eight-day Jewish festival of lights. Each evening, families light one more candle and share warm fried treats."),
@@ -135,6 +135,7 @@ namespace SnapMeasure
         }
 
         static bool Hijri(DateTime d, int month, int day) { return Within(hijri, d) && hijri.GetMonth(d) == month && hijri.GetDayOfMonth(d) == day; }
+        // Jewish festivals begin in the evening: each one starts here on the day before its first calendar day
         static bool Hebrew(DateTime d, int month, int day) { return Within(hebrew, d) && hebrew.GetMonth(d) == month && hebrew.GetDayOfMonth(d) == day; }
         static bool Nisan(DateTime d, int day) { return Within(hebrew, d) && Hebrew(d, hebrew.IsLeapYear(hebrew.GetYear(d)) ? 8 : 7, day); }      // a leap year has a month more before it
         static bool NowruzDay(DateTime d) { return Within(persian, d) && persian.GetMonth(d) == 1 && persian.GetDayOfMonth(d) == 1; }

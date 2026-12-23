@@ -3388,6 +3388,12 @@ namespace SnapMeasure
             bool changed = false;
             if (guideAxis != 0) { guideAxis = 0; guideIdx = -1; changed = true; }
             if (marquee) { marquee = false; changed = true; }
+            if (dragH.HasValue || dragBody || cropDrag >= 0)        // the button is let go elsewhere: the drag ends here, as one step
+            {
+                if (changedDuringDrag && cropDrag < 0 && Sel.Count > 0) KeepInside(new List<Shape>(Sel));
+                if (EndDrag()) FireDoc();
+                snapPt = null; changed = true;
+            }
             if (changed) Invalidate();
         }
 
