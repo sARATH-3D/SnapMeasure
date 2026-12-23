@@ -91,10 +91,11 @@ namespace SnapMeasure
             // 1.6: a Paint copy the user saved into is not cleaned up; a very tall picture fits the largest page Adobe Reader shows
             {
                 DateTime made = new DateTime(2026, 12, 1, 9, 30, 0);
-                string copy = "Paint-20261201-093000-000.png";
+                string copy = "Paint-20261201-093000-000Z.png", older = "Paint-20261201-093000-000.png";      // older: 1.5, local time
                 check("Paint copies: only old, untouched ones are cleaned up", App.PaintCopyDone(copy, made.AddSeconds(1), made.AddDays(3)) + "|" +
                     App.PaintCopyDone(copy, made.AddMinutes(5), made.AddDays(3)) + "|" + App.PaintCopyDone(copy, made.AddSeconds(1), made.AddDays(1)) + "|" +
-                    App.PaintCopyDone("Paint-mine.png", made, made.AddDays(3)), "True|False|False|False");
+                    App.PaintCopyDone("Paint-mine.png", made, made.AddDays(3)) + "|" +
+                    App.PaintCopyDone(older, made.ToUniversalTime().AddSeconds(1), made.AddDays(4)), "True|False|False|False|True");
                 string pages = "", tallPdf = Path.Combine(dir, "tall.pdf");
                 foreach (int high in new int[] { 400, 30000 })
                 {
@@ -479,6 +480,129 @@ namespace SnapMeasure
         }
 
         /// <summary>1.6 audit: flat boxes, drags that move nothing, Delete in the middle of a drag, messages in the app's language.</summary>
+        /// <summary>1.6: Adjust on a selected pasted picture, the magnifier while picking corners, hints in the status bar.</summary>
+        static void V16Adjust(Action<string, string, string> check, string dir)
+        {
+            const System.Reflection.BindingFlags All = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            using (EditorForm f = new EditorForm(Canvas.BlankImage(400, 300, Color.White), "adjust"))
+            {
+                f.StartPosition = FormStartPosition.Manual; f.Location = new Point(-3000, -3000); f.Show(); Application.DoEvents();
+                Canvas cv = f.CanvasControl;
+                Bitmap four = new Bitmap(80, 40, PixelFormat.Format32bppArgb);
+                using (Graphics g = Graphics.FromImage(four))
+                {
+                    g.FillRectangle(Brushes.Red, 0, 0, 40, 20); g.FillRectangle(Brushes.Lime, 40, 0, 40, 20);
+                    g.FillRectangle(Brushes.Blue, 0, 20, 40, 20); g.FillRectangle(Brushes.Yellow, 40, 20, 40, 20);
+                }
+                four.SetResolution(300, 300);
+                cv.InsertImage(four, new PointF(200, 150));
+                Action size = () => { Shape s = cv.Shapes[0]; s.Pts[0] = new PointF(120, 110); s.Pts[1] = new PointF(280, 190); s.Angle = 25; s.ClearCache(); cv.Selected = s; };
+                size();
+                Bitmap page = cv.Image;
+                // shown twice as big and turned: every part must land where the command says
+                string wrong = "";
+                foreach (string op in new[] { "rotcw", "rotccw", "fliph", "flipv" })
+                {
+                    using (Bitmap before = cv.Flatten(null))
+                    {
+                        bool did = cv.ImageOp(op);
+                        using (Bitmap after = cv.Flatten(null))
+                            foreach (Point d in new[] { new Point(-30, -25), new Point(25, 0), new Point(-25, 0), new Point(30, 25), new Point(60, 25), new Point(-60, -25) })
+                            {
+                                Point to = op == "rotcw" ? new Point(-d.Y, d.X) : op == "rotccw" ? new Point(d.Y, -d.X) : op == "fliph" ? new Point(-d.X, d.Y) : new Point(d.X, -d.Y);
+                                if (before.GetPixel(200 + d.X, 150 + d.Y) != after.GetPixel(200 + to.X, 150 + to.Y)) wrong += op + d + " ";
+                            }
+                        if (!did || cv.Image != page || cv.Sel.Count != 1) wrong += op + " page or selection; ";
+                    }
+                    cv.Undo(); cv.Selected = cv.Shapes[0];
+                    if (cv.Shapes[0].Img != four) wrong += op + " undo; ";
+                }
+                check("Adjust turns and mirrors a selected picture, scaled and turned, not the page", wrong, "");
+
+                Func<Color> at = () => { using (Bitmap b = cv.Flatten(null)) return b.GetPixel(170, 125); };
+                Shape blur = new Shape { Kind = ShapeKind.Highlight, Mode = (int)HighlightMode.Blur, Form = (int)HighlightForm.Rectangle, Strength = 2 };
+                blur.Pts.Add(new PointF(160, 115)); blur.Pts.Add(new PointF(180, 135));
+                cv.Shapes.Add(blur); cv.Selected = cv.Shapes[0];
+                Color plain = at();
+                cv.ImageOp("invert"); Color inv = at();
+                cv.Undo(); cv.Selected = cv.Shapes[0];
+                check("A blur over a pasted picture follows its new colours", (plain.R > 240 && plain.G < 15) + "|" + (inv.R < 15 && inv.G > 240), "True|True");
+                cv.Shapes.RemoveAt(1);
+
+                cv.ImageOp("gray"); string got = cv.IsGray + "," + (cv.Shapes[0].Img != four) + "|";
+                Bitmap grayPic = cv.Shapes[0].Img;
+                cv.ImageOp("gray"); got += cv.IsGray + "," + (cv.Shapes[0].Img == four) + "|";
+                cv.Undo(); cv.Selected = cv.Shapes[0]; got += cv.IsGray + "," + (cv.Shapes[0].Img == grayPic) + "|";
+                cv.Sel.Clear(); got += cv.IsGray + "," + (cv.Image == page);
+                check("Grayscale of a selected picture is a switch of its own", got, "True,True|False,True|True,True|False,True");
+
+                cv.Undo(); cv.Selected = cv.Shapes[0]; got = "";
+                foreach (string op in new[] { "border", "shadow" })
+                    for (int i = 0; i < 2; i++) { cv.ImageOp(op); got += cv.Shapes[0].Width + "," + cv.Shapes[0].Shadow + "|"; }
+                int steps = cv.UndoCount;
+                cv.Shapes[0].Locked = true;
+                got += cv.ImageOp("invert") + "," + (cv.UndoCount - steps) + "," + (cv.Shapes[0].Img == four) + "," + (cv.Image == page);
+                cv.Shapes[0].Locked = false;
+                check("Border and shadow of a selected picture switch; a locked one and the page stay", got, "4,False|0,False|0,True|0,False|False,0,True,True");
+
+                cv.ImageOp("torn"); cv.ImageOp("shadow"); cv.ImageOp("border");
+                using (Bitmap b = cv.Flatten(null)) b.Save(Path.Combine(dir, "selftest-adjust-picture.png"));
+
+                // the menu says what it changes
+                ToolStrip bar = (ToolStrip)typeof(EditorForm).GetField("bar", All).GetValue(f);
+                ToolStripDropDownButton menu = null;
+                foreach (ToolStripItem i in bar.Items) if (i is ToolStripDropDownButton && i.Text == "Adjust") menu = (ToolStripDropDownButton)i;
+                Func<string> titles = () =>
+                {
+                    menu.ShowDropDown(); Application.DoEvents();
+                    string r = "";
+                    foreach (ToolStripItem i in menu.DropDownItems) if (i is ToolStripMenuItem && i.Available && (!i.Enabled || ((ToolStripMenuItem)i).Checked)) r += i.Text + ",";
+                    using (Bitmap b = new Bitmap(menu.DropDown.Width, menu.DropDown.Height)) { menu.DropDown.DrawToBitmap(b, new Rectangle(Point.Empty, b.Size)); b.Save(Path.Combine(dir, "selftest-adjust-menu" + cv.Sel.Count + ".png")); }
+                    menu.HideDropDown();
+                    return r;
+                };
+                got = titles(); cv.Sel.Clear();
+                File.Copy(Path.Combine(dir, "selftest-adjust-menu1.png"), Path.Combine(dir, "selftest-adjust-ticked.png"), true);
+                check("The Adjust menu names the selected picture, only while one is selected", got + "|" + titles(), "Selected picture,Border,Drop shadow,Whole picture,|");
+
+                // same item without the tick, in the picture itself: Checked alone does not mean that it can be seen
+                cv.Selected = cv.Shapes[0]; cv.ImageOp("shadow"); titles();
+                int differ = 0;
+                Rectangle row = Rectangle.Empty;
+                foreach (ToolStripItem i in menu.DropDownItems) if (i.Text == "Drop shadow") row = i.Bounds;
+                using (Bitmap a = new Bitmap(Path.Combine(dir, "selftest-adjust-ticked.png")))
+                using (Bitmap b = new Bitmap(Path.Combine(dir, "selftest-adjust-menu1.png")))
+                    for (int x = row.Left; x < row.Left + row.Height; x++) for (int y = row.Top; y < row.Bottom; y++) if (a.GetPixel(x, y) != b.GetPixel(x, y)) differ++;
+                check("A ticked item of the Adjust menu looks ticked", (differ > 50).ToString(), "True");
+
+                StatusStrip status = (StatusStrip)typeof(EditorForm).GetField("status", All).GetValue(f);
+                int named = 0;
+                foreach (ToolStripItem i in status.Items) if (i is ToolStripButton && !string.IsNullOrEmpty(i.ToolTipText)) named++;
+                check("The switches in the status bar show their hints", status.ShowItemToolTips + "," + named, "True,6");
+
+                // Adjust opened and closed, then a right-click: its letters still work
+                Mk(cv, Tool.Line, 10, 10, 80, 10); Mk(cv, Tool.Line, 10, 40, 80, 40);
+                cv.CurrentTool = Tool.Select; cv.Selected = cv.Shapes[1];
+                titles();
+                typeof(Canvas).GetMethod("ShowContextMenu", All).Invoke(cv, new object[] { new Point(20, 20), new PointF(40, 10) });
+                Application.DoEvents();
+                typeof(ContextMenuStrip).GetMethod("ProcessMnemonic", All).Invoke(cv.LastMenu, new object[] { 'm' });
+                Application.DoEvents();
+                check("Letters of the right-click menu work after the Adjust menu", cv.Sel.Count.ToString(), "2");
+                cv.LastMenu.Close();
+
+                cv.CurrentTool = Tool.Select;
+                Point m = Point.Round(cv.ToScr(new PointF(100, 100)));
+                Action move = () => typeof(Canvas).GetMethod("OnMouseMove", All).Invoke(cv, new object[] { new MouseEventArgs(MouseButtons.None, 0, m.X, m.Y, 0) });
+                cv.LoupeOn = true; move(); got = cv.LoupeRect().HasValue + ",";
+                cv.BeginPerspective(); move(); got += cv.LoupeRect().HasValue + ",";
+                using (Bitmap b = new Bitmap(cv.Width, cv.Height)) { cv.DrawToBitmap(b, new Rectangle(Point.Empty, cv.Size)); b.Save(Path.Combine(dir, "selftest-adjust-corners.png")); }
+                cv.LoupeOn = false; got += cv.LoupeRect().HasValue;
+                check("The magnifier shows while picking the corners of Correct perspective", got, "False,True,False");
+                f.Hide();
+            }
+        }
+
         static void V16Drags(Action<string, string, string> check)
         {
             const System.Reflection.BindingFlags All = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
@@ -635,6 +759,39 @@ namespace SnapMeasure
                 got += f.PaperNow.HasValue + "|"; cv.Undo(); got += f.PaperNow.HasValue + "|"; cv.Redo(); got += f.PaperNow.HasValue;
                 cv.Undo(); f.PaperMmPerPx = null;
                 check("Drawing scales: the PDF paper size counts only for the page itself", got, "0.5|False|True|False");
+
+                // cloud review fixes: cut leaves locked shapes out, hiding keeps Redo, the padlock and a double-click, the unit in the side panel
+                cv.Fit(); cv.Shapes.Clear(); cv.Sel.Clear(); cv.CurrentTool = Tool.Select;
+                Shape kept = Mk(cv, Tool.Rect, 100, 150, 200, 220), loose = Mk(cv, Tool.Rect, 220, 150, 280, 220);
+                kept.Locked = true; cv.Sel.Add(kept); cv.Sel.Add(loose);
+                List<Shape> goes = (List<Shape>)call("Removable", new object[0]);
+                cv.Selected = kept; steps = cv.UndoCount; cv.CutSelection();      // only a locked one: nothing is cut or copied
+                check("Cut takes only shapes that are not locked", goes.Count + "," + (goes[0] == loose) + "|" + cv.Shapes.Count + "," + (cv.UndoCount - steps), "1,True|2,0");
+
+                cv.Selected = loose; cv.Nudge(5, 0); cv.Undo();
+                cv.ToggleHideAll(); cv.ToggleHideAll(); got = cv.CanRedo + ",";
+                cv.ToggleHideAll(); cv.Undo(); cv.ToggleHideAll(); cv.ToggleHideAll();
+                cv.Redo(); got += cv.Shapes[1].Pts[0].X + "," + cv.CanRedo + "|";
+                cv.Undo(); cv.Selected = cv.Shapes[1]; cv.Nudge(0, 5); got += cv.CanRedo;
+                check("Hiding and showing shapes keeps Redo, an edit clears it", got, "True,225,False|False");
+
+                cv.Selected = cv.Shapes[1]; steps = cv.UndoCount;
+                RectangleF padlock = (RectangleF)call("LockIcon", new object[0]);
+                Point pad = Point.Round(new PointF(padlock.X + padlock.Width / 2, padlock.Y + padlock.Height / 2));
+                foreach (int clicks in new[] { 1, 2 })
+                {
+                    call("OnMouseDown", new object[] { new MouseEventArgs(MouseButtons.Left, clicks, pad.X, pad.Y, 0) });
+                    call("OnMouseUp", new object[] { new MouseEventArgs(MouseButtons.Left, clicks, pad.X, pad.Y, 0) });
+                }
+                check("A double-click on the padlock locks once", cv.Shapes[1].Locked + "|" + (cv.UndoCount - steps), "True|1");
+
+                string[] scaleKeys = { "Unit", "Upp", "Decimals" };
+                string[] scaleWas = Array.ConvertAll(scaleKeys, x => Settings.Get(x, ""));
+                cv.Scale = new ScaleInfo { Unit = "mm", Upp = 0.5, OriginX = 1250, OriginY = 300 };
+                typeof(EditorForm).GetMethod("LoadScale", own).Invoke(f, null);
+                ((ComboBox)part("cUnit")).SelectedItem = "m";
+                check("Side panel: a new unit keeps the origin in its real place", cv.Scale.OriginX.ToString(CultureInfo.InvariantCulture) + cv.Scale.Unit + "|" + cv.Scale.OriginY.ToString(CultureInfo.InvariantCulture), "1.25m|0.3");
+                for (int i = 0; i < scaleKeys.Length; i++) Settings.Set(scaleKeys[i], scaleWas[i]);
 
                 System.Reflection.FieldInfo darkNow = typeof(Theme).GetField("dark", All);
                 string lookWas = Settings.Get("Theme", "Auto");
@@ -850,8 +1007,8 @@ namespace SnapMeasure
                                         {
                                             Native.SendMessage(page.Controls["pic"].Handle, 0x0201, (IntPtr)1, (IntPtr)0x00050005);
                                             Native.SendMessage(page.Controls["pic"].Handle, 0x0202, IntPtr.Zero, (IntPtr)0x00050005);
-                                            FestivalPicture picture = (FestivalPicture)page.Controls["pic"];
-                                            clicks += of.OwnedForms.Length + "" + picture.Clicks + (picture.Shaking ? "s" : "") + ",";
+                                            ThreeClickPicture picture = (ThreeClickPicture)page.Controls["pic"];
+                                            clicks += of.OwnedForms.Length + "" + picture.Clicks + (picture.Shaking ? "s" : "") + picture.Hint + ",";
                                         }
                                         Application.DoEvents();
                                         foreach (Form scene in of.OwnedForms) clicks += (scene is Festivals.Scene) + "," + scene.Visible + "," + (Form.ActiveForm == scene) + "," + (scene.Bounds == Screen.FromControl(of).WorkingArea);
@@ -876,7 +1033,7 @@ namespace SnapMeasure
                 check("Festivals: > and < step through all 36", browse, "Next: Christmas (25 December 2026)|");
                 bool left = false;
                 foreach (Form of in Application.OpenForms) left |= of is Festivals.Scene;
-                check("Three clicks on the festival's picture play its scene; it takes no focus and goes with the window", clicks + "|" + left, "01s,02s,10,True,True,False,True|False");
+                check("Three clicks on the festival's picture play its scene; it takes no focus and goes with the window", clicks + "|" + left, "01s2 more clicks,02s1 more click,10,True,True,False,True|False");
                 string about = "";
                 using (System.Windows.Forms.Timer t = new System.Windows.Forms.Timer { Interval = 300 })
                 {
@@ -1338,6 +1495,10 @@ namespace SnapMeasure
             Shape slit = new Shape { Kind = ShapeKind.Area, Pts = { new PointF(0, 0), new PointF(50, 0), new PointF(50, 50), new PointF(50, 0), new PointF(100, 0), new PointF(100, 100), new PointF(0, 100) } };
             Func<Shape, string> listed = s => Measure.Rows(new List<Shape> { s }, new ScaleInfo(), false)[0].Type;
             check("An outline that crosses itself is flagged, one that only touches itself is not", listed(cross) + "|" + listed(slit), "Area (check outline)|Area");
+            cross.Holes = new List<List<PointF>> { Box(70, 40, 80, 50) };
+            string netCross = listed(cross);
+            cross.Holes.Add(Box(75, 45, 85, 55));
+            check("A crossed outline keeps the net label and the cut-out warning", netCross + "|" + listed(cross), "Area (net, check outline)|Area (net, check cut-outs and outline)");
 
             // a 20 px radius far from the corner: every reading within 0.1 %
             double worst = 0;
@@ -2076,6 +2237,9 @@ namespace SnapMeasure
             string inside = "", once = Guid.NewGuid().ToString("N");       // the file of an earlier run is still there
             Settings.Together(() => { Settings.Set("IniTest", "5"); Settings.Set("IniTwo", once); inside = Settings.Get("IniTest", "") + (File.GetLastWriteTimeUtc(p) == wrote) + File.ReadAllText(p).Contains(once); });
             string after = File.ReadAllText(p);
+            Settings.Together(() => { Settings.Set("IniTest", "6"); Settings.Together(() => Settings.Set("IniTwo", once + "b")); Settings.Set("IniOther", "still"); });
+            string nested = File.ReadAllText(p);
+            check("Settings: a second window saved while the first still asks something keeps both", nested.Contains("IniTest=6") + "," + nested.Contains("IniTwo=" + once + "b") + "," + nested.Contains("IniOther=still"), "True,True,True");
             check("Settings saved together are written once, at the end", inside + "," + after.Contains("IniTest=5") + "," + after.Contains("IniTwo=" + once) + "," + after.Contains("IniOther=yes"), "5TrueFalse,True,True,True");
             check("Settings: another window's change survives a locked file", both.Contains("IniOther=yes") + "," + both.Contains("IniTest=4"), "True,True");
         }
@@ -2090,7 +2254,7 @@ namespace SnapMeasure
                 using (System.Windows.Forms.Timer go = new System.Windows.Forms.Timer { Interval = 300 })
                 using (System.Windows.Forms.Timer esc = new System.Windows.Forms.Timer { Interval = 100 })
                 {
-                    int cards = 0, taps = window == 0 ? 7 : 6, waited = 0;
+                    int cards = 0, taps = window == 0 ? 3 : 2, waited = 0;
                     Form aboutWin = null;
                     esc.Tick += (s, e) =>
                     {
@@ -2111,7 +2275,7 @@ namespace SnapMeasure
                             if (aboutWin != null) aboutWin.Close();
                             return;
                         }
-                        if (++waited >= (taps == 7 ? 30 : 4)) { esc.Stop(); if (aboutWin != null) aboutWin.Close(); }
+                        if (++waited >= (taps == 3 ? 30 : 4)) { esc.Stop(); if (aboutWin != null) aboutWin.Close(); }
                     };
                     go.Tick += (s, e) =>
                     {
@@ -2133,7 +2297,7 @@ namespace SnapMeasure
                     seen += cards + "|";
                 }
             }
-            check("Seven clicks on the logo show the card once; the count starts again", seen, "1|0|");
+            check("Three clicks on the logo show the card once; two do not", seen, "1|0|");
 
             // pictures of the card for a look: light, dark, 200 % and Korean
             string was = Settings.Get("Language", "en"), centred = "";
@@ -4835,6 +4999,7 @@ namespace SnapMeasure
             Again(check, c => V144Fixes(c, dir));
             Again(check, c => V144Switches(c));
             Again(check, c => V144Review(c, dir));
+            Again(check, c => V16Adjust(c, dir));
             V144Pictures(dir);
             File.WriteAllText(Path.Combine(dir, "selftest.txt"), log.ToString());
         }

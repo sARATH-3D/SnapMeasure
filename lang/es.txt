@@ -1132,3 +1132,8 @@ Page	Página
 Sharpness	Nitidez
 100 dpi (fast)	100 ppp (rápido)
 300 dpi (sharp)	300 ppp (nítido)
+Selected picture	Imagen seleccionada
+Selected pictures	Imágenes seleccionadas
+Whole picture	Toda la imagen
+{0} more clicks	{0} clics más
+1 more click	1 clic más

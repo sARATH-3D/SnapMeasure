@@ -452,8 +452,11 @@ namespace SnapMeasure
         /// into the copy itself: one written again later holds the user's work and stays.</summary>
         internal static bool PaintCopyDone(string file, DateTime written, DateTime now)
         {
+            // all in UTC, so a trip to another time zone changes nothing; names without the Z are from before 1.6, in local time
             DateTime made;
-            return DateTime.TryParseExact(Path.GetFileNameWithoutExtension(file), "'Paint-'yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture, DateTimeStyles.None, out made)
+            string name = Path.GetFileNameWithoutExtension(file);
+            return (DateTime.TryParseExact(name, "'Paint-'yyyyMMdd-HHmmss-fff'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out made)
+                 || DateTime.TryParseExact(name, "'Paint-'yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal | DateTimeStyles.AdjustToUniversal, out made))
                 && Math.Abs((written - made).TotalSeconds) < 5 && written < now.AddDays(-2);
         }
 
@@ -463,7 +466,7 @@ namespace SnapMeasure
             try
             {
                 foreach (string old in Directory.GetFiles(Path.Combine(Path.GetTempPath(), "SnapMeasure"), "Paint-*.png"))
-                    if (PaintCopyDone(old, File.GetLastWriteTime(old), DateTime.Now)) File.Delete(old);
+                    if (PaintCopyDone(old, File.GetLastWriteTimeUtc(old), DateTime.UtcNow)) File.Delete(old);
             }
             catch (Exception) { }       // no folder yet, or Paint still has one open
         }
@@ -474,8 +477,10 @@ namespace SnapMeasure
             string dir = Path.Combine(Path.GetTempPath(), "SnapMeasure");
             Directory.CreateDirectory(dir);
             TidyPaintCopies();
-            string path = Path.Combine(dir, "Paint-" + DateTime.Now.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture) + ".png");
+            DateTime made = DateTime.UtcNow;
+            string path = Path.Combine(dir, "Paint-" + made.ToString("yyyyMMdd-HHmmss-fff'Z'", CultureInfo.InvariantCulture) + ".png");
             b.Save(path, ImageFormat.Png);
+            try { File.SetLastWriteTimeUtc(path, made); } catch (Exception) { }      // however long saving took: see PaintCopyDone
             try { System.Diagnostics.Process.Start(PaintPath, "\"" + path + "\""); return true; }
             catch (Exception ex) { MessageBox.Show(Lang.T("Could not open Paint:") + " " + ex.Message, "SnapMeasure", MessageBoxButtons.OK, MessageBoxIcon.Error); return false; }
         }
@@ -1505,6 +1510,7 @@ namespace SnapMeasure
         /// <summary>Everything 'save' sets is written to the file once, at the end.</summary>
         public static void Together(Action save)
         {
+            if (waiting != null) { save(); return; }       // a second Settings window, while the first one still shows a message: one write for both
             waiting = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             try { save(); }
             finally { Dictionary<string, string> w = waiting; waiting = null; if (w.Count > 0) SetMany(w); }
@@ -2389,7 +2395,7 @@ namespace SnapMeasure
             Label region = new Label(); region.Name = "region"; region.AutoSize = true; region.Location = new Point(S(98), S(168)); region.ForeColor = Color.FromArgb(100, 100, 100); region.UseMnemonic = false;
             Label text = new Label(); text.Name = "know"; text.AutoSize = true; text.MaximumSize = new Size(S(420), 0); text.Location = new Point(S(98), S(190)); text.UseMnemonic = false;
             Label greeting = new Label(); greeting.Name = "greeting"; greeting.AutoSize = true; greeting.Left = text.Left; greeting.Font = head.Font; greeting.ForeColor = Theme.Link; greeting.UseMnemonic = false;
-            FestivalPicture pic = new FestivalPicture(); pic.Name = "pic"; pic.SetBounds(S(8), S(162), S(84), S(84));
+            ThreeClickPicture pic = new ThreeClickPicture(); pic.Name = "pic"; pic.SetBounds(S(8), S(162), S(84), S(84));
             // three clicks: the festival over the whole screen for a few seconds (FestiveScene.cs)
             Form scene = null;
             pic.Third = () =>
@@ -2670,15 +2676,12 @@ namespace SnapMeasure
         {
             // ---------- About ----------
             {
-                PictureBox logo = new PictureBox(); logo.Image = AppIcon.Render(S(56)); logo.SizeMode = PictureBoxSizeMode.Zoom; logo.SetBounds(S(14), S(14), S(56), S(56));
+                ThreeClickPicture logo = new ThreeClickPicture(); logo.SetBounds(S(8), S(8), S(69), S(69)); logo.Image = AppIcon.Render(logo.PictureSize);      // 56 wide, with room for the shake
                 f.FormClosed += (s, e) => { Image im = logo.Image; logo.Image = null; if (im != null) im.Dispose(); };
-                // seven clicks, a small card; the count is this window's own. MouseDown: Click skips quick second presses
+                // three clicks: a small card
                 logo.Name = "logo";
-                int taps = 0;
-                logo.MouseDown += (s, e) =>
+                logo.Third = () =>
                 {
-                    if (e.Button != MouseButtons.Left || ++taps < 7) return;
-                    taps = 0;
                     Control list = tAbout.Controls["keys"];       // where it is now, at whatever scale the window has
                     new CoffeeCard(tAbout.RectangleToScreen(list.Bounds)).Show(f);       // not modal: OK, Cancel and the close box still work
                 };

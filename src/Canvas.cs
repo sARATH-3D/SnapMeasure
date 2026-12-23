@@ -464,9 +464,11 @@ namespace SnapMeasure
         {
             EndDrag();      // a key pressed in the middle of a drag: the drag is a step of its own, before this one
             undo.Add(s);
-            List<DocState> dropped = new List<DocState>(redo);
+            // hiding or showing shapes changes no drawing: what was undone can still be redone (only hide steps waiting there go)
+            int keep = s.ViewOnly ? redo.FindLastIndex(d => !d.ViewOnly) + 1 : 0;
+            List<DocState> dropped = redo.GetRange(keep, redo.Count - keep);
+            redo.RemoveRange(keep, redo.Count - keep);
             if (undo.Count > 300) { dropped.Add(undo[0]); undo.RemoveAt(0); }
-            redo.Clear();
             TrimUndoPictures(dropped);
             foreach (DocState d in dropped) ReleaseImage(d.Image);
         }
@@ -631,11 +633,18 @@ namespace SnapMeasure
 
         List<Shape> SelInOrder() { return Shapes.FindAll(x => Sel.Contains(x)); }
 
+        /// <summary>The selected shapes that may be removed; none = says why.</summary>
+        List<Shape> Removable()
+        {
+            List<Shape> del = SelInOrder().FindAll(x => !x.Locked);
+            if (Sel.Count > 0 && del.Count == 0 && Message != null) Message("Locked shapes cannot be deleted – unlock them first");
+            return del;
+        }
+
         public void DeleteSelected()
         {
-            if (Sel.Count == 0) return;
-            List<Shape> del = Sel.FindAll(x => !x.Locked);
-            if (del.Count == 0) { if (Message != null) Message("Locked shapes cannot be deleted – unlock them first"); return; }
+            List<Shape> del = Removable();
+            if (del.Count == 0) return;
             PushUndo(Snapshot());
             foreach (Shape s in del) { Shapes.Remove(s); Sel.Remove(s); }
             FireDoc(); FireSel(); Invalidate();
@@ -728,20 +737,22 @@ namespace SnapMeasure
             get { try { return Clipboard.ContainsData(ProjectFile.ClipFormat); } catch { return false; } }
         }
 
-        public bool CopySelection()
+        public bool CopySelection() { return CopyShapes(SelInOrder()); }
+
+        static bool CopyShapes(List<Shape> list)
         {
-            if (Sel.Count == 0) return false;
+            if (list.Count == 0) return false;
             try
             {
                 DataObject d = new DataObject();
-                d.SetData(ProjectFile.ClipFormat, ProjectFile.ShapesToXml(SelInOrder()));
+                d.SetData(ProjectFile.ClipFormat, ProjectFile.ShapesToXml(list));
                 Clipboard.SetDataObject(d, true);
                 return true;
             }
             catch { return false; }
         }
 
-        public void CutSelection() { if (CopySelection()) DeleteSelected(); }
+        public void CutSelection() { if (CopyShapes(Removable())) DeleteSelected(); }      // a locked shape stays, so it is not copied either
 
         /// <summary>Pastes shapes from the clipboard. at = put the group's centre there; null = offset from the original.</summary>
         public bool PasteShapes(PointF? at)
@@ -1139,7 +1150,14 @@ namespace SnapMeasure
 
         Bitmap grayMade, grayFrom;      // the grayscale picture just made and the colour one it came from (kept by the undo steps)
         /// <summary>True while the picture is the grayscale one made by Adjust → Grayscale; the same command then switches it off.</summary>
-        public bool IsGray { get { return grayMade != null && ReferenceEquals(Image, grayMade); } }
+        public bool IsGray
+        {
+            get
+            {
+                List<Shape> pics = SelectedPictures();
+                return pics.Count > 0 ? pics.TrueForAll(IsGrayPicture) : grayMade != null && ReferenceEquals(Image, grayMade);
+            }
+        }
         bool Holds(Bitmap b)
         {
             foreach (DocState d in undo) if (ReferenceEquals(d.Image, b)) return true;
@@ -1147,12 +1165,15 @@ namespace SnapMeasure
             return false;
         }
 
-        /// <summary>Whole-image operations: effects, rotate and mirror. Annotations follow the image.</summary>
-        public void ImageOp(string op)
+        /// <summary>Whole-image operations: effects, rotate and mirror. Annotations follow the image. With only pasted pictures
+        /// selected it changes those instead. False = nothing was changed.</summary>
+        public bool ImageOp(string op)
         {
-            if (Image == null) return;
+            if (Image == null) return false;
             EndTextEdit(true);
             creating = null;
+            List<Shape> pics = SelectedPictures();
+            if (pics.Count > 0) return PictureOp(pics, op);
             PushUndo(Snapshot());
             // edge effects work on what you see: make the crop permanent first (same undo step)
             Bitmap preBake = Image;
@@ -1183,7 +1204,7 @@ namespace SnapMeasure
                 case "rotccw": nb = Effects.RotateFlip(Image, RotateFlipType.Rotate270FlipNone); map = p => new PointF(p.Y, W - p.X); ad = -90; break;
                 case "fliph": nb = Effects.RotateFlip(Image, RotateFlipType.RotateNoneFlipX); map = p => new PointF(W - p.X, p.Y); flip = true; break;
                 case "flipv": nb = Effects.RotateFlip(Image, RotateFlipType.RotateNoneFlipY); map = p => new PointF(p.X, H - p.Y); flip = true; break;
-                default: undo.RemoveAt(undo.Count - 1); return;
+                default: undo.RemoveAt(undo.Count - 1); return false;
             }
             List<Shape> ns = new List<Shape>();
             foreach (Shape s in Shapes)
@@ -1217,6 +1238,7 @@ namespace SnapMeasure
             else if (op != "gray" && op != "invert") AddedRoom = new int[4];
             Sel.Clear();
             Fit(); FireDoc(); FireSel();
+            return true;
         }
 
         /// <summary>Adjust → Extend canvas: more room round the picture (pixels per side, in 'back'). The shapes, guides and
@@ -2599,7 +2621,7 @@ namespace SnapMeasure
                 case Tool.Select:
                     {
                         Handle? h = HandleAt(e.Location);
-                        if (!h.HasValue && LockIcon().Contains(e.Location)) { ToggleShapeLock(); return; }      // a handle under the padlock can still be dragged
+                        if (!h.HasValue && LockIcon().Contains(e.Location)) { if (e.Clicks < 2) ToggleShapeLock(); return; }      // a double-click is one click; a handle under the padlock can still be dragged
                         if (e.Clicks == 2) { DoubleClickSelect(ip); return; }
                         if (h.HasValue)
                         {
@@ -2912,7 +2934,7 @@ namespace SnapMeasure
             mouseImg = ip;
             mouseScr = e.Location;
             InvalidateRulers();
-            if (LoupeOn && LoupeTool(tool)) InvalidateLight();     // the magnifier follows the pointer (drawn on top of the cached layer)
+            if (LoupeOn && (LoupeTool(tool) || perspPts != null)) InvalidateLight();     // the magnifier follows the pointer (drawn on top of the cached layer)
             if (CursorMoved != null) CursorMoved(ip);
             if (panning)
             {
@@ -3758,11 +3780,12 @@ namespace SnapMeasure
             Shape t = HitShape(ToImg(e.Location));
             if (t == null) return true;
             List<Shape> hit = t.Kind == ShapeKind.Counter ? Shapes.FindAll(x => x.Kind == ShapeKind.Counter) : new List<Shape> { t };
-            string look = ProjectFile.ShapesToXml(hit);
+            Func<string> looks = () => ProjectFile.ShapesToXml(hit.ConvertAll(x => { Shape c = x.Clone(); c.Img = null; return c; }));      // without the picture itself: turning it into text is slow
+            string look = looks();
             DocState was = Snapshot();
             MatchProps(matchSource, t);
             if (t.Kind == ShapeKind.Counter) MatchMarkerSeries(t);
-            if (ProjectFile.ShapesToXml(hit) == look) return true;      // the same look already: no empty undo step
+            if (looks() == look) return true;      // the same look already: no empty undo step
             PushUndo(was);
             FireDoc(); Invalidate();
             return true;
@@ -4044,7 +4067,8 @@ namespace SnapMeasure
             int size = (int)dst.Width;
             const float mag = 4f;
             float srcW = size / (Zoom * mag);                    // picture pixels shown across the loupe
-            PointF c = snapPt.HasValue ? snapPt.Value : mouseImg;
+            PointF? snap = perspPts != null ? null : snapPt;     // the corners of Correct perspective do not snap
+            PointF c = snap.HasValue ? snap.Value : perspPts != null ? Keep(mouseImg) : mouseImg;
             RectangleF src = new RectangleF(c.X - srcW / 2f, c.Y - srcW / 2f, srcW, srcW);
             Func<PointF, PointF> map = q => new PointF(dst.X + (q.X - src.X) / srcW * size, dst.Y + (q.Y - src.Y) / srcW * size);
 
@@ -4072,7 +4096,7 @@ namespace SnapMeasure
                 g.DrawLine(ch, dst.X, m.Y, m.X - 5, m.Y); g.DrawLine(ch, m.X + 5, m.Y, dst.Right, m.Y);
                 g.DrawLine(ch, m.X, dst.Y, m.X, m.Y - 5); g.DrawLine(ch, m.X, m.Y + 5, m.X, dst.Bottom);
             }
-            if (snapPt.HasValue) using (Pen sq = new Pen(Color.Lime, 2f)) g.DrawRectangle(sq, m.X - 6, m.Y - 6, 12, 12);
+            if (snap.HasValue) using (Pen sq = new Pen(Color.Lime, 2f)) g.DrawRectangle(sq, m.X - 6, m.Y - 6, 12, 12);
             g.Restore(st);
             using (Pen border = new Pen(Color.White, 2f)) g.DrawRectangle(border, dst.X, dst.Y, dst.Width, dst.Height);
             using (Pen outer = new Pen(Color.FromArgb(90, 90, 90), 1f)) g.DrawRectangle(outer, dst.X - 1.5f, dst.Y - 1.5f, dst.Width + 3, dst.Height + 3);
@@ -4083,7 +4107,7 @@ namespace SnapMeasure
         {
             // also while dragging a point of a dimension, area, length, angle, coordinate … to put it somewhere exact
             bool draggingPoint = dragH.HasValue && dragH.Value.Kind == HKind.Point && Selected != null && (Selected.IsMeasure || Selected.IsPoly);
-            if (!LoupeOn || (!LoupeTool(tool) && !draggingPoint) || Image == null || panning || editBox != null) return null;
+            if (!LoupeOn || (!LoupeTool(tool) && !draggingPoint && perspPts == null) || Image == null || panning || editBox != null) return null;
             float rs = RulerSize;
             if (mouseScr.X < rs || mouseScr.Y < rs || mouseScr.X >= Width || mouseScr.Y >= Height) return null;
             int size = (int)(132 * Dpi);

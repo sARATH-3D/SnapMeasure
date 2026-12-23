@@ -605,18 +605,19 @@ namespace SnapMeasure
         }
     }
 
-    /// <summary>The festival's picture in Settings. Nothing says that it can be clicked: a faint ring under the pointer and a small
-    /// shake at each click tell. The third click calls Third; three seconds without a click start the count again.</summary>
-    internal sealed class FestivalPicture : PictureBox
+    /// <summary>A picture in Settings that does something at the third click (the festival's, and the logo in About): a faint ring under
+    /// the pointer, and at each click a small shake and how many are left. Three seconds without a click start the count again.</summary>
+    internal sealed class ThreeClickPicture : PictureBox
     {
         const float Room = 0.095f;          // free on each side of the picture, for the ring and the shake
         public Action Third;
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 15 };
         readonly System.Diagnostics.Stopwatch shake = new System.Diagnostics.Stopwatch(), pause = new System.Diagnostics.Stopwatch();
+        readonly ToolTip left = new ToolTip();
         int clicks, power;
         bool over;
 
-        public FestivalPicture()
+        public ThreeClickPicture()
         {
             Cursor = Cursors.Hand;
             timer.Tick += (s, e) => { if (shake.ElapsedMilliseconds >= Lasts) timer.Stop(); Invalidate(); };
@@ -624,10 +625,11 @@ namespace SnapMeasure
 
         int Lasts { get { return power == 1 ? 150 : 260; } }
         internal int Clicks { get { return clicks; } }
+        internal string Hint { get { return left.GetToolTip(this); } }
         internal bool Shaking { get { return timer.Enabled; } }
         public int PictureSize { get { return (int)Math.Round(Width * (1 - 2 * Room)); } }
 
-        public void Restart() { clicks = 0; timer.Stop(); }
+        public void Restart() { clicks = 0; timer.Stop(); left.Hide(this); }
 
         // MouseDown: Click skips quick second presses
         protected override void OnMouseDown(MouseEventArgs e)
@@ -638,10 +640,12 @@ namespace SnapMeasure
             pause.Restart();
             if (clicks >= 3) { Restart(); Invalidate(); if (Third != null) Third(); return; }
             power = clicks; shake.Restart(); timer.Start();
+            left.Show(clicks == 2 ? Lang.T("1 more click") : string.Format(Lang.T("{0} more clicks"), 3 - clicks), this,
+                      e.X + SystemInformation.CursorSize.Width / 2, e.Y + SystemInformation.CursorSize.Height / 2, 3000);
         }
 
         protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); over = true; Invalidate(); }
-        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); over = false; Invalidate(); }
+        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); over = false; left.Hide(this); Invalidate(); }
 
         protected override void OnPaint(PaintEventArgs e)
         {
@@ -662,7 +666,7 @@ namespace SnapMeasure
             g.DrawImage(Image, -s / 2, -s / 2, s, s);
         }
 
-        protected override void Dispose(bool disposing) { if (disposing) timer.Dispose(); base.Dispose(disposing); }
+        protected override void Dispose(bool disposing) { if (disposing) { timer.Dispose(); left.Dispose(); } base.Dispose(disposing); }
     }
 
     /// <summary>One picture in memory that a layered window shows again and again: no copy for every frame.</summary>

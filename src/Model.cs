@@ -698,25 +698,18 @@ namespace SnapMeasure
             return false;
         }
 
-        static RectangleF Box(IList<PointF> p)
-        {
-            float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
-            foreach (PointF q in p) { x0 = Math.Min(x0, q.X); y0 = Math.Min(y0, q.Y); x1 = Math.Max(x1, q.X); y1 = Math.Max(y1, q.Y); }
-            return RectangleF.FromLTRB(x0, y0, x1, y1);
-        }
-
         /// <summary>Null when the opening lies inside the area and clear of the other openings; else what is wrong.</summary>
         public static string CutoutProblem(IList<PointF> outline, IList<List<PointF>> others, IList<PointF> cut)
         {
             // how far an opening may stray (a door drawn by eye on the floor line): grows with the area
-            RectangleF all = Box(outline);
+            RectangleF all = ShapeOps.RawBounds(outline);
             float tol = Math.Max(1.5f, 0.002f * Geo.Dist(all.Location, new PointF(all.Right, all.Bottom)));
             List<PointF> mine = Samples(cut);
             if (mine.Exists(p => !Geo.InPolygon(p, outline) && EdgeDist(p, outline) > tol) || EdgesCross(cut, outline, tol))
                 return Lang.T("The cut-out must stay inside the area – it was not added");
-            RectangleF box = Box(cut);
+            RectangleF box = ShapeOps.RawBounds(cut);
             foreach (List<PointF> h in others)
-                if (!box.IntersectsWith(Box(h))) continue;       // clear of each other: round openings have too many corners to compare each time
+                if (!box.IntersectsWith(ShapeOps.RawBounds(h))) continue;       // clear of each other: round openings have too many corners to compare each time
                 else if (EdgesCross(cut, h, tol) || mine.Exists(p => Geo.InPolygon(p, h) && EdgeDist(p, h) > tol) ||
                     Samples(h).Exists(p => Geo.InPolygon(p, cut) && EdgeDist(p, cut) > tol))
                     return Lang.T("The cut-out overlaps another one – it was not added");
@@ -837,7 +830,7 @@ namespace SnapMeasure
                                 r.Type = CutoutsBad(s) ? "Area (net, check cut-outs)" : "Area (net)";
                                 r.Extra = "gross " + sc.Area(GrossArea(s));
                             }
-                            if (OutlineCrosses(s)) r.Type = "Area (check outline)";
+                            if (OutlineCrosses(s)) r.Type = holes <= 0 ? "Area (check outline)" : CutoutsBad(s) ? "Area (net, check cut-outs and outline)" : "Area (net, check outline)";
                             break;
                         }
                     case ShapeKind.Coord:
@@ -1513,10 +1506,55 @@ namespace SnapMeasure
             sh.Fill = Color.Black;
             sh.StrokeOpacity = s.StrokeOpacity * 35 / 100;
             sh.FillOpacity = s.FillOpacity * 35 / 100;
+            if (s.Kind == ShapeKind.Image) { DrawPictureShadow(g, sh, s.FillOpacity); return; }
             // the shadow falls under the lines only: value boxes and labels (A = …, R = …, 4.00 m) get none
             shadowPass = true;
             try { Draw(g, sh, img, sc, name); }
             finally { shadowPass = false; }
+        }
+
+        /// <summary>A soft black shadow in the outline of the picture itself, so torn edges and see-through parts keep their form.</summary>
+        static void DrawPictureShadow(Graphics g, Shape sh, int opacity)
+        {
+            float half = Canvas.HasBorder(sh) ? sh.Width / 2 : 0;
+            RectangleF box = Geo.Rect(sh.Pts[0], sh.Pts[1]);
+            sh.Width = 0;
+            sh.Offset(3f, 3f);
+            shadowPass = true;
+            try
+            {
+                for (int grow = -3; grow <= 3; grow += 2)      // within the 12 px that WithPictures keeps free
+                {
+                    RectangleF r = Geo.Rect(sh.Pts[0], sh.Pts[1]);
+                    Shape one = sh.Clone();
+                    one.FillOpacity = opacity * 12 / 100;
+                    if (Math.Min(box.Width, box.Height) > 8) r.Inflate(grow + half, grow + half);
+                    one.Pts[0] = r.Location; one.Pts[1] = new PointF(r.Right, r.Bottom);
+                    Draw(g, one, null, null, null);
+                }
+            }
+            finally { shadowPass = false; }
+        }
+
+        // the black outline of each picture with a shadow; it goes with its picture
+        static readonly ConditionalWeakTable<Bitmap, Bitmap> shades = new ConditionalWeakTable<Bitmap, Bitmap>();
+
+        /// <summary>The picture in black, at most 512 px: a shadow is soft, and it is drawn again with every move of the mouse.</summary>
+        static Bitmap Shade(Bitmap img)
+        {
+            float k = Math.Min(1f, 512f / Math.Max(img.Width, img.Height));
+            Bitmap b = new Bitmap(Math.Max(1, (int)(img.Width * k)), Math.Max(1, (int)(img.Height * k)), PixelFormat.Format32bppPArgb);
+            using (Graphics g = Graphics.FromImage(b))
+            using (ImageAttributes ia = new ImageAttributes())
+            {
+                ColorMatrix cm = new ColorMatrix();
+                cm.Matrix00 = cm.Matrix11 = cm.Matrix22 = 0;
+                ia.SetColorMatrix(cm);
+                g.InterpolationMode = InterpolationMode.HighQualityBilinear;
+                g.PixelOffsetMode = PixelOffsetMode.Half;
+                g.DrawImage(img, new Rectangle(0, 0, b.Width, b.Height), 0, 0, img.Width, img.Height, GraphicsUnit.Pixel, ia);
+            }
+            return b;
         }
 
         [ThreadStatic] static bool shadowPass;
@@ -2006,18 +2044,19 @@ namespace SnapMeasure
                         if (s.Img != null && r.Width > 0 && r.Height > 0)
                         {
                             GraphicsState st = g.Save();
-                            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                            Bitmap pic = shadowPass ? shades.GetValue(s.Img, Shade) : s.Img;
+                            g.InterpolationMode = shadowPass ? InterpolationMode.Bilinear : InterpolationMode.HighQualityBicubic;
                             g.PixelOffsetMode = PixelOffsetMode.Half;
-                            if (s.FillOpacity >= 100)
-                                g.DrawImage(s.Img, r, new RectangleF(0, 0, s.Img.Width, s.Img.Height), GraphicsUnit.Pixel);
+                            if (s.FillOpacity >= 100 && !shadowPass)
+                                g.DrawImage(pic, r, new RectangleF(0, 0, pic.Width, pic.Height), GraphicsUnit.Pixel);
                             else
                                 using (ImageAttributes ia = new ImageAttributes())
                                 {
                                     ColorMatrix cm = new ColorMatrix();
                                     cm.Matrix33 = Math.Max(0, s.FillOpacity) / 100f;
                                     ia.SetColorMatrix(cm);
-                                    g.DrawImage(s.Img, new Rectangle((int)Math.Round(r.X), (int)Math.Round(r.Y), (int)Math.Round(r.Width), (int)Math.Round(r.Height)),
-                                                0, 0, s.Img.Width, s.Img.Height, GraphicsUnit.Pixel, ia);
+                                    g.DrawImage(pic, new Rectangle((int)Math.Round(r.X), (int)Math.Round(r.Y), (int)Math.Round(r.Width), (int)Math.Round(r.Height)),
+                                                0, 0, pic.Width, pic.Height, GraphicsUnit.Pixel, ia);
                                 }
                             g.Restore(st);
                         }
@@ -2890,7 +2929,7 @@ namespace SnapMeasure
             return Geo.Center(b);
         }
 
-        static RectangleF RawBounds(IList<PointF> pts)
+        internal static RectangleF RawBounds(IList<PointF> pts)
         {
             float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
             foreach (PointF p in pts) { x0 = Math.Min(x0, p.X); y0 = Math.Min(y0, p.Y); x1 = Math.Max(x1, p.X); y1 = Math.Max(y1, p.Y); }
@@ -3521,9 +3560,10 @@ namespace SnapMeasure
             return b;
         }
 
-        public static Bitmap TornEdge(Bitmap img)
+        /// <summary>'k' makes the teeth bigger, for a picture that is shown smaller than it is.</summary>
+        public static Bitmap TornEdge(Bitmap img, float k = 1f)
         {
-            int w = img.Width, h = img.Height, tooth = 14, depth = 9;
+            int w = img.Width, h = img.Height, tooth = (int)(14 * k), depth = (int)(9 * k);
             Random rnd = new Random(w * 7919 + h);
             List<PointF> pts = new List<PointF>();
             for (int x = 0; x < w; x += tooth) pts.Add(new PointF(x, rnd.Next(0, depth)));

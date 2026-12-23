@@ -576,26 +576,43 @@ namespace SnapMeasure
             img.Image = Icons.Cmd("rotate", CmdIcon);
             img.ImageScaling = ToolStripItemImageScaling.None;
             img.AutoToolTip = false;       // a tooltip would cover the first menu items
+            // drawn as the right-click menus: a menu that the bar makes itself has the bar's style, which shows no tick on an item with an icon
+            ToolStripDropDownMenu adjust = new ToolStripDropDownMenu { ImageScalingSize = new Size(S(16), S(16)) };
+            Disposed += (s, e) => adjust.Dispose();
+            img.DropDown = adjust;
             img.DropDown.Font = Font;
+            // with pasted pictures selected, two titles say which commands change what
+            ToolStripMenuItem miPicked = MenuItem(img, "Selected picture", null, null), miWhole = new ToolStripMenuItem("Whole picture");
+            miPicked.Enabled = miWhole.Enabled = miPicked.Visible = miWhole.Visible = false;
             MenuItem(img, "Rotate right 90°", "rotcw", (s, e) => cv.ImageOp("rotcw"));
             MenuItem(img, "Rotate left 90°", "rotccw", (s, e) => cv.ImageOp("rotccw"));
             MenuItem(img, "Mirror horizontally", "fliph", (s, e) => cv.ImageOp("fliph"));
             MenuItem(img, "Mirror vertically", "flipv", (s, e) => cv.ImageOp("flipv"));
             img.DropDownItems.Add(new ToolStripSeparator());
-            MenuItem(img, "Border", "border", (s, e) => cv.ImageOp("border"));
-            MenuItem(img, "Drop shadow", "shadow", (s, e) => cv.ImageOp("shadow"));
+            ToolStripMenuItem miBorder = MenuItem(img, "Border", "border", (s, e) => cv.ImageOp("border"));
+            ToolStripMenuItem miShadow = MenuItem(img, "Drop shadow", "shadow", (s, e) => cv.ImageOp("shadow"));
             MenuItem(img, "Torn edge", "torn", (s, e) => cv.ImageOp("torn"));
+            img.DropDownItems.Add(new ToolStripSeparator());
+            ToolStripMenuItem miGray = MenuItem(img, "Grayscale", "gray", (s, e) => cv.ImageOp("gray"));
+            miGray.ToolTipText = "Ctrl+G";
+            MenuItem(img, "Invert colours", "invert", (s, e) => cv.ImageOp("invert")).ToolTipText = "Ctrl+I";
+            img.DropDownOpening += (s, e) =>
+            {
+                List<Shape> pics = cv.SelectedPictures();
+                miPicked.Visible = miWhole.Visible = pics.Count > 0;
+                miPicked.Text = Lang.T(pics.Count > 1 ? "Selected pictures" : "Selected picture");
+                // switches: ticked while on, click again to switch off
+                miGray.Checked = cv.IsGray;
+                miBorder.Checked = pics.Count > 0 && pics.TrueForAll(Canvas.HasBorder);
+                miShadow.Checked = pics.Count > 0 && pics.TrueForAll(x => x.Shadow);
+            };
+            img.DropDownItems.Add(new ToolStripSeparator());
+            img.DropDownItems.Add(miWhole);
             // 1.4.2: menus show names only; the shortcut is in the tooltip
             MenuItem(img, "Extend canvas…", "extend", (s, e) => ExtendCanvas()).ToolTipText =
                 Lang.T("Ctrl+Plus = 10 px more room · Ctrl+Minus = 10 px less (never cuts the picture)");
             MenuItem(img, "Correct perspective…", "extend", (s, e) => { if (cv.Image != null) { cv.BeginPerspective(); Flash(Lang.T("Click the 4 corners of a rectangle: top-left, top-right, bottom-right, bottom-left (Esc cancels)")); } }).ToolTipText =
                 Lang.T("Makes a slanted photo flat, then sets the scale from the real size of a rectangle in it");
-            img.DropDownItems.Add(new ToolStripSeparator());
-            ToolStripMenuItem miGray =MenuItem(img, "Grayscale", "gray", (s, e) => cv.ImageOp("gray"));
-            miGray.ToolTipText = "Ctrl+G";
-            img.DropDownOpening += (s, e) => miGray.Checked = cv.IsGray;      // a switch: ticked while the picture is gray, click again for colour
-            MenuItem(img, "Invert colours", "invert", (s, e) => cv.ImageOp("invert")).ToolTipText = "Ctrl+I";
-            img.DropDownItems.Add(new ToolStripSeparator());
             MenuItem(img, "Find and replace…", "find", (s, e) => ShowFind(false)).ToolTipText = "Ctrl+F, Ctrl+H";
             img.DropDown.ShowItemToolTips = true;
             bSave.DropDown.ShowItemToolTips = true;
@@ -2175,6 +2192,7 @@ namespace SnapMeasure
             status = new StatusStrip();
             status.Font = Font;
             status.SizingGrip = true;
+            status.ShowItemToolTips = true;       // off by default for a status bar: the switches say their name and key
             lPos = new ToolStripStatusLabel("");
             lPos.AutoSize = false;
             lPos.Width = S(260);
@@ -2877,7 +2895,7 @@ namespace SnapMeasure
             if (Math.Abs(v - cv.Scale.Upp) > 1e-15 || unit != cv.Scale.Unit || dec != cv.Scale.Decimals)
             {
                 cv.PushUndo(cv.Snapshot());
-                cv.Scale.Upp = v; cv.Scale.Unit = unit; cv.Scale.Decimals = dec;
+                cv.Scale.Upp = v; cv.Scale.SetUnit(unit); cv.Scale.Decimals = dec;
                 cv.NotifyDocChanged();
             }
             LoadScale();
@@ -2923,8 +2941,9 @@ namespace SnapMeasure
             {
                 if (r.Type == "Symbol marker") continue;      // listed under Texts; the table and exports still count them
                 string extra = string.IsNullOrEmpty(r.Label) ? (r.Extra ?? "") : r.Label + (string.IsNullOrEmpty(r.Extra) ? "" : " · " + r.Extra);
-                if (r.Type == "Area (net, check cut-outs)") extra = "⚠ " + Lang.T("check cut-outs") + (extra.Length > 0 ? " · " + extra : "");
-                if (r.Type == "Area (check outline)") extra = "⚠ " + Lang.T("outline crosses itself") + (extra.Length > 0 ? " · " + extra : "");
+                bool area = r.Type.StartsWith("Area (", StringComparison.Ordinal);
+                if (area && r.Type.Contains("check cut-outs")) extra = "⚠ " + Lang.T("check cut-outs") + (extra.Length > 0 ? " · " + extra : "");
+                if (area && r.Type.Contains("outline")) extra = "⚠ " + Lang.T("outline crosses itself") + (extra.Length > 0 ? " · " + extra : "");
                 string name = r.Shape != null ? r.Name : (r.Name == "Letters" ? "ΣA" : "Σ1");     // marker totals
                 ListViewItem it = new ListViewItem(new string[] { name, r.Display, extra });
                 string full = r.Display + (extra.Length > 0 ? "  ·  " + extra : "");
@@ -3974,8 +3993,8 @@ namespace SnapMeasure
                 case Keys.Control | Keys.R: ToggleRulers(); return true;
                 case Keys.Control | Keys.L: if (!inText) { ToggleLock(); return true; } break;
                 // 1.4.2: Ctrl+I = invert, Ctrl+G = grayscale (in a text box Ctrl+I stays italic)
-                case Keys.Control | Keys.I: if (!inText) { cv.ImageOp("invert"); Flash(Lang.T("Colours inverted (Ctrl+Z undoes it)")); return true; } break;
-                case Keys.Control | Keys.G: if (!inText) { cv.ImageOp("gray"); if (cv.Image != null) Flash(Lang.T(cv.IsGray ? "Grayscale (Ctrl+G again switches it off)" : "Grayscale off")); return true; } break;
+                case Keys.Control | Keys.I: if (!inText) { if (cv.ImageOp("invert")) Flash(Lang.T("Colours inverted (Ctrl+Z undoes it)")); return true; } break;
+                case Keys.Control | Keys.G: if (!inText) { if (cv.ImageOp("gray")) Flash(Lang.T(cv.IsGray ? "Grayscale (Ctrl+G again switches it off)" : "Grayscale off")); return true; } break;
                 case Keys.Control | Keys.Shift | Keys.H: if (!inText && cv.Shapes.Count > 0) { cv.ToggleHideAll(); return true; } break;
                 case Keys.Control | Keys.F: if (!inText) { ShowFind(false); return true; } break;
                 case Keys.Control | Keys.H: if (!inText) { ShowFind(true); return true; } break;

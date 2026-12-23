@@ -1132,3 +1132,8 @@ Page	ページ
 Sharpness	鮮明さ
 100 dpi (fast)	100 dpi (高速)
 300 dpi (sharp)	300 dpi (鮮明)
+Selected picture	選択した画像
+Selected pictures	選択した画像
+Whole picture	画像全体
+{0} more clicks	あと{0}回クリック
+1 more click	あと1回クリック

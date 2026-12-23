@@ -178,6 +178,7 @@ One click copies every value; `Ctrl+S` keeps the work.
 | `Ctrl+A`, `Ctrl+D` | Select all, duplicate |
 | `Delete` | Delete the selection |
 | `Ctrl+C` / `Ctrl+V` | Copy / paste shapes, even into another editor; `Ctrl+V` also pastes copied text or a picture |
+| *Adjust* with a pasted picture selected | Changes only that picture (rotate, mirror, border, shadow, torn edge, grayscale, invert) |
 | `Ctrl+S` / `Ctrl+Shift+S` | Save / save as |
 | `Ctrl+P` | Pin the picture on top |
 

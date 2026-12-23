@@ -1166,3 +1166,8 @@ Page	페이지
 Sharpness	선명도
 100 dpi (fast)	100 dpi(빠름)
 300 dpi (sharp)	300 dpi(선명)
+Selected picture	선택한 그림
+Selected pictures	선택한 그림
+Whole picture	전체 그림
+{0} more clicks	{0}번 더 클릭
+1 more click	1번 더 클릭

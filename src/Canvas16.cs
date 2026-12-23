@@ -396,6 +396,67 @@ namespace SnapMeasure
             }
         }
 
+        // ---------- Adjust on pasted pictures ----------
+        /// <summary>The pasted pictures that Adjust changes: the selection, when it holds nothing else. Empty = the whole picture.</summary>
+        internal List<Shape> SelectedPictures()
+        {
+            List<Shape> s = SelInOrder();
+            return s.TrueForAll(x => x.Kind == ShapeKind.Image && x.Img != null && x.Pts.Count >= 2) ? s : new List<Shape>();
+        }
+
+        // gray picture → the colour one it came from; an entry goes with its gray picture
+        readonly System.Runtime.CompilerServices.ConditionalWeakTable<Bitmap, Bitmap> colourOf = new System.Runtime.CompilerServices.ConditionalWeakTable<Bitmap, Bitmap>();
+        bool IsGrayPicture(Shape s) { Bitmap colour; return colourOf.TryGetValue(s.Img, out colour); }
+        internal static bool HasBorder(Shape s) { return s.Width > 0 && s.StrokeOpacity > 0; }
+
+        /// <summary>One Adjust command on pasted pictures. Border, shadow and grayscale are switches: once all have it, it goes.</summary>
+        bool PictureOp(List<Shape> pics, string op)
+        {
+            pics = pics.FindAll(x => !x.Locked);
+            if (pics.Count == 0) { if (Message != null) Message("Locked – it cannot be moved, resized or deleted"); return false; }
+            bool gray = pics.TrueForAll(IsGrayPicture), border = pics.TrueForAll(HasBorder), shadow = pics.TrueForAll(x => x.Shadow);
+            // always a new bitmap: undo steps and copies still show the old one. All made first: too big = nothing has changed
+            List<Bitmap> made = pics.ConvertAll(s =>
+            {
+                switch (op)
+                {
+                    case "rotcw": return Effects.RotateFlip(s.Img, RotateFlipType.Rotate90FlipNone);
+                    case "rotccw": return Effects.RotateFlip(s.Img, RotateFlipType.Rotate270FlipNone);
+                    case "fliph": return Effects.RotateFlip(s.Img, RotateFlipType.RotateNoneFlipX);
+                    case "flipv": return Effects.RotateFlip(s.Img, RotateFlipType.RotateNoneFlipY);
+                    case "invert": return Effects.Invert(s.Img);
+                    // a big photo shown small gets bigger teeth, so they can be seen
+                    case "torn": using (Bitmap b = Effects.To32(s.Img)) return Effects.TornEdge(b, Math.Max(1f, b.Width / Math.Max(1f, Math.Abs(s.Pts[1].X - s.Pts[0].X))));
+                    case "gray":
+                        Bitmap colour;
+                        if (colourOf.TryGetValue(s.Img, out colour)) return gray ? colour : s.Img;
+                        Bitmap g = Effects.Grayscale(s.Img);
+                        colourOf.Add(g, s.Img);
+                        return g;
+                    default: return s.Img;
+                }
+            });
+            PushUndo(Snapshot());
+            for (int i = 0; i < pics.Count; i++)
+            {
+                Shape s = pics[i];
+                s.Img = made[i];
+                if (op == "shadow") s.Shadow = !shadow;
+                else if (op == "border" && (border || !HasBorder(s))) { s.Width = border ? 0 : 4; s.Stroke = Color.FromArgb(70, 70, 70); s.StrokeOpacity = 100; }
+                else if (op == "fliph" || op == "flipv") s.Angle = Geo.NormAngle(-s.Angle);
+                else if (op == "rotcw" || op == "rotccw")      // the picture itself turns, so its box only swaps width and height
+                {
+                    RectangleF r = Geo.Rect(s.Pts[0], s.Pts[1]);
+                    PointF c = Geo.Center(r);
+                    s.Pts[0] = new PointF(c.X - r.Height / 2, c.Y - r.Width / 2);
+                    s.Pts[1] = new PointF(c.X + r.Height / 2, c.Y + r.Width / 2);
+                }
+                s.ClearCache();
+            }
+            FireDoc(); FireSel(); Invalidate();
+            return true;
+        }
+
         // ---------- Chain dimensions ----------
         public bool ChainDims;
 
