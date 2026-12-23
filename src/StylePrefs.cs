@@ -93,6 +93,7 @@ namespace SnapMeasure
                     s.Pts.Clear();
                     // each marker tool keeps its own kind (the Symbol style has no character of its own)
                     if (s.Kind == ShapeKind.Counter) s.Mode = t == Tool.Symbol ? 2 : t == Tool.Letter ? 1 : 0;
+                    if (s.Kind == ShapeKind.Text) s.Leader = t == Tool.Leader;
                     if (t == Tool.Fill) s.Form = 1;
                     cv.Styles[t] = s;
                 }

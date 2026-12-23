@@ -60,7 +60,7 @@ namespace SnapMeasure
         public Action<PointF> CursorMoved;
 
         Tool tool = Tool.Select;
-        Shape creating;
+        internal Shape creating;
         Handle? dragH;
         Shape dragOrig;
         bool dragBody, changedDuringDrag, panning, spaceDown;
@@ -139,6 +139,10 @@ namespace SnapMeasure
             marker.HeadStart = marker.HeadEnd = 0;
             d[Tool.Marker] = marker;
             d[Tool.Text] = St(ShapeKind.Text, red, 0, Color.White, 0, 20);   // line width 0 = no frame
+            d[Tool.Leader] = St(ShapeKind.Text, red, 2, Color.White, 0, 20);
+            d[Tool.Leader].Leader = d[Tool.Leader].Frame = true;
+            d[Tool.Leader].HeadStart = (int)HeadStyle.ClosedFilled;
+            d[Tool.Leader].HeadEnd = 0;
             d[Tool.Polygon] = St(ShapeKind.Polygon, amber, 2, Color.Yellow, 35, 16);
             d[Tool.Polygon].HeadEnd = 0;                      // or a hidden head would show up when it is opened
             d[Tool.PolyDraw] = St(ShapeKind.Polygon, red, 2, Color.Yellow, 0, 16);
@@ -188,6 +192,7 @@ namespace SnapMeasure
 
         public static Tool ToolFor(Shape s)
         {
+            if (s.IsLeader) return Tool.Leader;
             if (s.Kind == ShapeKind.Counter && s.Mode == 1) return Tool.Letter;
             if (s.IsSymbolMarker) return Tool.Symbol;
             if (s.IsMarkerPen) return Tool.Marker;
@@ -240,6 +245,7 @@ namespace SnapMeasure
             {
                 EndTextEdit(true);
                 EndMatch();
+                ClearMarked();
                 if (zoomBox) EndZoomBox();
                 if (creating != null && creating.IsPoly && tool != value) FinishPoly();
                 creating = null;
@@ -247,6 +253,11 @@ namespace SnapMeasure
                 perspPts = null;
                 EndAlign();
                 Tool old = tool;
+                if (old != Tool.Select && old != value)
+                {
+                    lastTool = old;
+                    if (old == Tool.Highlight) { lastForm = Styles[old].Form; lastMode = Styles[old].Mode; }
+                }
                 tool = value;
                 // the Focus tool always starts as a rectangular highlight box; a shape or mode picked on the style bar lasts while the tool is in use
                 if (value == Tool.Highlight && old != Tool.Highlight) ResetFocusStyle();
@@ -400,13 +411,13 @@ namespace SnapMeasure
             ZoomCenter(z);
         }
 
-        /// <summary>Shift while placing point n of a shape: 15° directions, but the angle tool works in 45° steps
+        /// <summary>Shift while placing point n of a shape: level or upright, but the angle tool works in 45° steps
         /// (the vertex in 45° directions from the first arm's end, the last arm 45°, 90°, 135° … from the first).</summary>
         PointF ShiftSnap(Shape c, int n, PointF sp)
         {
             if (c.Kind == ShapeKind.Angle)
                 return n >= 3 ? AngleArmSnap(c.Pts[1], c.Pts[0], sp) : Geo.SnapAngle(c.Pts[0], sp, 45);
-            return Geo.SnapAngle(c.Pts[n - 2], sp, 15);
+            return Geo.SnapAngle(c.Pts[n - 2], sp, 90);
         }
 
         /// <summary>Angle arm with Shift: horizontal, vertical or 45° on the page, or a 45° step from the other arm –
@@ -544,6 +555,7 @@ namespace SnapMeasure
                 if (layer != null) { layer.Dispose(); layer = null; }
                 if (pic != null) { pic.Dispose(); pic = null; }
                 if (picTimer != null) { picTimer.Dispose(); picTimer = null; }
+                if (restTimer != null) { restTimer.Dispose(); restTimer = null; }
                 if (editBox != null)
                 {
                     Font ef = editBox.Font;
@@ -634,6 +646,7 @@ namespace SnapMeasure
 
         void AddShape(Shape s)
         {
+            ClearMarked();
             PushUndo(Snapshot());
             Shapes.Add(s);
             KeepInside(new List<Shape> { s });
@@ -735,7 +748,7 @@ namespace SnapMeasure
 
         static bool Similar(Shape a, Shape b)
         {
-            if (a.Kind != b.Kind || IsFillShape(a) != IsFillShape(b) || a.IsMarkerPen != b.IsMarkerPen) return false;
+            if (a.Kind != b.Kind || IsFillShape(a) != IsFillShape(b) || a.IsLeader != b.IsLeader || a.IsMarkerPen != b.IsMarkerPen) return false;
             // numbers, letters and each symbol are their own series; so is each focus effect and text mark
             if ((a.Kind == ShapeKind.Counter || a.Kind == ShapeKind.Highlight || a.Kind == ShapeKind.Markup) && a.Mode != b.Mode) return false;
             return !a.IsSymbolMarker || a.Text == b.Text;
@@ -996,19 +1009,32 @@ namespace SnapMeasure
         }
 
         /// <summary>Slides shapes back inside the picture as a group (lock on). Bigger than the picture = top-left aligned.</summary>
-        void KeepInside(List<Shape> list)
+        internal void KeepInside(List<Shape> list)
         {
             if (!LockInside || Image == null || list == null) return;
             list = list.FindAll(s => !s.Locked);
             if (list.Count == 0) return;
-            RectangleF a = KeepArea, b = KeepBounds(list[0]);
-            foreach (Shape s in list) b = RectangleF.Union(b, KeepBounds(s));
+            // a leader on its own: only its text, the tip stays where it is
+            RectangleF a = KeepArea, b = list.Count == 1 && list[0].IsLeader ? ShapeOps.LocalRect(list[0]) : KeepBounds(list[0]);
+            for (int i = 1; i < list.Count; i++) b = RectangleF.Union(b, KeepBounds(list[i]));
             float dx = 0, dy = 0;
             if (b.Right > a.Right) dx = a.Right - b.Right;
             if (b.X + dx < a.X) dx = a.X - b.X;
             if (b.Bottom > a.Bottom) dy = a.Bottom - b.Bottom;
             if (b.Y + dy < a.Y) dy = a.Y - b.Y;
-            if (dx != 0 || dy != 0) foreach (Shape s in list) { s.Offset(dx, dy); s.ClearCache(); }
+            if (dx != 0 || dy != 0) { MoveShapes(list, dx, dy); foreach (Shape s in list) s.ClearCache(); }
+        }
+
+        /// <summary>Moves the shapes that are not locked. A leader on its own keeps its tip on its point.</summary>
+        static void MoveShapes(List<Shape> list, float dx, float dy)
+        {
+            foreach (Shape s in list)
+            {
+                if (s.Locked) continue;
+                PointF tip = s.Pts[s.Pts.Count - 1];
+                s.Offset(dx, dy);
+                if (s.IsLeader && list.Count == 1) s.Pts[s.Pts.Count - 1] = tip;
+            }
         }
 
         /// <summary>What has to stay inside: a measurement's points (its value box may overhang a little, and moving it
@@ -1347,7 +1373,7 @@ namespace SnapMeasure
         {
             get
             {
-                return tool == Tool.Dimension || tool == Tool.Area || tool == Tool.Polygon || tool == Tool.PolyDraw || tool == Tool.Calibrate || tool == Tool.Line || tool == Tool.Arrow ||
+                return tool == Tool.Dimension || tool == Tool.Area || tool == Tool.Polygon || tool == Tool.PolyDraw || tool == Tool.Calibrate || tool == Tool.Line || tool == Tool.Arrow || tool == Tool.Leader ||
                        tool == Tool.Select || tool == Tool.Angle || tool == Tool.Polyline || tool == Tool.Perimeter || tool == Tool.Cutout || tool == Tool.Coord || PolyAs != tool ||
                        tool == Tool.Arc || tool == Tool.Radius || tool == Tool.Freehand ||     // 1.4.2: freehand ends snap too
                        tool == Tool.Counter || tool == Tool.Letter || tool == Tool.Symbol || tool == Tool.Rect || tool == Tool.Ellipse || tool == Tool.Cloud;
@@ -1429,9 +1455,10 @@ namespace SnapMeasure
             snapPt = null;
             snapKind = SnapKind.None;
             guideHit = false;
+            held.Clear();
             // the shape's own start comes first even with snapping off or held: a click there closes the shape
-            if ((ModifierKeys & Keys.Alt) != 0 || ShiftHolds) return OwnStart(ip) ?? ip;
-            if (!SnapOn) return OwnStart(ip) ?? SnapToGuides(ip);          // SNAP off: guides still work
+            if ((ModifierKeys & Keys.Alt) != 0 || ShiftHolds) { RestOn(null); return OwnStart(ip) ?? ip; }
+            if (!SnapOn) { RestOn(null); return OwnStart(ip) ?? SnapToGuides(ip); }          // SNAP off: guides still work
             float best = 9f * Dpi / Zoom;
             PointF? found = null;
             if (SnapTool)
@@ -1450,6 +1477,7 @@ namespace SnapMeasure
                     }
                     for (int i = 0; corners == null && i < s.Pts.Count; i++)
                     {
+                        if (s.Kind == ShapeKind.Dimension && i > 1) break;      // only says where its line is: nothing is drawn there
                         if (stroke && i > 0 && i < s.Pts.Count - 1) continue;
                         float d = Geo.Dist(s.Pts[i], ip);
                         bool end = stroke || LineSnapShape(s.Kind) || ((s.Kind == ShapeKind.Arc || s.Kind == ShapeKind.Radius) && i != 1);
@@ -1514,8 +1542,11 @@ namespace SnapMeasure
                     }
                 }
             }
+            RestOn(found);
             if (found.HasValue) { snapPt = found; return found.Value; }
             PointF onGuide = SnapToGuides(ip);
+            PointF? inLine = InLine(ip, onGuide, nearest);
+            if (inLine.HasValue) { guideHit = true; snapPt = inLine; return inLine.Value; }
             if (snapPt.HasValue) return onGuide;
             if (nearest.HasValue) { snapPt = nearest; snapKind = SnapKind.Nearest; return nearest.Value; }
             return ip;
@@ -1545,6 +1576,204 @@ namespace SnapMeasure
             }
             if (g) { guideHit = true; snapPt = new PointF(x, y); return snapPt.Value; }
             return ip;
+        }
+
+        // ---------- in line with other shapes (AutoCAD: object snap tracking and extension) ----------
+        /// <summary>A straight path the pointer can be held on: through From in direction Dir. Drawn: shown as a dashed line (a ruler guide is there already).</summary>
+        struct TrackPath
+        {
+            public PointF From, Dir;
+            public bool Drawn;
+            public TrackPath(PointF from, float dx, float dy, bool drawn) { float l = (float)Math.Sqrt(dx * dx + dy * dy); From = from; Dir = new PointF(dx / l, dy / l); Drawn = drawn; }
+            public PointF Nearest(PointF p) { float t = (p.X - From.X) * Dir.X + (p.Y - From.Y) * Dir.Y; return new PointF(From.X + t * Dir.X, From.Y + t * Dir.Y); }
+            /// <summary>Where the path meets the endless line through a and b; null when they are parallel.</summary>
+            public PointF? Meets(PointF a, PointF b)
+            {
+                double ex = b.X - a.X, ey = b.Y - a.Y, d = Dir.X * ey - Dir.Y * ex;
+                if (Math.Abs(d) < 1e-3 * Math.Sqrt(ex * ex + ey * ey) || (ex == 0 && ey == 0)) return null;
+                double t = ((a.X - From.X) * ey - (a.Y - From.Y) * ex) / d;
+                return new PointF((float)(From.X + t * Dir.X), (float)(From.Y + t * Dir.Y));
+            }
+        }
+
+        readonly List<TrackPath> held = new List<TrackPath>();            // the paths the pointer is held on now
+        internal readonly List<PointF> Marked = new List<PointF>();       // points the pointer rested on: "+", until the shape is finished
+        PointF? restAt;                                                   // the point it snaps to now
+        System.Windows.Forms.Timer restTimer;
+
+        bool InLineTool
+        {
+            get
+            {
+                Tool t = PolyAs;
+                return BoxTool || TwoPointTool || t == Tool.Polygon || t == Tool.PolyDraw || t == Tool.Area || t == Tool.Polyline || t == Tool.Perimeter || t == Tool.Cutout || t == Tool.Angle;
+            }
+        }
+        bool BoxTool { get { return tool == Tool.Rect || tool == Tool.Ellipse || tool == Tool.Cloud; } }
+        PointF? FirstPoint { get { return creating == null ? (PointF?)null : creating == clickBox ? boxStart : creating.Pts[0]; } }
+
+        /// <summary>The pointer snapped to a point (null = left it): after a short rest there the point is marked.</summary>
+        void RestOn(PointF? p)
+        {
+            if (!InLineTool || snapKind == SnapKind.Perp || snapKind == SnapKind.Tan) p = null;
+            if (Nullable.Equals(p, restAt)) return;
+            restAt = p;
+            if (restTimer != null) restTimer.Stop();
+            if (!p.HasValue || Nullable.Equals(p, FirstPoint) || Placed(p.Value)) return;
+            if (restTimer == null) { restTimer = new System.Windows.Forms.Timer { Interval = 350 }; restTimer.Tick += (s, e) => Rested(); }
+            restTimer.Start();
+        }
+
+        /// <summary>A point the shape being drawn already has (its last one still follows the pointer).</summary>
+        bool Placed(PointF p) { int i = creating == null ? -1 : creating.Pts.IndexOf(p); return i >= 0 && i < creating.Pts.Count - 1; }
+
+        /// <summary>Marks the point the pointer rests on; resting on it again takes the mark away.</summary>
+        internal void Rested()
+        {
+            if (restTimer != null) restTimer.Stop();
+            if (!restAt.HasValue) return;
+            if (!Marked.Remove(restAt.Value)) Marked.Add(restAt.Value);
+            if (Marked.Count > 7) Marked.RemoveAt(0);
+            InvalidateLight();
+        }
+
+        void ClearMarked()
+        {
+            if (restTimer != null) restTimer.Stop();
+            restAt = null;
+            if (Marked.Count == 0) return;
+            Marked.Clear();
+            InvalidateLight();
+        }
+
+        /// <summary>1.6: holds the pointer in line with other shapes. The second corner of a box, or the end of a line, holds straight in line
+        /// with every point in view: a rectangle under a line gets the length of the line. The first point holds only in line with marked points.
+        /// Marked points also hold along the direction of their own lines. p = ip on the ruler guides, onLine = the nearest spot of a drawn line.</summary>
+        PointF? InLine(PointF ip, PointF p, PointF? onLine)
+        {
+            if (!InLineTool) return null;
+            float near = 5f * Dpi / Zoom, reach = 7f * Dpi / Zoom, meet = 12f * Dpi / Zoom;
+            PointF? first = FirstPoint;
+            List<TrackPath> all = new List<TrackPath>();
+            Action<PointF, float, float, float> offer = (from, dx, dy, tol) =>
+            {
+                // never in line with its own first corner: that box would be flat
+                if (BoxTool && first.HasValue && ((dx == 0 && Math.Abs(from.X - first.Value.X) < 0.5f) || (dy == 0 && Math.Abs(from.Y - first.Value.Y) < 0.5f))) return;
+                TrackPath t = new TrackPath(from, dx, dy, true);
+                if (Geo.Dist(t.Nearest(ip), ip) < tol) all.Add(t);
+            };
+            List<PointF[]> segs = Marked.Count > 0 || (creating != null && onLine.HasValue) ? DrawnSegments() : new List<PointF[]>();
+            foreach (PointF m in Marked)
+            {
+                offer(m, 1, 0, reach); offer(m, 0, 1, reach);
+                foreach (PointF[] s in segs)
+                {
+                    float dx = s[1].X - s[0].X, dy = s[1].Y - s[0].Y;
+                    if (dx != 0 && dy != 0 && Geo.SegDist(m, s[0], s[1]) < 0.05f) offer(m, dx, dy, reach);
+                }
+            }
+            if (creating != null)
+            {
+                RectangleF view = new RectangleF(0, 0, Width, Height);
+                List<Shape> from = new List<Shape>(Shapes);
+                if (creating.IsPoly && creating.Pts.Count > 2) from.Add(creating);
+                foreach (Shape s in from)
+                {
+                    if (s.Hidden || IsFillShape(s) || !(s.IsBox || Geometry(s.Kind))) continue;
+                    List<PointF> pts;
+                    if (s == creating) pts = s.Pts.GetRange(0, s.Pts.Count - 2);      // its own corners, to end level with the first one
+                    else if (s.IsBox)
+                    {
+                        pts = s.Kind == ShapeKind.Ellipse && s.Angle != 0 ? new List<PointF>() : new List<PointF>(ShapeOps.Outline(s));      // a turned oval does not reach the corners of its box
+                    }
+                    else if (s.Kind == ShapeKind.Freehand) pts = s.Pts.Count == 0 ? s.Pts : new List<PointF> { s.Pts[0], s.Pts[s.Pts.Count - 1] };
+                    else if (s.Kind == ShapeKind.Dimension && s.Pts.Count > 1)
+                    {
+                        PointF a, b, n; float d;
+                        Geo.Dim(s, out a, out b, out n, out d);
+                        pts = new List<PointF> { s.Pts[0], s.Pts[1], a, b };      // its line as well: the next one goes in the same row
+                    }
+                    else pts = s.Pts;
+                    foreach (PointF q in pts)
+                    {
+                        if ((Math.Abs(q.X - ip.X) >= near && Math.Abs(q.Y - ip.Y) >= near) || !view.Contains(ToScr(q))) continue;
+                        offer(q, 0, 1, near); offer(q, 1, 0, near);
+                    }
+                }
+            }
+            if (all.Count == 0) return null;
+            all.Sort((a, b) => Geo.Dist(a.Nearest(ip), ip).CompareTo(Geo.Dist(b.Nearest(ip), ip)));
+            // a ruler guide comes first
+            if (p.X != ip.X) all.Insert(0, new TrackPath(p, 0, 1, false));
+            if (p.Y != ip.Y) all.Insert(0, new TrackPath(p, 1, 0, false));
+            TrackPath one = all[0];
+            PointF r = one.Nearest(ip);
+            held.Add(one);
+            // two paths: hold where they meet
+            for (int i = 1; i < all.Count; i++)
+            {
+                PointF? x = all[i].From == one.From ? null : one.Meets(all[i].From, new PointF(all[i].From.X + all[i].Dir.X, all[i].From.Y + all[i].Dir.Y));
+                if (!x.HasValue || Geo.Dist(x.Value, ip) > meet) continue;
+                r = x.Value; held.Add(all[i]);
+                break;
+            }
+            if (onLine.HasValue)
+            {
+                // on a drawn line as well: hold where the path meets it, else the line wins
+                PointF spot = r;
+                if (!segs.Exists(s => Geo.SegDist(spot, s[0], s[1]) < 0.05f))
+                {
+                    PointF? best = null;
+                    TrackPath by = one;
+                    foreach (TrackPath t in held)
+                        foreach (PointF[] s in segs)
+                        {
+                            PointF? x = t.Meets(s[0], s[1]);
+                            if (!x.HasValue || Geo.SegDist(x.Value, s[0], s[1]) > 0.05f || Geo.Dist(x.Value, ip) > (best.HasValue ? Geo.Dist(best.Value, ip) : meet)) continue;
+                            best = x; by = t;
+                        }
+                    held.Clear();
+                    if (!best.HasValue) return null;
+                    r = best.Value; held.Add(by);
+                }
+            }
+            return r;
+        }
+
+        /// <summary>The marks, and a dashed line from each point it is in line with.</summary>
+        void DrawInLine(Graphics g)
+        {
+            using (Pen p = new Pen(Renderer.GuideMagenta, 1.5f * Dpi)) using (Pen under = new Pen(Color.White, 3.5f * Dpi))
+            {
+                float r = 5f * Dpi;
+                foreach (Pen pen in new[] { under, p })
+                    foreach (PointF m in Marked)
+                    {
+                        PointF q = ToScr(m);
+                        g.DrawLine(pen, q.X - r, q.Y, q.X + r, q.Y); g.DrawLine(pen, q.X, q.Y - r, q.X, q.Y + r);
+                    }
+                p.DashStyle = DashStyle.Dash;
+                if (snapPt.HasValue)
+                    foreach (TrackPath t in held)      // ORTHO may have moved the point off again
+                        if (t.Drawn && Geo.Dist(t.Nearest(snapPt.Value), snapPt.Value) < 0.05f) g.DrawLine(p, ToScr(t.From), ToScr(snapPt.Value));
+            }
+        }
+
+        // ---------- Space: the last tool, then back to Select ----------
+        Tool lastTool = Tool.Select;
+        int lastForm, lastMode;      // the Focus tool starts afresh each time; Space brings back what it was (pixelate, a perimeter ...)
+        int spaceAt;
+        bool spaceTap;               // Space went down and nothing else happened since
+
+        internal void SpaceTapped()
+        {
+            if (creating == null && (tool != Tool.Select || perspPts != null || zoomBox || matchSource != null || alignShape != null)) { OnKeyDown(new KeyEventArgs(Keys.Escape)); return; }
+            if (tool != Tool.Select) { CurrentTool = Tool.Select; return; }      // an outline being drawn is finished, not lost
+            if (lastTool == Tool.Select) return;
+            CurrentTool = lastTool;
+            if (tool != Tool.Highlight) return;
+            Styles[tool].Form = lastForm; Styles[tool].Mode = lastMode;
+            if (ToolChanged != null) ToolChanged(this, EventArgs.Empty);
         }
 
         /// <summary>The pointer over a handle shows which way it stretches: ↔ ↕ ⤡ ⤢ for box edges and corners
@@ -1593,10 +1822,69 @@ namespace SnapMeasure
         {
             // lock on: what lies outside the picture is hidden, so it cannot be picked either
             if (LockInside && Image != null && !KeepArea.Contains(ip)) return null;
-            Shape p = Selected;
-            if (p != null && ShapeOps.Hit(p, ip, Tol)) return p;
-            for (int i = Shapes.Count - 1; i >= 0; i--) if (!Shapes[i].Hidden && ShapeOps.Hit(Shapes[i], ip, Tol)) return Shapes[i];
-            return null;
+            Shape body = Selected;
+            if (body != null && !ShapeOps.Hit(body, ip, Tol)) body = null;
+            if (body != null && (body == picked || !ShapeOps.OnlyInside(body, ip, Tol))) return body;
+            for (int i = Shapes.Count - 1; i >= 0; i--)
+            {
+                Shape s = Shapes[i];
+                if (s.Hidden || !ShapeOps.Hit(s, ip, Tol)) continue;
+                if (!ShapeOps.OnlyInside(s, ip, Tol)) return s;
+                if (body == null) body = s;
+                // a line seen through a fill wins over it; what a picture or a solid fill covers does not
+                bool fill = s.Kind == ShapeKind.Rect || s.Kind == ShapeKind.Ellipse || s.Kind == ShapeKind.Cloud || s.Kind == ShapeKind.Polygon || s.Kind == ShapeKind.Area;
+                if (!fill || s.FillOpacity >= 100) break;
+            }
+            return body;
+        }
+
+        /// <summary>Every shape under the point, the top one first.</summary>
+        internal List<Shape> ShapesAt(PointF ip)
+        {
+            if (LockInside && Image != null && !KeepArea.Contains(ip)) return new List<Shape>();
+            List<Shape> r = Shapes.FindAll(s => !s.Hidden && ShapeOps.Hit(s, ip, Tol));
+            r.Reverse();
+            return r;
+        }
+
+        Shape picked;             // chosen with Alt+click or from the menu: a click on it keeps it, also under a line of another shape
+        PointF? altAt;            // Alt was held when the button went down here
+        PointF pickAt;
+        internal string PickHint; // "Ellipse, 2 of 4" at the pointer until it moves on
+        Shape lit;                // the shape pointed at in the menu
+
+        internal void Pick(Shape s) { Selected = picked = s; FireSel(); Invalidate(); }
+
+        /// <summary>Alt+click: the next shape below the selected one, after the last the top one again.</summary>
+        internal void PickBelow(PointF ip)
+        {
+            List<Shape> all = ShapesAt(ip);
+            if (all.Count == 0) return;
+            int i = (all.IndexOf(Selected) + 1) % all.Count;
+            Pick(all[i]);
+            pickAt = ip;
+            PickHint = string.Format(Lang.T("{0}, {1} of {2}"), Lang.T(EditorForm.KindName(all[i])), i + 1, all.Count);
+        }
+
+        void Light(Shape s) { if (lit != s) { lit = s; InvalidateLight(); } }
+
+        /// <summary>The shape pointed at in the menu: its line, thick, over everything.</summary>
+        void DrawLit(Graphics g)
+        {
+            List<PointF> o = lit.Kind == ShapeKind.Dimension || lit.Kind == ShapeKind.Angle ? null : SnapOutline(lit);
+            if (o == null)
+            {
+                RectangleF b = ShapeOps.Bounds(lit);
+                o = new List<PointF>(lit.Kind == ShapeKind.Text || lit.IsBox ? ShapeOps.Outline(lit) :
+                    new[] { b.Location, new PointF(b.Right, b.Top), new PointF(b.Right, b.Bottom), new PointF(b.Left, b.Bottom) });
+                o.Add(o[0]);
+            }
+            PointF[] line = o.ConvertAll(q => ToScr(q)).ToArray();
+            using (Pen under = new Pen(Color.White, 7f * Dpi)) using (Pen p = new Pen(Color.FromArgb(0, 150, 255), 4f * Dpi))
+            {
+                under.LineJoin = p.LineJoin = LineJoin.Round;
+                g.DrawLines(under, line); g.DrawLines(p, line);
+            }
         }
 
         /// <summary>Guide under the screen point: axis 1 = horizontal, 2 = vertical.</summary>
@@ -1619,6 +1907,7 @@ namespace SnapMeasure
         public void FinishPoly()
         {
             if (creating == null || !creating.IsPoly) return;
+            ClearMarked();
             Shape c = creating;
             creating = null;
             List<PointF> pts = c.Pts;
@@ -1928,15 +2217,16 @@ namespace SnapMeasure
             }
             Func<string, string, string> ask = multi ? AskNote : AskText;
             bool only = s.LabelShow == 2, was = only;
-            string v = s.Kind == ShapeKind.Dimension && AskDimension != null && s.Pts.Count >= 2
-                ? AskDimension(Lang.T(title), s.Text, string.Format(Lang.T("Show only this text (measured: {0})"), Scale.Len(Geo.Dist(s.Pts[0], s.Pts[1]))), ref only)
+            List<MeasureRow> measured = s.IsMeasure && s.Kind != ShapeKind.Coord ? Measure.Rows(new List<Shape> { s }, Scale, false) : null;
+            string v = AskDimension != null && measured != null && measured.Count > 0
+                ? AskDimension(Lang.T(title), s.Text, string.Format(Lang.T("Show only this text (measured: {0})"), measured[0].Display), ref only)
                 : ask != null ? ask(Lang.T(title), s.Text) : null;
             if (v == null || (v == (s.Text ?? "") && only == was)) return;
             if (s.Kind == ShapeKind.Note && v.Trim().Length == 0) return;
             PushUndo(Snapshot());
             s.Text = v;
             if (only != was) s.LabelShow = only ? 2 : 0;
-            FireDoc(); Invalidate();
+            FireDoc(); FireSel(); Invalidate();
         }
 
         /// <summary>The captured mouse pointer as a picture on top of the capture (part of the capture: no undo step).
@@ -1962,8 +2252,11 @@ namespace SnapMeasure
             if (s == null || !Shapes.Contains(s) || (s.Text ?? "") == text) return;
             EndTextEdit(true);
             PushUndo(Snapshot());
+            RectangleF was = ShapeOps.LocalRect(s);
             s.Text = text;
+            ShapeOps.HoldLeader(s, was);
             s.ClearCache();
+            KeepInside(new List<Shape> { s });
             FireDoc(); Invalidate();
         }
 
@@ -2150,7 +2443,15 @@ namespace SnapMeasure
             {
                 PointF a = ToScr(s.Pts[0]);
                 Size sz = TextRenderer.MeasureText(editBox.Text + "W", editBox.Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.TextBoxControl);
-                editBox.Bounds = new Rectangle((int)a.X - 3, (int)a.Y - 3, Math.Max(sz.Width + 14, (int)(90 * Dpi)), sz.Height + 8);
+                Rectangle at = new Rectangle((int)a.X - 3, (int)a.Y - 3, Math.Max(sz.Width + 14, (int)(90 * Dpi)), sz.Height + 8);
+                if (s.IsLeader)
+                {
+                    // the box grows away from the line: its side and its middle stay at the line's end
+                    PointF end = ToScr(Renderer.LeaderPath(s)[2]);
+                    at.Y = (int)end.Y - at.Height / 2;
+                    if (s.Pts[2].X >= ShapeOps.Center(s).X) at.X = (int)end.X - at.Width;
+                }
+                editBox.Bounds = at;
             }
         }
 
@@ -2161,6 +2462,7 @@ namespace SnapMeasure
             editBox = null;
             Shape s = editShape;
             editShape = null;
+            RectangleF textWas = s.Kind == ShapeKind.Text ? ShapeOps.LocalRect(s) : RectangleF.Empty;
             string text = ProjectFile.CleanText(tb.Text.Replace("\r\n", "\n"));
             Font tbFont = tb.Font;
             Controls.Remove(tb);
@@ -2173,7 +2475,7 @@ namespace SnapMeasure
             }
             else if (editIsNew)
             {
-                if (text.Trim().Length > 0 || s.Kind == ShapeKind.Bubble || s.Kind == ShapeKind.Cloud) { s.Text = text; AddShape(s); }
+                if (text.Trim().Length > 0 || s.Kind == ShapeKind.Bubble || s.Kind == ShapeKind.Cloud) { s.Text = text; ShapeOps.HoldLeader(s, textWas); AddShape(s); }
             }
             else if (s.Locked && s.Kind == ShapeKind.Text && text.Trim().Length == 0)
             {
@@ -2185,7 +2487,7 @@ namespace SnapMeasure
                 s.Text = editOrigText;
                 PushUndo(editBefore);
                 if (s.Kind == ShapeKind.Text && text.Trim().Length == 0) { Shapes.Remove(s); Sel.Remove(s); FireSel(); }
-                else { s.Text = text; KeepInside(new List<Shape> { s }); }     // lock: longer text stays on the picture
+                else { s.Text = text; ShapeOps.HoldLeader(s, textWas); KeepInside(new List<Shape> { s }); }     // lock: longer text stays on the picture
                 FireDoc();
             }
             else s.Text = editOrigText;
@@ -2260,6 +2562,24 @@ namespace SnapMeasure
                 m.Items.Add(it);
                 return it;
             };
+            List<Shape> here = ShapesAt(ip);
+            ToolStripMenuItem which = here.Count < 2 ? null : add("Select", "", true, () => { });
+            if (which != null)
+            {
+                which.DropDown.Font = m.Font;
+                which.DropDown.ImageScalingSize = m.ImageScalingSize;
+                foreach (Shape x in here)
+                {
+                    Shape s = x;
+                    ToolStripMenuItem it = new ToolStripMenuItem(EditorForm.KindName(s));
+                    it.Image = s.Kind == ShapeKind.Image ? Icons.Cmd("picture", icPx) : Icons.Make(ToolFor(s), icPx);
+                    it.Click += (o, e) => Pick(s);
+                    it.Paint += (o, e) => { if (it.Selected) Light(s); };       // pointed at with the mouse or the arrow keys
+                    which.DropDownItems.Add(it);
+                }
+                which.DropDownClosed += (s, e) => Light(null);
+            }
+            if (which != null) m.Items.Add(new ToolStripSeparator());
             add("Cut", "Ctrl+X", any, CutSelection);
             add("Copy", "Ctrl+C", any, () => CopySelection());
             add("Paste here", "Ctrl+V", ClipboardHasShapes || ClipboardText != null,
@@ -2408,6 +2728,7 @@ namespace SnapMeasure
             add("Select all", "Ctrl+A", shown, SelectAll);
             if (CropRect.HasValue) add("Remove crop", "", true, RemoveCrop);
             if (showRulers && HGuides.Count + VGuides.Count > 0) add("Clear guides", "", true, ClearGuides);
+            m.Closed += (s, e) => Light(null);
             m.Closed += (s, e) => BeginInvoke((Action)(() =>
             {
                 // line-end previews are bitmaps made for this menu only
@@ -2425,13 +2746,14 @@ namespace SnapMeasure
                 mf.Dispose();
             }));
             // each menu has its own set of letters
-            ToolStrip[] menus = { m, iso.DropDown, arr.DropDown };
-            List<ToolStripMenuItem>[] rows = Array.ConvertAll(menus, x => { List<ToolStripMenuItem> r = new List<ToolStripMenuItem>(); foreach (ToolStripItem i in x.Items) if (i is ToolStripMenuItem) r.Add((ToolStripMenuItem)i); return r; });
+            List<ToolStrip> menus = new List<ToolStrip> { m, iso.DropDown, arr.DropDown };
+            if (which != null) menus.Add(which.DropDown);
+            List<ToolStripMenuItem>[] rows = Array.ConvertAll(menus.ToArray(), x => { List<ToolStripMenuItem> r = new List<ToolStripMenuItem>(); foreach (ToolStripItem i in x.Items) if (i is ToolStripMenuItem) r.Add((ToolStripMenuItem)i); return r; });
             string[][] english = Array.ConvertAll(rows, r => r.ConvertAll(x => x.Text).ToArray());
             Lang.Apply(m.Items);
-            for (int k = 0; k < menus.Length; k++)
+            for (int k = 0; k < menus.Count; k++)
             {
-                string[] keyed = MenuLetters(english[k], rows[k].ConvertAll(x => x.Text).ToArray(), Lang.Code == "en" || Lang.OwnLetters, Lang.OwnLetters);
+                string[] keyed = MenuLetters(english[k], rows[k].ConvertAll(x => x.Text).ToArray(), Lang.Code == "en" || Lang.OwnLetters, Lang.OwnLetters, k == 3);
                 for (int i = 0; i < keyed.Length; i++) rows[k][i].Text = keyed[i];
                 // the letters stay underlined: Windows would hide them until Alt is pressed
                 menus[k].Renderer = Theme.Dark ? (ToolStripRenderer)new DarkKeysRenderer() : new KeysRenderer();
@@ -2448,7 +2770,7 @@ namespace SnapMeasure
         {
             { "Cut", "cut" }, { "Copy", "copy" }, { "Paste here", "clipboard" }, { "Paste picture here", "picture" }, { "Duplicate", "duplicate" }, { "Delete", "delete" },
             { "Lock shape", "lock" }, { "Unlock shape", "unlock" }, { "Hide all shapes", "hide" }, { "Show all shapes", "show" }, { "Isolate", "isolate" }, { "Isolate shapes", "isolate" }, { "Hide shapes", "hide" }, { "Close shape", Tool.Polygon },
-            { "Select similar", "similar" }, { "Scale…", "resize" }, { "Offset…", "offset" }, { "Subtract inner shapes", "subtract" }, { "Align parallel to…", "parallel" },
+            { "Select", Tool.Select }, { "Select similar", "similar" }, { "Scale…", "resize" }, { "Offset…", "offset" }, { "Subtract inner shapes", "subtract" }, { "Align parallel to…", "parallel" },
             { "Remove node", "nodedel" }, { "Add node here", "nodeadd" },
             { "Align markers level", "alignm" }, { "Align markers upright", "alignc" }, { "Space markers evenly", "spread" },
             { "Check calibration…", Tool.Calibrate }, { "Flip", "fliph" },
@@ -2469,19 +2791,19 @@ namespace SnapMeasure
             { "Paste picture here", 'P' }, { "Delete", 'D' }, { "Lock shape", 'L' }, { "Unlock shape", 'L' }, { "Isolate", 'I' }, { "Arrange", 'G' },
             { "Isolate shapes", 'I' }, { "Hide shapes", 'H' }, { "Hide all shapes", 'A' }, { "Show all shapes", 'S' },
             { "Bring to front", 'F' }, { "Bring forward", 'W' }, { "Send backward", 'B' }, { "Send to back", 'K' },
-            { "Select similar", 'M' }, { "Scale…", 'S' }, { "Offset…", 'O' }, { "Align parallel to…", 'A' }, { "Subtract inner shapes", 'B' }, { "Close shape", 'C' },
+            { "Select", 'T' }, { "Select similar", 'M' }, { "Scale…", 'S' }, { "Offset…", 'O' }, { "Align parallel to…", 'A' }, { "Subtract inner shapes", 'B' }, { "Close shape", 'C' },
             { "Add node here", 'N' }, { "Remove node", 'N' },
             { "Add a cut-out (opening)", 'C' }, { "Add a cut-out", 'C' }, { "Add a cut-out (hollow section)", 'C' }, { "Remove cut-outs", 'R' },
             { "Label…", 'E' }, { "Label the letter series…", 'E' }, { "Label the number series…", 'E' }, { "Change the symbol…", 'E' }, { "Edit note…", 'E' }, { "Edit stamp text…", 'E' },
-            { "Chain dimensions (each starts where the last ended)", 'C' }, { "Check calibration…", 'K' }, { "Start head", 'T' }, { "End head", 'H' }, { "Flip", 'F' },
+            { "Chain dimensions (each starts where the last ended)", 'C' }, { "Check calibration…", 'K' }, { "Start head", 'R' }, { "End head", 'H' }, { "Flip", 'F' },
             { "Align markers level", 'V' }, { "Align markers upright", 'U' }, { "Space markers evenly", 'E' },
             { "Make this point the origin (0,0)", 'O' }, { "Origin coordinates…", 'C' }, { "Z value of the origin…", 'Z' }, { "Show Z only (elevation)", 'Z' }, { "Show X and Y", 'X' },
             { "Strike out", 'K' }, { "Reset picture (real size, not rotated)", 'R' }, { "Picture opacity", 'O' }, { "Remove crop", 'V' }
         };
 
         /// <summary>The menu texts with their letter key (&amp;). Other languages show it in brackets after the words, as Windows does.
-        /// own (Spanish): a letter of the shown words, or none.</summary>
-        internal static string[] MenuLetters(string[] english, string[] shown, bool inline, bool own = false)
+        /// own (Spanish): a letter of the shown words, or none. any: rows outside the list (shape names) get a free letter of their name.</summary>
+        internal static string[] MenuLetters(string[] english, string[] shown, bool inline, bool own = false, bool any = false)
         {
             char[] key = new char[english.Length];
             string used = "";
@@ -2491,13 +2813,13 @@ namespace SnapMeasure
                 if (Letters.TryGetValue(english[i], out c) && used.IndexOf(c) < 0 &&
                     (!own || shown[i].IndexOf(c.ToString(), StringComparison.OrdinalIgnoreCase) >= 0)) { key[i] = c; used += c; }
             }
-            for (int i = 0; own && i < english.Length; i++)
+            for (int i = 0; (own || any) && i < english.Length; i++)
             {
-                if (key[i] != 0 || !Letters.ContainsKey(english[i]) || english[i] == "Delete") continue;      // Delete: no letter that changes from menu to menu
+                if (key[i] != 0 || !any && (!Letters.ContainsKey(english[i]) || english[i] == "Delete")) continue;      // Delete: no letter that changes from menu to menu
                 // the first letter of a word, else any letter of the text
-                string initials = "";
-                foreach (string w in shown[i].Split(' ')) if (w.Length > 0) initials += w[0];
-                foreach (char raw in initials + shown[i])
+                string initials = "", name = own ? shown[i] : english[i];
+                foreach (string w in name.Split(' ')) if (w.Length > 0) initials += w[0];
+                foreach (char raw in initials + name)
                 {
                     char c = char.ToUpperInvariant(raw);
                     if (c < 'A' || c > 'Z' || used.IndexOf(c) >= 0) continue;
@@ -2593,6 +2915,7 @@ namespace SnapMeasure
                 if (e.Button == MouseButtons.Left) return;    // this click just finishes typing
             }
             Focus();
+            PickHint = null; altAt = null; spaceTap = false;
             PointF ip = ToImg(e.Location);
             if (perspPts != null && e.Button != MouseButtons.Middle && !(e.Button == MouseButtons.Left && spaceDown)) { PerspectiveClick(ip, e.Button == MouseButtons.Left); return; }
             if (e.Clicks >= 2 && alignClicked && e.Button == MouseButtons.Left) return;      // a double-click on the line to follow is one click
@@ -2625,7 +2948,7 @@ namespace SnapMeasure
             if (e.Button == MouseButtons.Right)
             {
                 if (creating != null && creating.IsPoly) { FinishPoly(); return; }
-                if (creating != null) { creating = null; Invalidate(); return; }
+                if (creating != null) { creating = null; ClearMarked(); Invalidate(); return; }
                 if (Image == null) return;
                 Shape hit = HitShape(ip);
                 if (hit != null && !Sel.Contains(hit)) { Selected = hit; FireSel(); Invalidate(); }
@@ -2635,6 +2958,8 @@ namespace SnapMeasure
             if (e.Button != MouseButtons.Left || Image == null) return;
 
             PointF sp = Snap(ip);
+            if (restTimer != null) restTimer.Stop();
+            Marked.Remove(sp);          // it is a point of the shape now; the other marks stay until the shape is finished
             if (creating != null && TypedRefused()) return;
             if (creating != null && creating == clickBox)
             {
@@ -2644,6 +2969,14 @@ namespace SnapMeasure
             }
             if (creating != null && TwoPointTool)
             {
+                if (PlacingDim)      // the third click: where the dimension line goes
+                {
+                    Shape d = creating;
+                    PlaceDim(sp);
+                    creating = null;
+                    AddShape(d); ChainNext(d);
+                    return;
+                }
                 // 1.4.4: the second click of a click – move – click line
                 PointF end = Held(creating.Pts[0], sp, shift);
                 EndTwoPoint(WithTyped(end));
@@ -2655,7 +2988,8 @@ namespace SnapMeasure
                     {
                         Handle? h = HandleAt(e.Location);
                         if (!h.HasValue && LockIcon().Contains(e.Location)) { if (e.Clicks < 2) ToggleShapeLock(); return; }      // a double-click is one click; a handle under the padlock can still be dragged
-                        if (e.Clicks == 2) { DoubleClickSelect(ip); return; }
+                        if ((ModifierKeys & Keys.Alt) != 0 && !shift && !ctrl) altAt = ip;      // picks the next one below when the button goes up without a drag
+                        else if (e.Clicks == 2) { DoubleClickSelect(ip); return; }
                         if (h.HasValue)
                         {
                             if (ctrl && h.Value.Kind == HKind.Point && Selected.IsPoly && CanRemoveNode(Selected, -1))
@@ -2675,6 +3009,7 @@ namespace SnapMeasure
                             return;
                         }
                         Shape hit = HitShape(ip);
+                        if (hit != picked) picked = null;
                         pendingSingle = null;
                         if (hit != null)
                         {
@@ -2966,6 +3301,7 @@ namespace SnapMeasure
             PointF ip = ToImg(e.Location);
             mouseImg = ip;
             mouseScr = e.Location;
+            if (PickHint != null && Geo.Dist(ip, pickAt) * Zoom > 6f * Dpi) { PickHint = null; InvalidateLight(); }
             InvalidateRulers();
             if (LoupeOn && (LoupeTool(tool) || perspPts != null)) InvalidateLight();     // the magnifier follows the pointer (drawn on top of the cached layer)
             if (CursorMoved != null) CursorMoved(ip);
@@ -3082,7 +3418,8 @@ namespace SnapMeasure
                         }
                     default: // line, arrow, dimension, calibrate
                         {
-                            PointF p = tool == Tool.Calibrate || TwoPointTool ? Held(p0, sp, shift) : shift && !snapPt.HasValue ? Geo.SnapAngle(p0, sp, 15) : sp;
+                            if (PlacingDim) { PlaceDim(sp); break; }
+                            PointF p = tool == Tool.Calibrate || TwoPointTool ? Held(p0, sp, shift) : shift && !snapPt.HasValue ? Geo.SnapAngle(p0, sp, 90) : sp;
                             creating.Pts[1] = TwoPointTool ? WithTyped(p) : p;
                             break;
                         }
@@ -3103,7 +3440,7 @@ namespace SnapMeasure
                 if (step > 0 && !PointSnapped && h.Kind == HKind.Point && Selected.Kind == ShapeKind.Angle && Selected.Pts.Count >= 3)
                 {
                     List<PointF> q = Selected.Pts;
-                    if (step == 90) p = Held(q[h.Index == 1 ? 0 : 1], p, shift);
+                    if (OrthoOn) p = Held(q[h.Index == 1 ? 0 : 1], p, shift);
                     else if (h.Index == 0) p = AngleArmSnap(q[1], q[2], p);
                     else if (h.Index == 2) p = AngleArmSnap(q[1], q[0], p);
                     else if (h.Index == 1) p = Geo.SnapAngle(q[0], p, 45);
@@ -3133,7 +3470,7 @@ namespace SnapMeasure
                 }
                 if (dx != 0 || dy != 0)
                 {
-                    foreach (Shape s in Sel) if (!s.Locked) s.Offset(dx, dy);
+                    MoveShapes(Sel, dx, dy);
                     KeepInside(new List<Shape>(Sel));      // lock: the selection stops at the picture edge
                     dragLast = ip;
                     changedDuringDrag = true;
@@ -3340,9 +3677,9 @@ namespace SnapMeasure
                         }
                     default:
                         creating = c;      // Typed is only known while the line is still being drawn
-                        if (TwoPointTool && TypedRefused()) break;
+                        if (PlacingDim || (TwoPointTool && TypedRefused())) break;
                         creating = null;
-                        if (c.Pts.Count >= 2 && Geo.Dist(c.Pts[0], c.Pts[1]) >= 3f / Zoom) { AddShape(c); ChainNext(c); }
+                        if (c.Pts.Count >= 2 && Geo.Dist(c.Pts[0], c.Pts[1]) >= 3f / Zoom) FinishTwoPoint(c);
                         else if (tool == Tool.Dimension && dimOf != null) { AddShape(dimOf); dimOf = null; dimPicked = true; }     // 1.6: a click on a line or circle
                         else if (TwoPointTool) creating = c;      // 1.4.4: a click, not a drag: the next click ends the line
                         else if (tool == Tool.Rect || tool == Tool.Ellipse) { creating = clickBox = c; boxStart = c.Pts[0]; }   // 1.5.0: the same for a rectangle or oval
@@ -3355,8 +3692,14 @@ namespace SnapMeasure
             {
                 if (changedDuringDrag && Sel.Count > 0) KeepInside(new List<Shape>(Sel));   // lock: e.g. a shape turned over the edge
                 Shape single = pendingSingle;
+                PointF? alt = altAt;
+                altAt = null;
                 if (EndDrag()) FireDoc();
-                else if (single != null) { Selected = single; FireSel(); }
+                else
+                {
+                    if (single != null) { Selected = single; FireSel(); }
+                    if (alt.HasValue) PickBelow(alt.Value);
+                }
                 snapPt = null;
                 Invalidate();
             }
@@ -3461,6 +3804,8 @@ namespace SnapMeasure
         {
             base.OnMouseLeave(e);
             snapPt = null;
+            RestOn(null);
+            PickHint = null;
             mouseScr = new Point(-1000, -1000);
             Invalidate();
         }
@@ -3475,7 +3820,9 @@ namespace SnapMeasure
 
         protected override void OnKeyDown(KeyEventArgs e)
         {
-            if (e.KeyCode == Keys.Space) { if (!spaceDown) { spaceDown = true; Cursor = Cursors.Hand; } e.Handled = true; return; }
+            if (e.KeyCode != Keys.Space) spaceTap = false;
+            if (e.KeyCode == Keys.Menu && tool != Tool.Select) { snapPt = null; held.Clear(); InvalidateLight(); }      // Alt: the magnifier and the snap mark go at once
+            if (e.KeyCode == Keys.Space) { if (!spaceDown) { spaceDown = true; spaceTap = e.Modifiers == Keys.None && !Capture; spaceAt = Environment.TickCount; Cursor = Cursors.Hand; } e.Handled = true; return; }
             if (e.Control || e.Alt) return;
             if (TypingKey(e.KeyCode)) { e.Handled = true; return; }
             int step = e.Shift ? 10 : 1;
@@ -3487,6 +3834,7 @@ namespace SnapMeasure
             switch (e.KeyCode)
             {
                 case Keys.Escape:
+                    ClearMarked();
                     if (perspPts != null) { perspPts = null; Invalidate(); if (Message != null) Message("Perspective correction cancelled"); }
                     else if (zoomBox) EndZoomBox();
                     else if (matchSource != null) EndMatch();
@@ -3515,7 +3863,7 @@ namespace SnapMeasure
                 case Keys.R: CurrentTool = e.Shift ? Tool.Radius : Tool.Rect; break;      // Shift+R = radius / diameter
                 case Keys.E: CurrentTool = Tool.Ellipse; break;
                 case Keys.L: CurrentTool = e.Shift ? Tool.Arc : Tool.Line; break;         // Shift+L = arc
-                case Keys.A: CurrentTool = Tool.Arrow; break;
+                case Keys.A: CurrentTool = e.Shift ? Tool.Leader : Tool.Arrow; break;      // Shift+A = leader
                 case Keys.F: CurrentTool = e.Shift ? Tool.Fill : Tool.Freehand; break;     // 1.4.2: Shift+F = fill
                 case Keys.T: CurrentTool = e.Shift ? Tool.Ocr : Tool.Text; break;
                 case Keys.W: Styles[Tool.Perimeter].Mode = 1; CurrentTool = Tool.Perimeter; break;   // open path length
@@ -3554,10 +3902,15 @@ namespace SnapMeasure
 
         protected override void OnKeyUp(KeyEventArgs e)
         {
+            // handled: letting go of Alt must not take the keyboard to the window menu in the middle of a drawing
+            if (e.KeyCode == Keys.Menu && tool != Tool.Select) { e.Handled = true; InvalidateLight(); }
             if (e.KeyCode == Keys.Space)
             {
                 spaceDown = false;
                 Cursor = tool == Tool.Select ? Cursors.Default : Cursors.Cross;
+                // held longer: it was for panning
+                if (spaceTap && Environment.TickCount - spaceAt < 400) SpaceTapped();
+                spaceTap = false;
             }
         }
 
@@ -3565,7 +3918,7 @@ namespace SnapMeasure
         {
             if (Sel.Count == 0 || Sel.TrueForAll(x => x.Locked)) return;
             DocState was = Snapshot();
-            foreach (Shape s in Sel) if (!s.Locked) s.Offset(dx, dy);
+            MoveShapes(Sel, dx, dy);
             KeepInside(new List<Shape>(Sel));
             if (!Moved(was)) return;
             PushUndo(was);
@@ -3780,15 +4133,23 @@ namespace SnapMeasure
         /// <summary>Copy colours, opacity, line width / style, text size and style, line ends and shadow – never the text, points or labels.</summary>
         public static void MatchProps(Shape src, Shape t)
         {
+            RectangleF was = t.IsLeader && t.Pts.Count > 2 ? ShapeOps.LocalRect(t) : RectangleF.Empty;
             t.Stroke = src.Stroke; t.StrokeOpacity = src.StrokeOpacity;
             t.Fill = src.Fill; t.FillOpacity = src.FillOpacity;
-            t.Width = src.Width;
+            if (src.Kind == ShapeKind.Text && t.Kind == ShapeKind.Text)
+            {
+                // a leader's width is also its line's, so its frame is a choice of its own
+                t.Frame = src.Leader ? src.Frame : src.Width > 0;
+                if (!t.Leader) t.Width = t.Frame ? src.Width : 0f; else if (src.Width > 0) t.Width = src.Width;
+            }
+            else t.Width = src.Width;
             if (t.HasOutlineStyle && (src.Dash != (int)LineStyle.Cloud || t.CanBeCloud)) t.Dash = src.Dash;
             t.FontSize = src.FontSize;
             t.Bold = src.Bold; t.Italic = src.Italic; t.Underline = src.Underline; t.Strikeout = src.Strikeout; t.FontName = src.FontName;
             if (t.HasHeads && src.HasHeads) { t.HeadStart = src.HeadStart; t.HeadEnd = src.HeadEnd; }
             if (t.CanShadow) t.Shadow = src.Shadow;
             if (src.Kind == t.Kind) t.Strength = src.Strength;
+            ShapeOps.HoldLeader(t, was);      // bigger letters grow away from the arrow
             t.ClearCache();
         }
 
@@ -3820,6 +4181,7 @@ namespace SnapMeasure
             if (t.Kind == ShapeKind.Counter) MatchMarkerSeries(t);
             if (looks() == look) return true;      // the same look already: no empty undo step
             PushUndo(was);
+            if (t.Kind == ShapeKind.Text) KeepInside(hit);      // the letters may be bigger now
             FireDoc(); Invalidate();
             return true;
         }
@@ -3991,7 +4353,9 @@ namespace SnapMeasure
                 if (editShape.Shadow) Renderer.DrawShadow(g, editShape, Image, Scale, null);
                 Renderer.Draw(g, editShape, Image, Scale, null);
             }
-            if (creating != null && tool != Tool.Crop)
+            if (editShape != null && editShape.IsLeader) Renderer.Draw(g, Renderer.LeaderLine(editShape), Image, Scale, null);
+            if (creating != null && creating.IsLeader) Renderer.Draw(g, Renderer.LeaderLine(creating), Image, Scale, null);
+            else if (creating != null && tool != Tool.Crop)
             {
                 if (tool == Tool.Calibrate)
                 {
@@ -4064,6 +4428,7 @@ namespace SnapMeasure
                 DrawLockIcon(g);
             }
             if (Sel.Count == 1 && Selected.Kind == ShapeKind.Note && editBox == null) DrawNotePopup(g, Selected);
+            if (lit != null) DrawLit(g);
             if (marquee)
             {
                 PointF a = ToScr(marqA), b = ToScr(marqB);
@@ -4073,10 +4438,12 @@ namespace SnapMeasure
             }
             if (perspPts != null) DrawPerspective(g);
             if (alignShape != null) DrawAlign(g);
+            DrawInLine(g);
             if (snapPt.HasValue) DrawSnapMark(g);
             if (creating != null) DrawReadout(g);
-            else if (DynInput && dragH.HasValue && dragH.Value.Kind == HKind.Rotate && Selected != null) DrawRotateReadout(g);
+            else if (DynInput && (ModifierKeys & Keys.Alt) == 0 && dragH.HasValue && dragH.Value.Kind == HKind.Rotate && Selected != null) DrawRotateReadout(g);
             else if (cropDrag >= 0 && CropRect.HasValue) ReadoutBox(g, CropRect.Value.Width + " × " + CropRect.Value.Height + " px");
+            else if (PickHint != null && Sel.Count == 1 && Selected == picked) ReadoutBox(g, PickHint);
             else if (guideAxis != 0) ReadoutBox(g, guideOverRuler ? "Release on the ruler to delete" : (guideAxis == 1 ? "Y = " : "X = ") + LenOrPx(guideVal));
             DrawLoupe(g);
             DrawRulers(g);
@@ -4087,7 +4454,7 @@ namespace SnapMeasure
         {
             return t == Tool.Calibrate || t == Tool.Dimension || t == Tool.Area || t == Tool.Polyline || t == Tool.Perimeter ||
                    t == Tool.Coord || t == Tool.Angle || t == Tool.Cutout || t == Tool.Radius ||
-                   t == Tool.Polygon || t == Tool.Rect || t == Tool.Ellipse || t == Tool.Line || t == Tool.Arrow || t == Tool.Freehand || t == Tool.PolyDraw || t == Tool.Cloud || t == Tool.Arc;
+                   t == Tool.Polygon || t == Tool.Rect || t == Tool.Ellipse || t == Tool.Line || t == Tool.Arrow || t == Tool.Leader || t == Tool.Freehand || t == Tool.PolyDraw || t == Tool.Cloud || t == Tool.Arc;
         }
 
         /// <summary>Magnifier for the measuring tools: the picture around the pointer (or the point it snaps to) at 4× the
@@ -4140,6 +4507,7 @@ namespace SnapMeasure
         {
             // also while dragging a point of a dimension, area, length, angle, coordinate … to put it somewhere exact
             bool draggingPoint = dragH.HasValue && dragH.Value.Kind == HKind.Point && Selected != null && (Selected.IsMeasure || Selected.IsPoly);
+            if ((ModifierKeys & Keys.Alt) != 0) return null;      // Alt = no help at all while it is held: no snapping, no magnifier
             if (!LoupeOn || (!LoupeTool(tool) && !draggingPoint && perspPts == null) || Image == null || panning || editBox != null) return null;
             float rs = RulerSize;
             if (mouseScr.X < rs || mouseScr.Y < rs || mouseScr.X >= Width || mouseScr.Y >= Height) return null;
@@ -4473,9 +4841,9 @@ namespace SnapMeasure
 
         void DrawReadout(Graphics g)
         {
-            if (!DynInput)
+            if (!DynInput || (ModifierKeys & Keys.Alt) != 0)
             {
-                // off: only what is being typed
+                // off, or hidden with Alt: only what is being typed
                 if (Typed.Length > 0) ReadoutBox(g, "⌨ " + Typed + "   (Enter)");
                 return;
             }
@@ -4486,10 +4854,12 @@ namespace SnapMeasure
                 case Tool.Dimension:
                 case Tool.Line:
                 case Tool.Arrow:
+                case Tool.Leader:
                 case Tool.Calibrate:
                     if (p.Count >= 2)
                     {
-                        float L = Geo.Dist(p[0], p[1]);
+                        if (PlacingDim) { t = Scale.Len(Geo.DimLen(creating)) + "\n" + Lang.T("Click where the line goes"); break; }
+                        float L = tool == Tool.Dimension ? Geo.DimLen(creating) : Geo.Dist(p[0], p[1]);
                         t = (tool == Tool.Calibrate ? L.ToString("N1") + " px" : Scale.Len(L)) + "   ∠ " + Geo.AngleDeg(p[0], p[1]).ToString("N1") + "°";
                     }
                     break;
@@ -4553,7 +4923,7 @@ namespace SnapMeasure
                     }
                     break;
             }
-            if (t != null && (TwoPointTool || PolyAs == Tool.Area || PolyAs == Tool.Polyline || PolyAs == Tool.Perimeter) && p.Count >= 2)
+            if (t != null && !PlacingDim && tool != Tool.Leader && (TwoPointTool || PolyAs == Tool.Area || PolyAs == Tool.Polyline || PolyAs == Tool.Perimeter) && p.Count >= 2)
             {
                 // 1.4.4: the angle to a drawn line that either end of the new piece touches
                 PointF a = TwoPointTool ? p[0] : p[p.Count - 2], b = TwoPointTool ? p[1] : p[p.Count - 1];

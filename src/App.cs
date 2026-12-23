@@ -1322,6 +1322,7 @@ namespace SnapMeasure
             sb.AppendLine();
             sb.AppendLine(Lang.T("Draw"));
             row("A  /  L", "arrow  /  line");
+            row("Shift+A", "leader (arrow with a text)");
             row("Shift+P", "polyline");
             row("Shift+L", "arc");
             row("F", "freehand");
@@ -1363,8 +1364,9 @@ namespace SnapMeasure
             row("Z", "zoom to area (drag a box)");
             row("Ctrl+wheel", "zoom");
             row("Space+drag", "pan (or the middle mouse button)");
-            row("Shift", "15° steps, squares and circles");
-            row("Alt", "no snapping");
+            row("Space", "last tool again; once more = back to Select");
+            row("Shift", "level or upright; squares and circles");
+            row("Alt", "no snapping, no magnifier");
             row("F3", "snap on / off");
             row("F8", "ortho on / off");
             row("F12", "dynamic input on / off");
@@ -2679,6 +2681,23 @@ namespace SnapMeasure
             };
         }
 
+        /// <summary>"Share with a friend": a click copies a line with the Store link, and the link itself says so for a moment.</summary>
+        internal static LinkLabel ShareLink(ToolTip tip, Func<string, bool> copy, int showMs)
+        {
+            string idle = Lang.T("Share with a friend"), text = string.Format(Lang.T("SnapMeasure – free screenshot and measuring tool for Windows: {0}"), AppInfo.StoreUrl);
+            LinkLabel l = new LinkLabel { Name = "share", Text = idle, AutoSize = true, UseMnemonic = false };
+            tip.SetToolTip(l, Lang.T("Copies this text:") + "\n" + text);
+            System.Windows.Forms.Timer back = new System.Windows.Forms.Timer { Interval = showMs };
+            back.Tick += (s, e) => { back.Stop(); l.Text = idle; };
+            l.Disposed += (s, e) => back.Dispose();
+            l.LinkClicked += (s, e) =>
+            {
+                l.Text = Lang.T(copy(text) ? "✓ Copied – paste it in a chat or email" : "Could not copy – try again");
+                back.Stop(); back.Start();
+            };
+            return l;
+        }
+
         static void AboutTab(Form f, TabPage tAbout, float k, Func<float, int> S, ToolTip tip)
         {
             // ---------- About ----------
@@ -2702,6 +2721,8 @@ namespace SnapMeasure
                 store.Location = new Point(S(84) + TextRenderer.MeasureText(repo.Text, f.Font).Width + S(24), S(84));
                 store.LinkClicked += (s, e) => AppInfo.OpenUrl(AppInfo.StoreUrl);
                 tip.SetToolTip(store, Lang.T("SnapMeasure in the Microsoft Store: signed, and it updates itself"));
+                LinkLabel share = ShareLink(tip, App.TrySetClipboardText, 3000);
+                share.Location = new Point(name.Left + TextRenderer.MeasureText(name.Text, name.Font).Width + S(16), S(20));
                 LinkLabel upd = new LinkLabel(); upd.Text = "Check for updates"; upd.AutoSize = true; upd.Location = new Point(S(84), S(106));
                 LinkLabel iss = new LinkLabel(); iss.Text = "Report a problem or ask for a feature"; iss.AutoSize = true; iss.Location = new Point(S(220), S(106));
                 iss.LinkClicked += (s, e) => AppInfo.OpenUrl(AppInfo.IssuesUrl);
@@ -2742,7 +2763,7 @@ namespace SnapMeasure
                 hide.Location = new Point(prt.Left + TextRenderer.MeasureText(prt.Text, f.Font).Width + S(24), S(174));
                 hide.LinkClicked += (s, e) => { SnapMeasure.Settings.Set("PrtScHint", "hidden"); prt.Visible = hide.Visible = false; keys.SetBounds(S(12), S(176), S(512), S(220)); };
                 if (prt.Visible) keys.SetBounds(S(12), S(200), S(512), S(196));
-                foreach (Control c in new Control[] { logo, name, sub, repo, store, upd, iss, coffee, thanks, us, prt, hide, keys }) tAbout.Controls.Add(c);
+                foreach (Control c in new Control[] { logo, name, sub, share, repo, store, upd, iss, coffee, thanks, us, prt, hide, keys }) tAbout.Controls.Add(c);
             }
         }
 
@@ -3043,7 +3064,7 @@ namespace SnapMeasure
                     return d ? CountDark : CountCol;
                 case Tool.Fill:
                     return d ? DrawDark : DrawCol;
-                case Tool.Arrow: case Tool.Line: case Tool.PolyDraw: case Tool.Polyline: case Tool.Arc: case Tool.Freehand:
+                case Tool.Arrow: case Tool.Leader: case Tool.Line: case Tool.PolyDraw: case Tool.Polyline: case Tool.Arc: case Tool.Freehand:
                 case Tool.Rect: case Tool.Ellipse: case Tool.Polygon: case Tool.Cloud:
                     return d ? DrawDark : DrawCol;
                 case Tool.Highlight: case Tool.Marker: case Tool.Pixelate:
@@ -3109,6 +3130,15 @@ namespace SnapMeasure
                             g.DrawEllipse(pr, 4, 4, 24, 24);
                             break;
                         case Tool.Line: g.DrawLine(pr, 6, 26, 26, 6); break;
+                        case Tool.Leader:
+                            using (AdjustableArrowCap cap = new AdjustableArrowCap(3f, 3f, true))
+                            {
+                                pr.CustomStartCap = cap;
+                                g.DrawLines(pr, new[] { new PointF(4, 28), new PointF(11, 10), new PointF(15, 10) });
+                                pr.StartCap = LineCap.Flat;
+                                g.DrawRectangle(pr, 15, 4, 13, 12);
+                            }
+                            break;
                         case Tool.Arrow:
                             using (AdjustableArrowCap cap = new AdjustableArrowCap(3.5f, 3.5f, true))
                             {

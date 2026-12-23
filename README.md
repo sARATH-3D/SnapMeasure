@@ -32,6 +32,13 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
 * **Hide all shapes:** Ctrl+Shift+H shows the bare picture. Saving and copying still include the shapes.
 * **Scale shape:** right-click → Scale… (percent), or drag a corner of the dashed box (Shift keeps the shape, Alt scales from the centre).
 * **Isolate:** right-click → Isolate ▸ *Isolate shapes* (show only the selected ones), *Hide shapes*, *Hide all shapes* or *Show all shapes*. Each can be undone (Ctrl+Z), and what you add or paste meanwhile stays visible.
+* **In line with other shapes:** draw a rectangle from one end of a line, and its other corner holds straight under the other end (dashed magenta line), so both have the same length. For the first point, rest the pointer on a point of another shape for a moment: a small **+** marks it, and you can start level with it, straight above or below it, or in the direction of its line, also a slanted one. Rest on it again to take the mark away. The marks stay until the shape is finished. Works for boxes, ovals, clouds, lines, arrows, leaders, polylines, polygons, areas, lengths, cut-outs, angles and dimensions; hold `Alt` to draw freely.
+* **`Alt`** held while drawing also hides the magnifier and the text at the pointer, not only the snapping.
+* **Horizontal and vertical dimensions:** pick *Direction* on the style bar (under `»` in a narrow window): *Aligned* (two clicks, as before), *Horizontal*, *Vertical* or *Auto*. Except for *Aligned*, a third click says where the line goes. *Auto* works like AutoCAD's `DIM`: pull up or down for horizontal, sideways for vertical, square to the line for aligned.
+* **Leader (`Shift+A`):** an arrow with a text. Click the point, click where the text goes, then type. The text can move while the tip stays on its point; *Frame* on the style bar switches the box on or off. An older SnapMeasure shows only the text of a leader, and the straight distance for a horizontal or vertical dimension.
+* **`Shift`** held while drawing a line keeps it level or upright, as in AutoCAD (it was 15° steps before).
+* **`Space`** takes the last tool again; press it once more to go back to Select. `Space`+drag still pans.
+* **Several shapes in one place:** a click on a line takes the line, also under a see-through fill. `Alt`+click takes the next shape below. Right-click → *Select* ▸ (`T`) lists them all, each with its own letter; the one you point at lights up.
 * **Measure a shape with one click:** with the Dimension tool, click a line, a side or a circle and its dimension is added. To start a dimension on the middle of a line instead, drag from there or hold Alt.
 * **Chain dimensions:** with the Dimension tool, right-click → Chain dimensions. Each one starts where the last ended.
 * **Offset:** right-click an area, polygon, line, rectangle, oval, arc, circle, cloud or focus → Offset… for a parallel copy (negative = inside).
@@ -42,7 +49,7 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
 * **Correct perspective:** Adjust → Correct perspective…, click the 4 corners of a rectangle and type its real size. The photo is made flat and the scale is set. Rectangles and ovals follow the photo as outlines; blur and pixelate become part of the picture, so nothing hidden shows again.
 * **Adjust works on a pasted picture:** select it, and rotate, mirror, border, shadow, torn edge, grayscale and invert change only that picture. The menu says *Selected picture*. Border, shadow and grayscale are switches: use them again to switch them off.
 * **Simplified Chinese (简体中文):** *Settings → General → Language*.
-* **Your own text on a dimension:** double-click it, type for example *1260 mm* and tick *Show only this text*. The list and Excel keep the measured value.
+* **Your own text on any measurement** (dimension, angle, radius, area, length, perimeter): double-click it, type for example *1260 mm* and tick *Show only this text*. The list and Excel keep the measured value.
 * **Hints on the bottom bar:** point at SNAP, ORTHO, Magnifier and the others to see their name and shortcut. Correct perspective shows the magnifier too.
 * **Festivals of the world:** on 36 festival days, from Lunar New Year and Diwali to Matariki, the SnapMeasure icon gets a small decoration for up to three days. *Settings → Festivals* tells you what is celebrated and where (`<` and `>` go through all 36), and has the switch to turn the icon off. Click the festival's picture there three times for a small show with a greeting: Santa in the snow, the pot that boils over at sunrise, lamps and fireworks. The name of the festival also shows when the mouse rests on the tray icon. It is worked out on your PC (nothing is sent), and your captures and files never change.
 * **Fixed:** blur and other focus shapes keep covering the same part (with their openings) when the picture is rotated, mirrored or gets a border, and when you turn the shape itself; small radius and arc measurements far from the picture's top-left corner are exact; long thin rectangles keep their height after Correct perspective;
@@ -306,6 +313,7 @@ pan and zoom on large drawings, a Stop button for scrolling capture and hollow p
   snaps to the words), and **notes** that are shown in the editor but never printed.
 * **OCR:** copy text out of a picture or straight off the screen (`Ctrl+Shift+T` or `Ctrl+Shift+6`).
 * **Scrolling capture** of long pages (`Ctrl+Shift+5`).
+* **Share with a friend** in the About window: copies a line with the Store link, to paste in a chat or email. Nothing is sent by SnapMeasure.
 * **Check for updates** in the About window (only when you click it).
 * Fixes from 1.0.1: right-sized icons, text and menus on every monitor (mixed 100 % / 200 % screens);
   the ruler's *Set scale* box opens beside the ruler, and its right-click menu also works straight after a drag.
@@ -363,7 +371,7 @@ Open them from the tray menu or **Add-ons ▾ → On-screen ruler / On-screen pr
 ## Editor tools
 | Tool | Key | What it does |
 |---|---|---|
-| Dimension | `D` | CAD-style dimension: solid arrowheads that grow with the line width, end ticks, and the value **in the middle of the line**. Drag the yellow handle to offset it. Double-click to add a prefix. |
+| Dimension | `D` | CAD-style dimension: solid arrowheads that grow with the line width, end ticks, and the value **in the middle of the line**. **Direction:** aligned, horizontal, vertical or auto. Drag the yellow handle to offset it. Double-click to add a prefix or your own text. |
 | Area / perimeter | `M` | Click corners → label with area + perimeter, area only, perimeter only or none (**Show** on the style bar) (A1, A2 …). Always closed. |
 | Cut-out | `X` | Click the corners of an opening **inside an area** → it is subtracted: the label shows gross, cut-outs and **net** area. Inside a **polygon** it makes a hollow (e.g. a hollow steel section). |
 | Path length | `W` | Click points along a run (sealant, gasket, coping) → total length (L1, L2 …). Tick **Closed** for a closed perimeter. |
@@ -381,6 +389,7 @@ Open them from the tray menu or **Add-ons ▾ → On-screen ruler / On-screen pr
 | Rectangle / Ellipse | `R` `E` | Fill and line colour, each with its own opacity. The centre mark snaps to points. An ellipse or circle resizes about its centre, as a radius shape does. |
 | Revision cloud | `U` | Drag a cloud around a change; the line width sets the size of the scallops. **Callout:** none, revision triangle (number) or text box, on a leader |
 | Line / Arrow / Freehand | `L` `A` `F` | **10 line ends** (none, filled / open / hollow arrow, slash, tick, dot, circle, diamond, square) for the start and the end |
+| Leader | `Shift+A` | An arrow with a text: click the point, click where the text goes, then type. Drag the yellow handle to move the tip; **Frame** on or off on the style bar |
 | Arc | `Shift+L` | 3 points: start, a point on the arc, end |
 | Text | `T` | Click and type, or **drag a box** (the text wraps; the **8 handles** resize the box). Bold, italic, underline, strike out and alignment on the style bar; **line width = frame** (0 = none). `Esc` keeps the text. Every text is also listed under **Texts** on the right, where you can edit it. |
 | Speech bubble | `S` | Drag or click, then type. Bold / italic / alignment as for Text. Drag the yellow handle to point the tail. |
@@ -426,6 +435,7 @@ on white, grid paper, transparent or black.
 
 ## Selecting, copy / paste and draw order
 * Click to select. **Shift+click** or **drag a box** selects several shapes; `Ctrl+A` selects all.
+* **Alt+click** takes the next shape below, then the top one again. Right-click → *Select* ▸ lists every shape under the pointer.
 * **Right-click** gives Cut, Copy, Paste here, Duplicate, Delete, Arrange ▸ (Bring to front, Bring forward, Send backward, Send to back),
   Select all, Remove crop and Clear guides. Press the underlined letter of a command to choose it.
 * `Ctrl+C` / `Ctrl+X` / `Ctrl+V` copy, cut and paste **shapes**, even into another editor window. `Ctrl+D` duplicates.
@@ -447,7 +457,7 @@ Guides are magenta. Drag a guide to move it, or drag it back onto the ruler to d
 ## Image menus and view
 * **Rotate:** right / left 90°, mirror horizontal / vertical. Annotations, the crop and measurements follow.
 * **Effects:** border, drop shadow, torn edge, grayscale (`Ctrl+G`) and invert (`Ctrl+I`); `Ctrl+Z` to undo.
-* `Home` (or `0`, or double-click the middle mouse button) fits and centres the image. `Ctrl+wheel` zooms; `Space`+drag pans; `Z` zooms to a box; `Shift`+wheel or the side wheel scrolls sideways.
+* `Home` (or `0`, or double-click the middle mouse button) fits and centres the image. `Ctrl+wheel` zooms; `Space`+drag pans; a short press of `Space` takes the last tool again, or goes back to Select; `Z` zooms to a box; `Shift`+wheel or the side wheel scrolls sideways.
 
 **Scale:** set the unit and *1 pixel = …* in the right panel, calibrate from a known length (`K`), or use
 **Drawing scale…**: 1:N with the picture's resolution (e.g. 1:100 at 300 dpi), the sheet it shows (e.g. 1:50 on A1 landscape),

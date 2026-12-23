@@ -464,8 +464,19 @@ namespace SnapMeasure
         void ChainNext(Shape c)
         {
             if (!ChainDims || c.Kind != ShapeKind.Dimension || creating != null || c.Pts.Count < 2) return;
+            if (c != chainOf)
+            {
+                chainDir = c == placing && dimWant < 3 ? dimWant : c.DimDir;
+                if (c.Pts.Count > 2) chainRow = c.Pts[2]; else chainDir = 0;
+            }
             creating = ChainStart(c);
+            creating.DimDir = chainDir;      // a piece straight up has no width and is aligned: the one after it is level again
+            chainOf = chainDir > 0 ? creating : null;
         }
+
+        Shape chainOf;          // the dimension being drawn that goes in the same row as the one before (level and upright ones)
+        PointF chainRow;
+        int chainDir;
 
         internal static Shape ChainStart(Shape c)
         {
@@ -925,7 +936,10 @@ namespace SnapMeasure
                     float off = Math.Max(24f * Dpi / Zoom, d.FontSize * 1.6f);
                     if (LockInside && !KeepArea.Contains(new PointF(a.X + nx * off, a.Y + ny * off))) off = -off;
                     d.Pts.Add(b);
-                    d.Pts.Add(new PointF(a.X + nx * off, a.Y + ny * off));
+                    d.DimDir = d.DimDir == 3 ? 0 : Geo.DimDirFor(d.DimDir, a, b, a);
+                    if (d.DimDir == 1) d.Pts.Add(new PointF(a.X, ny * off <= 0 ? Math.Min(a.Y, b.Y) - Math.Abs(off) : Math.Max(a.Y, b.Y) + Math.Abs(off)));
+                    else if (d.DimDir == 2) d.Pts.Add(new PointF(nx * off <= 0 ? Math.Min(a.X, b.X) - Math.Abs(off) : Math.Max(a.X, b.X) + Math.Abs(off), a.Y));
+                    else d.Pts.Add(new PointF(a.X + nx * off, a.Y + ny * off));
                     return d;
                 }
             }

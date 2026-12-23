@@ -663,8 +663,8 @@ drag to move it. Del to delete.	拖动可移动。Del 删除。
 Typing. Esc or click outside = done.	正在输入。按 Esc 或单击外部 = 完成。
 Match properties: click shapes to give them the look. Esc or right-click = done.	特性匹配：单击图形套用外观。Esc 或右键 = 完成。
 Zoom to area: drag a box. Esc = cancel.	缩放到区域：拖出方框。Esc = 取消。
-Line: drag from start to end. Shift = 15° steps.	直线：从起点拖到终点。Shift = 15° 步进。
-Arrow: drag from start to end. Shift = 15° steps.	箭头：从起点拖到终点。Shift = 15° 步进。
+Line: drag from start to end. Shift = level or upright.	直线：从起点拖到终点。Shift = 水平或垂直。
+Arrow: drag from start to end. Shift = level or upright.	箭头：从起点拖到终点。Shift = 水平或垂直。
 Dimension: drag from one point to the other.	尺寸标注：从一点拖到另一点。
 Calibrate: draw over a known length, then type its size.	校准：沿已知长度画线，然后输入其尺寸。
 Angle: click arm, corner, arm.	角度：依次单击边、顶点、边。
@@ -725,8 +725,8 @@ fit and centre	适合窗口并居中
 zoom to area (drag a box)	缩放到区域（拖出方框）
 zoom	缩放
 pan (or the middle mouse button)	平移（或按住鼠标中键）
-15° steps, squares and circles	15° 步进、正方形和圆
-no snapping	不捕捉
+level or upright; squares and circles	水平或垂直；正方形和圆
+no snapping, no magnifier	不捕捉，不显示放大镜
 rulers	标尺
 scale panel	比例面板
 keep inside the picture (lock)	限制在图片内（锁定）
@@ -1135,3 +1135,24 @@ Whole picture	整张图片
 Dimension label	尺寸标签
 Show only this text (measured: {0})	仅显示此文字（实测：{0}）
 You caught me!	被你发现啦！
+{0}, {1} of {2}	{0}，第 {1} 个，共 {2} 个
+last tool again; once more = back to Select	再次使用上一个工具；再按一次返回选择
+Leader	引线标注
+Leader: click the point it shows, click where the text goes, then type.	引线标注：单击要指向的点，再单击文字位置，然后输入。
+Leader: an arrow with a text. Click the point, click where the text goes, then type (Shift+A)	引线标注：带文字的箭头。单击要指向的点，再单击文字位置，然后输入 (Shift+A)
+leader (arrow with a text)	引线标注（带文字的箭头）
+Leader: click where the text goes, then type.	引线标注：单击文字位置，然后输入。
+Dimension: click where the line goes.	尺寸标注：单击尺寸线的位置。
+Click where the line goes	单击尺寸线的位置
+double-click to edit. Drag the yellow knob to move the tip.	双击可编辑。拖动黄色控制点可移动箭头尖端。
+Direction	方向
+Aligned	对齐
+Horizontal	水平
+Vertical	垂直
+Auto	自动
+What the dimension measures: the straight distance, only across, or only up and down. Auto = the way you pull its line.	尺寸标注测量的内容：直线距离、仅水平距离或仅垂直距离。自动 = 由拖出尺寸线的方向决定。
+Share with a friend	分享给朋友
+SnapMeasure – free screenshot and measuring tool for Windows: {0}	SnapMeasure – 免费的 Windows 截图和测量工具：{0}
+Copies this text:	将复制以下文字：
+✓ Copied – paste it in a chat or email	✓ 已复制 – 粘贴到聊天或邮件中
+Could not copy – try again	无法复制，请重试

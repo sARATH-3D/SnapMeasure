@@ -690,8 +690,8 @@ drag to move it. Del to delete.	드래그하여 이동 · Del로 삭제
 Typing. Esc or click outside = done.	입력 중 · Esc 또는 바깥 클릭 = 완료
 Match properties: click shapes to give them the look. Esc or right-click = done.	속성 일치: 모양을 적용할 도형을 클릭 · Esc 또는 오른쪽 클릭 = 완료
 Zoom to area: drag a box. Esc = cancel.	영역 확대: 상자를 드래그 · Esc = 취소
-Line: drag from start to end. Shift = 15° steps.	선: 시작에서 끝까지 드래그. Shift = 15° 단위.
-Arrow: drag from start to end. Shift = 15° steps.	화살표: 시작에서 끝까지 드래그. Shift = 15° 단위.
+Line: drag from start to end. Shift = level or upright.	선: 시작에서 끝까지 드래그. Shift = 수평 또는 수직.
+Arrow: drag from start to end. Shift = level or upright.	화살표: 시작에서 끝까지 드래그. Shift = 수평 또는 수직.
 Dimension: drag from one point to the other.	치수: 한 점에서 다른 점으로 드래그하세요.
 Calibrate: draw over a known length, then type its size.	축척 보정: 길이를 아는 선을 그린 뒤 실제 길이를 입력하세요.
 Angle: click arm, corner, arm.	각도: 변, 꼭짓점, 변 순서로 클릭하세요.
@@ -754,8 +754,8 @@ fit and centre	창에 맞춤
 zoom to area (drag a box)	영역 확대 (상자 드래그)
 zoom	확대/축소
 pan (or the middle mouse button)	화면 이동 (또는 가운데 버튼)
-15° steps, squares and circles	15° 단위, 정사각형·원
-no snapping	스냅 끄기
+level or upright; squares and circles	수평·수직, 정사각형·원
+no snapping, no magnifier	스냅과 돋보기 끄기
 rulers	눈금자
 scale panel	축척 패널
 keep inside the picture (lock)	그림 안쪽 유지 (잠금)
@@ -1173,3 +1173,24 @@ Whole picture	전체 그림
 Dimension label	치수 라벨
 Show only this text (measured: {0})	이 글자만 표시 (실측: {0})
 You caught me!	들켰네요!
+{0}, {1} of {2}	{0}, {2}개 중 {1}번째
+last tool again; once more = back to Select	마지막 도구 다시 사용, 한 번 더 누르면 선택으로 돌아가기
+Leader	지시선
+Leader: click the point it shows, click where the text goes, then type.	지시선: 가리킬 점을 클릭하고, 글자 위치를 클릭한 뒤 입력하세요.
+Leader: an arrow with a text. Click the point, click where the text goes, then type (Shift+A)	지시선: 글자가 붙은 화살표. 점을 클릭하고, 글자 위치를 클릭한 뒤 입력 (Shift+A)
+leader (arrow with a text)	지시선 (글자가 붙은 화살표)
+Leader: click where the text goes, then type.	지시선: 글자 위치를 클릭한 뒤 입력하세요.
+Dimension: click where the line goes.	치수: 치수선 위치를 클릭하세요.
+Click where the line goes	치수선 위치를 클릭
+double-click to edit. Drag the yellow knob to move the tip.	더블클릭하여 편집 · 노란 점을 끌면 화살표 끝이 움직입니다.
+Direction	방향
+Aligned	정렬
+Horizontal	가로
+Vertical	세로
+Auto	자동
+What the dimension measures: the straight distance, only across, or only up and down. Auto = the way you pull its line.	치수가 재는 것: 직선 거리, 가로만, 세로만. 자동 = 치수선을 끌어낸 방향에 따릅니다.
+Share with a friend	친구에게 공유
+SnapMeasure – free screenshot and measuring tool for Windows: {0}	SnapMeasure – Windows용 무료 스크린샷 및 측정 도구: {0}
+Copies this text:	복사할 내용:
+✓ Copied – paste it in a chat or email	✓ 복사됨 – 채팅·메일에 붙여넣기
+Could not copy – try again	복사하지 못했습니다. 다시 시도하세요

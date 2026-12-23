@@ -17,7 +17,7 @@ namespace SnapMeasure
                             Cloud, Stamp, Note, Markup, Polyline, Perimeter, Coord, Origin, Arc, Radius }
 
     public enum Tool { Select, Rect, Ellipse, Line, Arrow, Freehand, Text, Polygon, Dimension, Area, Calibrate, Counter, Pixelate, Crop, Highlight, Bubble, Letter, Angle,
-                       Cloud, Stamp, Note, Markup, Polyline, Perimeter, Cutout, Ocr, Coord, Marker, Arc, Radius, PolyDraw, Symbol, Fill }
+                       Cloud, Stamp, Note, Markup, Polyline, Perimeter, Cutout, Ocr, Coord, Marker, Arc, Radius, PolyDraw, Symbol, Fill, Leader }
 
     /// <summary>Focus modes. Grayscale = gray outside the shape, Pixelate = pixelate inside it; 1.3 adds the other side of each.</summary>
     public enum HighlightMode { Marker = 0, Spotlight = 1, Grayscale = 2, Magnify = 3, Pixelate = 4, GrayscaleInside = 5, PixelateOutside = 6, Blur = 7, BlurOutside = 8 }
@@ -113,6 +113,8 @@ namespace SnapMeasure
         public int Strength;         // Focus magnify / pixelate: 1..10; 0 = older files (pixel size from the line width, magnify ×2)
         public bool Locked;          // 1.6: cannot be moved, resized or deleted until unlocked
         public bool Hidden;          // 1.6: Hide all / Isolate, on the canvas only: not in project files, and saved pictures still show the shape
+        public bool Leader;          // 1.6 Text: an arrow from the text to Pts[2], its tip (Pts[1] = Pts[0] while the text does not wrap)
+        public int DimDir;           // 1.6 Dimension: 0 aligned, 1 level, 2 upright; 3 = auto, only in the tool's style
         public int FromArea;         // open length made with the Area tool (Closed unticked): its Show setting + 1, so ticking Closed gives the area back
 
         /// <summary>Pixelate block size in picture pixels.</summary>
@@ -147,6 +149,7 @@ namespace SnapMeasure
                        (Underline ? FontStyle.Underline : FontStyle.Regular) | (Strikeout ? FontStyle.Strikeout : FontStyle.Regular);
             }
         }
+        public bool IsLeader { get { return Leader && Kind == ShapeKind.Text; } }
         public bool HasTextStyle { get { return Kind == ShapeKind.Text || Kind == ShapeKind.Bubble; } }
         public bool IsLetterMarker { get { return Kind == ShapeKind.Counter && Mode == 1; } }
         /// <summary>1.4.2: a marker showing any character the user typed (in Text); it does not count up.</summary>
@@ -201,7 +204,7 @@ namespace SnapMeasure
             {
                 return Kind == ShapeKind.Rect || Kind == ShapeKind.Ellipse || Kind == ShapeKind.Line || Kind == ShapeKind.Arrow || Kind == ShapeKind.Freehand ||
                        Kind == ShapeKind.Polygon || Kind == ShapeKind.Area || Kind == ShapeKind.Polyline || Kind == ShapeKind.Perimeter || Kind == ShapeKind.Arc ||
-                       Kind == ShapeKind.Text;          // the text's frame (line width above 0)
+                       (Kind == ShapeKind.Text && !Leader);          // the text's frame (line width above 0)
             }
         }
         /// <summary>Cloud (scalloped) outlines only make sense round a closed shape.</summary>
@@ -209,7 +212,7 @@ namespace SnapMeasure
         {
             get
             {
-                return Kind == ShapeKind.Rect || Kind == ShapeKind.Ellipse || Kind == ShapeKind.Area || Kind == ShapeKind.Text ||
+                return Kind == ShapeKind.Rect || Kind == ShapeKind.Ellipse || Kind == ShapeKind.Area || (Kind == ShapeKind.Text && !Leader) ||
                        ((Kind == ShapeKind.Polygon || Kind == ShapeKind.Perimeter) && !IsOpenPath);
             }
         }
@@ -227,7 +230,7 @@ namespace SnapMeasure
         {
             get
             {
-                return Kind == ShapeKind.Rect || Kind == ShapeKind.Ellipse || Kind == ShapeKind.Text || Kind == ShapeKind.Image || Kind == ShapeKind.Stamp ||
+                return Kind == ShapeKind.Rect || Kind == ShapeKind.Ellipse || (Kind == ShapeKind.Text && !Leader) || Kind == ShapeKind.Image || Kind == ShapeKind.Stamp ||
                        (Kind == ShapeKind.Cloud && Mode == 0) || (Kind == ShapeKind.Highlight && !IsFocusPoly);
             }
         }
@@ -235,7 +238,7 @@ namespace SnapMeasure
         {
             get
             {
-                return Kind == ShapeKind.Line || Kind == ShapeKind.Arrow || Kind == ShapeKind.Dimension || (Kind == ShapeKind.Freehand && !IsMarkerPen) ||
+                return Kind == ShapeKind.Line || Kind == ShapeKind.Arrow || Kind == ShapeKind.Dimension || (Kind == ShapeKind.Freehand && !IsMarkerPen) || IsLeader ||
                        (Kind == ShapeKind.Polygon && Mode == 1);       // an open polyline drawn with the Polygon tool
             }
         }
@@ -613,10 +616,36 @@ namespace SnapMeasure
             return Math.Max(lo, Math.Min(hi, v));
         }
 
+        /// <summary>Where the second point counts for the length: a level dimension measures across only, an upright one up and down only.</summary>
+        static PointF DimEnd(Shape s) { return s.DimDir == 1 ? new PointF(s.Pts[1].X, s.Pts[0].Y) : s.DimDir == 2 ? new PointF(s.Pts[0].X, s.Pts[1].Y) : s.Pts[1]; }
+
+        /// <summary>The length a dimension measures, in picture pixels.</summary>
+        public static float DimLen(Shape s) { return Dist(s.Pts[0], DimEnd(s)); }
+
+        /// <summary>The direction for a dimension from a to b whose line goes through o. want: 1 level, 2 upright, 3 = the way it was pulled, as AutoCAD's DIM:
+        /// up or down = level, sideways = upright, square to a slanted line = aligned. 0 = aligned; also when nothing else is left to measure.</summary>
+        public static int DimDirFor(int want, PointF a, PointF b, PointF o)
+        {
+            float dx = Math.Abs(b.X - a.X), dy = Math.Abs(b.Y - a.Y);
+            if (want < 1 || want > 3 || (want == 1 && dx < 1f) || (want == 2 && dy < 1f)) return 0;
+            if (want < 3) return want;
+            PointF m = Mid(a, b);
+            double vx = Math.Abs(o.X - m.X), vy = Math.Abs(o.Y - m.Y), v = Math.Sqrt(vx * vx + vy * vy);
+            if (dx < 1f || dy < 1f || v < 1) return 0;
+            double level = Math.Atan2(vx, vy), upright = Math.Atan2(vy, vx);
+            double slope = Math.Atan2(dy, dx) * 180.0 / Math.PI;
+            if (slope > 10 && slope < 80)      // nearly level or upright: the pull cannot tell aligned from the other
+            {
+                double along = Math.Abs((o.X - m.X) * (b.X - a.X) + (o.Y - m.Y) * (b.Y - a.Y)) / (v * Dist(a, b));
+                if (Math.Asin(Math.Min(1, along)) < Math.Min(level, upright)) return 0;
+            }
+            return level <= upright ? 1 : 2;
+        }
+
         /// <summary>Dimension geometry: measured points p1,p2 are shifted along the normal by the offset handle.</summary>
         public static void Dim(Shape s, out PointF a, out PointF b, out PointF n, out float d)
         {
-            PointF p1 = s.Pts[0], p2 = s.Pts[1], o = s.Pts.Count > 2 ? s.Pts[2] : p1;
+            PointF p1 = s.Pts[0], p2 = DimEnd(s), o = s.Pts.Count > 2 ? s.Pts[2] : p1;
             float dx = p2.X - p1.X, dy = p2.Y - p1.Y, L = (float)Math.Sqrt(dx * dx + dy * dy);
             n = L < 1e-4f ? new PointF(0, -1) : new PointF(-dy / L, dx / L);
             d = (o.X - p1.X) * n.X + (o.Y - p1.Y) * n.Y;
@@ -757,8 +786,8 @@ namespace SnapMeasure
                     case ShapeKind.Dimension:
                         if (s.Pts.Count < 2) continue;
                         r.Type = "Length"; r.Unit = sc.Unit;
-                        r.Value = Geo.Dist(s.Pts[0], s.Pts[1]) * u;
-                        r.Display = sc.Len(Geo.Dist(s.Pts[0], s.Pts[1]));
+                        r.Value = Geo.DimLen(s) * u;
+                        r.Display = sc.Len(Geo.DimLen(s));
                         break;
                     case ShapeKind.Polyline:
                     case ShapeKind.Perimeter:
@@ -1274,6 +1303,31 @@ namespace SnapMeasure
             return w > 8f ? w : 0f;
         }
 
+        /// <summary>A leader's line: the tip, the bend and the middle of the text's side. The last piece is always level.</summary>
+        public static List<PointF> LeaderPath(Shape s)
+        {
+            if (s.Pts.Count < 3)      // being drawn: the tip and the bend
+            {
+                PointF e = s.Pts[s.Pts.Count - 1];
+                return new List<PointF> { s.Pts[0], e, new PointF(e.X < s.Pts[0].X ? e.X - s.FontSize : e.X + s.FontSize, e.Y) };
+            }
+            RectangleF r = ShapeOps.LocalRect(s);
+            float pad = 4f + Math.Max(1f, s.Width) / 2f, y = r.Y + r.Height / 2f;
+            bool left = s.Pts[2].X < r.X + r.Width / 2f;
+            float x = left ? r.X - pad : r.Right + pad;
+            return new List<PointF> { s.Pts[2], new PointF(left ? x - s.FontSize : x + s.FontSize, y), new PointF(x, y) };
+        }
+
+        /// <summary>The line of a leader as a shape of its own: an open stroke with an arrowhead.</summary>
+        public static Shape LeaderLine(Shape s)
+        {
+            Shape line = s.Clone();
+            line.Kind = ShapeKind.Freehand; line.Mode = line.Dash = 0;
+            line.Width = Math.Max(1f, s.Width);
+            line.Pts = LeaderPath(s);
+            return line;
+        }
+
         public static SizeF TextSize(Shape s)
         {
             string t = string.IsNullOrEmpty(s.Text) ? " " : s.Text;
@@ -1675,6 +1729,11 @@ namespace SnapMeasure
                     }
                 case ShapeKind.Text:
                     {
+                        if (s.IsLeader && s.Pts.Count > 2)
+                        {
+                            w = Math.Max(1f, s.Width);
+                            DrawCore(g, LeaderLine(s), img, sc, null);
+                        }
                         Font f = GetFont(s.FontSize, s.Style, s.FontFamilyName);
                         SizeF sz = TextSize(s);
                         if (fill)
@@ -1688,7 +1747,7 @@ namespace SnapMeasure
                                 }
                                 else g.FillRectangle(b, s.Pts[0].X - 4, s.Pts[0].Y - 2, sz.Width + 8, sz.Height + 4);
                             }
-                        if (s.Width > 0)          // line width 0 = no frame; any width draws the frame
+                        if (s.IsLeader ? s.Frame : s.Width > 0)          // line width 0 = no frame; any width draws the frame
                             using (Pen fp = OutlinePen(s, sCol, w))
                             {
                                 RectangleF fr = new RectangleF(s.Pts[0].X - 4 - w / 2f, s.Pts[0].Y - 2 - w / 2f, sz.Width + 8 + w, sz.Height + 4 + w);
@@ -2531,7 +2590,7 @@ namespace SnapMeasure
                 double mid = (a1 + sweep / 2.0) * Math.PI / 180.0;
                 double deg = Geo.AngleAt(p1, v, p2);
                 string t = sc != null ? sc.Angle(deg) : ScaleInfo.AngleText(deg);
-                if (!string.IsNullOrEmpty(s.Text)) t = s.Text + "\n" + t;
+                if (!string.IsNullOrEmpty(s.Text)) t = s.LabelShow == 2 ? s.Text : s.Text + "\n" + t;
                 Font f = GetFont(s.FontSize, false);
                 SizeF sz = g.MeasureString(t, f);
                 float dist = r + 6f + Math.Max(sz.Width, sz.Height) * 0.55f;
@@ -2749,8 +2808,7 @@ namespace SnapMeasure
             PointF p1 = s.Pts[0], p2 = s.Pts[1], a, b, n;
             float d;
             Geo.Dim(s, out a, out b, out n, out d);
-            float L = Geo.Dist(p1, p2);
-            float sign = d >= 0 ? 1f : -1f;
+            float L = Geo.DimLen(s);
             string t = sc.Len(L);
             if (!string.IsNullOrWhiteSpace(s.Text)) t = s.LabelShow == 2 ? s.Text : s.Text + " " + t;      // 2 = the typed text alone; the list keeps the real value
             Font f = GetFont(s.FontSize, false);
@@ -2766,11 +2824,12 @@ namespace SnapMeasure
             {
                 pen.StartCap = pen.EndCap = LineCap.Flat;
                 // extension lines from the measured points out to (and a little past) the dimension line
-                if (Math.Abs(d) > 3f)
+                foreach (PointF[] e in new[] { new[] { p1, a }, new[] { p2, b } })
                 {
-                    float gap = 3f, ext = tick;
-                    g.DrawLine(pen, p1.X + n.X * sign * gap, p1.Y + n.Y * sign * gap, a.X + n.X * sign * ext, a.Y + n.Y * sign * ext);
-                    g.DrawLine(pen, p2.X + n.X * sign * gap, p2.Y + n.Y * sign * gap, b.X + n.X * sign * ext, b.Y + n.Y * sign * ext);
+                    float out1 = (e[1].X - e[0].X) * n.X + (e[1].Y - e[0].Y) * n.Y;      // level and upright: not the same for both
+                    if (Math.Abs(out1) <= 3f) continue;
+                    float sign = out1 >= 0 ? 1f : -1f, gap = 3f, ext = tick;
+                    g.DrawLine(pen, e[0].X + n.X * sign * gap, e[0].Y + n.Y * sign * gap, e[1].X + n.X * sign * ext, e[1].Y + n.Y * sign * ext);
                 }
                 if (L <= 0.5f) { g.DrawLine(pen, a, b); return; }
                 PointF u = new PointF((b.X - a.X) / L, (b.Y - a.Y) / L);
@@ -3027,7 +3086,8 @@ namespace SnapMeasure
                     {
                         RectangleF r = LocalRect(s);
                         PointF c = Center(s);
-                        h.Add(new Handle(Geo.Rot(new PointF(c.X, r.Y - rotDist - 2), c, s.Angle), HKind.Rotate, 0));
+                        if (s.IsLeader && s.Pts.Count > 2) h.Add(new Handle(s.Pts[2], HKind.Tail, 2));
+                        else h.Add(new Handle(Geo.Rot(new PointF(c.X, r.Y - rotDist - 2), c, s.Angle), HKind.Rotate, 0));
                         // 8 handles on the text box (as drawn, with its padding): corners and sides resize it, the text wraps inside
                         RectangleF fr = RectangleF.FromLTRB(r.X - 4, r.Y - 2, r.Right + 4, r.Bottom + 2);
                         for (int i = 0; i < 8; i++) h.Add(new Handle(Geo.Rot(BoxPoint(fr, i), c, s.Angle), HKind.Box, i));
@@ -3298,6 +3358,7 @@ namespace SnapMeasure
             if (s.Kind == ShapeKind.Text || s.IsBox) pts.AddRange(Outline(s));
             else pts.AddRange(s.Pts);
             if (s.Kind == ShapeKind.Bubble && s.Pts.Count > 2) pts.Add(s.Pts[2]);
+            if (s.IsLeader && s.Pts.Count > 2) pts.AddRange(Renderer.LeaderPath(s));
             if (s.Kind == ShapeKind.Dimension && s.Pts.Count >= 2)
             {
                 PointF a, b, n; float d;
@@ -3403,6 +3464,11 @@ namespace SnapMeasure
                     return false;
                 case ShapeKind.Text:
                     {
+                        if (s.IsLeader && s.Pts.Count > 2)
+                        {
+                            List<PointF> lp = Renderer.LeaderPath(s);
+                            if (Geo.SegDist(p, lp[0], lp[1]) <= t || Geo.SegDist(p, lp[1], lp[2]) <= t) return true;
+                        }
                         RectangleF r = LocalRect(s); r.Inflate(tol, tol);
                         return r.Contains(p);
                     }
@@ -3459,6 +3525,43 @@ namespace SnapMeasure
             return false;
         }
 
+        /// <summary>For a shape that is hit at p: only its inside is there, not its line or its label.</summary>
+        public static bool OnlyInside(Shape s, PointF p, float tol)
+        {
+            switch (s.Kind)
+            {
+                case ShapeKind.Image: case ShapeKind.Highlight: case ShapeKind.Pixelate: return true;
+                case ShapeKind.Rect: case ShapeKind.Ellipse: case ShapeKind.Cloud:
+                    {
+                        if (s.Width < 0.5f || s.StrokeOpacity == 0) return true;
+                        int fill = s.FillOpacity; s.FillOpacity = 0;
+                        try { return !Hit(s, p, tol); } finally { s.FillOpacity = fill; }
+                    }
+                case ShapeKind.Polygon: case ShapeKind.Area:
+                    {
+                        if (s.IsOpenPath) return false;
+                        if (s.Kind == ShapeKind.Area && !s.LabelRect.IsEmpty && s.LabelRect.Contains(p)) return false;
+                        if (s.Width < 0.5f || s.StrokeOpacity == 0) return true;
+                        if (s.Rotatable && s.Angle != 0f) p = Geo.Rot(p, Center(s), -s.Angle);
+                        List<List<PointF>> rings = new List<List<PointF>> { s.Pts };
+                        if (s.Holes != null) rings.AddRange(s.Holes);
+                        foreach (List<PointF> r in rings)
+                            for (int i = 0; i < r.Count; i++) if (Geo.SegDist(p, r[i], r[(i + 1) % r.Count]) <= tol + s.Width / 2f) return false;
+                        return true;
+                    }
+            }
+            return false;
+        }
+
+        /// <summary>A leader whose text changed size (it was 'was'): the side its line ends on stays put.</summary>
+        public static void HoldLeader(Shape s, RectangleF was)
+        {
+            if (!s.IsLeader || s.Pts.Count < 3) return;
+            RectangleF r = LocalRect(s);
+            float dx = s.Pts[2].X < was.X + was.Width / 2f ? was.X - r.X : was.Right - r.Right, dy = was.Y + was.Height / 2f - r.Y - r.Height / 2f;
+            for (int i = 0; i < 2; i++) s.Pts[i] = new PointF(s.Pts[i].X + dx, s.Pts[i].Y + dy);
+        }
+
         /// <summary>Move a shape along with an image rotate/flip/border operation.</summary>
         public static void Transform(Shape s, Func<PointF, PointF> map, float angleDelta, bool flip)
         {
@@ -3474,7 +3577,16 @@ namespace SnapMeasure
                 if (s.Pts.Count > 1) s.Pts[1] = new PointF(c.X + r.Width / 2f, c.Y + r.Height / 2f);
                 return;
             }
+            if (s.IsLeader && s.Pts.Count > 2)
+            {
+                // the text stays readable: only its middle and the tip move
+                PointF c0 = Center(s), c1 = map(c0), tip = map(s.Pts[2]);
+                s.Offset(c1.X - c0.X, c1.Y - c0.Y);
+                s.Pts[2] = tip;
+                return;
+            }
             s.MapPoints(map);
+            if (s.Kind == ShapeKind.Dimension && s.DimDir > 0 && Math.Abs(angleDelta) == 90f) s.DimDir = 3 - s.DimDir;      // level becomes upright
             if (s.IsBox && s.Pts.Count >= 2)
             {
                 RectangleF r = Geo.Rect(s.Pts[0], s.Pts[1]);
@@ -3662,6 +3774,8 @@ namespace SnapMeasure
             if (s.Dash != 0) w.WriteAttributeString("dash", s.Dash.ToString(Inv));
             if (s.Form != 0) w.WriteAttributeString("form", s.Form.ToString(Inv));
             if (s.Strength != 0) w.WriteAttributeString("strength", s.Strength.ToString(Inv));
+            if (s.IsLeader) w.WriteAttributeString("leader", "1");
+            if (s.DimDir != 0) w.WriteAttributeString("dimDir", s.DimDir.ToString(Inv));
             if (s.FromArea != 0) w.WriteAttributeString("fromarea", s.FromArea.ToString(Inv));
             if (s.Locked) w.WriteAttributeString("locked", "1");
             if (s.LabelShow != 0) w.WriteAttributeString("labelShow", s.LabelShow.ToString(Inv));
@@ -3670,7 +3784,7 @@ namespace SnapMeasure
                 w.WriteAttributeString("lx", F(s.LabelOffset.X));
                 w.WriteAttributeString("ly", F(s.LabelOffset.Y));
             }
-            if (s.Kind == ShapeKind.Text ? s.Width > 0 : s.Frame) w.WriteAttributeString("frame", "1");   // 1.2 reads the frame from this
+            if (s.Kind == ShapeKind.Text && !s.Leader ? s.Width > 0 : s.Frame) w.WriteAttributeString("frame", "1");   // 1.2 reads the frame from this
             w.WriteAttributeString("text", CleanText(s.Text) ?? "");
             if (s.Holes != null)
                 foreach (List<PointF> h in s.Holes)
@@ -3789,6 +3903,8 @@ namespace SnapMeasure
                 default: need = 2; break;
             }
             if (s.Pts.Count < need) return false;
+            if (s.Kind != ShapeKind.Text || s.Pts.Count < 3) s.Leader = false;
+            if (s.Leader) s.Angle = 0f;
             if (s.Kind == ShapeKind.Image && s.Img == null) return false;
             s.Width = Finite(s.Width, 2f, 0f, 200f);
             s.FontSize = Finite(s.FontSize, 16f, 4f, 1000f);
@@ -3868,7 +3984,9 @@ namespace SnapMeasure
             if (e.HasAttribute("lx")) s.LabelOffset = new PointF(Finite(PF(e.GetAttribute("lx"), 0f), 0f, -100000f, 100000f), Finite(PF(e.GetAttribute("ly"), 0f), 0f, -100000f, 100000f));
             s.Frame = e.GetAttribute("frame") == "1";
             // since 1.3 a text's frame is its line width: older text without a frame gets width 0
-            if (s.Kind == ShapeKind.Text && !s.Frame) s.Width = 0f;
+            s.Leader = e.GetAttribute("leader") == "1";
+            s.DimDir = Math.Max(0, Math.Min(3, PI(e.GetAttribute("dimDir"), 0)));
+            if (s.Kind == ShapeKind.Text && !s.Frame && !s.Leader) s.Width = 0f;
             XmlNodeList holes = e.SelectNodes("hole");
             if (holes.Count > 0)
             {

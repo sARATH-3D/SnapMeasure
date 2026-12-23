@@ -61,8 +61,8 @@ namespace SnapMeasure
         }
         TrackBar tStr;
         Label lStr;
-        Panel rowStrength, rowLabelAt;
-        ComboBox cLabelAt;
+        Panel rowStrength, rowLabelAt, rowDimDir;
+        ComboBox cLabelAt, cDimDir;
         Panel rowHl, rowMarkStart, rowTextStyle, gLine, gFill, gFont, gHeads, gShadow, props, rowStamp, rowMarkup, gDash, rowForm, rowCallout, rowClosed, rowFrame, rowShow;
         public double? PaperMmPerPx;     // set when the picture is a PDF page: exact paper size per pixel
         FlowLayoutPanel styleBar;
@@ -90,8 +90,9 @@ namespace SnapMeasure
             { Tool.Select, "Click a shape to select it. Drag a box to select several." },
             { Tool.Rect, "Rectangle: drag from corner to corner. Shift = square." },
             { Tool.Ellipse, "Ellipse: drag from corner to corner. Shift = circle." },
-            { Tool.Line, "Line: drag from start to end. Shift = 15° steps." },
-            { Tool.Arrow, "Arrow: drag from start to end. Shift = 15° steps." },
+            { Tool.Line, "Line: drag from start to end. Shift = level or upright." },
+            { Tool.Arrow, "Arrow: drag from start to end. Shift = level or upright." },
+            { Tool.Leader, "Leader: click the point it shows, click where the text goes, then type." },
             { Tool.Freehand, "Freehand: press and draw." },
             { Tool.Marker, "Highlighter: drag over the text. Shift = straight." },
             { Tool.Text, "Text: click and type, or drag a box." },
@@ -755,6 +756,7 @@ namespace SnapMeasure
             AddTool(Tool.Symbol, "Symbol marker (Shift+M) — type any character, like Ø, ±, ★ or a fixed 3. It doesn't count up.");
             AddHeading("Draw", Icons.DrawCol);
             AddTool(Tool.Arrow, "Arrow (A) – right-click it for more line ends");
+            AddTool(Tool.Leader, "Leader: an arrow with a text. Click the point, click where the text goes, then type (Shift+A)");
             AddTool(Tool.Line, "Line (L)");
             AddTool(Tool.PolyDraw, "Polyline – an open line through any number of points, arrowheads optional (Shift+P)");
             AddTool(Tool.Arc, "Arc – 3 points: start, a point on the arc, end (Shift+L)");
@@ -1592,10 +1594,24 @@ namespace SnapMeasure
             cLabelAt.SelectedIndexChanged += (s, e) => { int v = cLabelAt.SelectedIndex; if (v >= 0) ApplyStyle(x => { if (x.Kind == ShapeKind.Dimension) { x.LabelAt = v; x.ClearCache(); } }); };
             tip.SetToolTip(cLabelAt, Lang.T("Where the value sits: on the dimension line, above it or below it"));
             rowLabelAt = Grp("Text", cLabelAt);
+            cDimDir = Combo(110, "Aligned", "Horizontal", "Vertical", "Auto");      // position = DimDir
+            cDimDir.SelectedIndexChanged += (s, e) =>
+            {
+                int v = cDimDir.SelectedIndex;
+                if (v < 0) return;
+                ApplyStyle(x =>
+                {
+                    if (x.Kind != ShapeKind.Dimension || x.Locked) return;
+                    x.DimDir = x.Pts.Count < 2 ? v : Geo.DimDirFor(v, x.Pts[0], x.Pts[1], x.Pts.Count > 2 ? x.Pts[2] : x.Pts[0]);      // no points: the tool's own style
+                });
+                LoadStyle();
+            };
+            tip.SetToolTip(cDimDir, Lang.T("What the dimension measures: the straight distance, only across, or only up and down. Auto = the way you pull its line."));
+            rowDimDir = Grp("Direction", cDimDir);
             rowFrame = Grp("", cFrame);
             gShadow = Grp("", cShadow);
             // the groups every shape has come first (Line, Fill, Shadow), so they stay put; the shape's own after them
-            styleOrder = new Control[] { lStyleFor, gLine, gFill, gShadow, gDash, gFont, rowTextStyle, rowFrame, gHeads, rowHl, rowStrength, rowForm, rowStamp, rowMarkup, rowCallout, rowShow, rowLabelAt, rowClosed, rowMarkStart };
+            styleOrder = new Control[] { lStyleFor, gLine, gFill, gShadow, gDash, gFont, rowTextStyle, rowFrame, gHeads, rowHl, rowStrength, rowForm, rowStamp, rowMarkup, rowCallout, rowShow, rowDimDir, rowLabelAt, rowClosed, rowMarkStart };
             foreach (Control c in styleOrder) styleBar.Controls.Add(c);
             ReturnFocusToCanvas(styleBar);
             ReturnFocusToCanvas(pal);
@@ -1711,10 +1727,11 @@ namespace SnapMeasure
                 // short of room, the quick colours go first (Alt+1…8 still pick them); the colour picker always stays
                 if (morePanel == null)
                 {
-                    bool showSw = true;
-                    foreach (Control c in palSwatches) if (!c.Visible) { c.Visible = true; }
-                    if (ps.Width + S(8) + palBar.GetPreferredSize(Size.Empty).Width + right > styleHost.ClientSize.Width) showSw = false;
-                    if (!showSw) foreach (Control c in palSwatches) c.Visible = false;
+                    // their widths are added up: showing them to measure, then hiding them again, took 65 ms on every click on a shape
+                    int all = palBar.Padding.Horizontal;
+                    foreach (Control c in palBar.Controls) if (c.Visible || palSwatches.Contains(c)) all += c.Width + c.Margin.Horizontal;
+                    bool showSw = ps.Width + S(8) + all + right <= styleHost.ClientSize.Width;
+                    foreach (Control c in palSwatches) if (c.Visible != showSw) c.Visible = showSw;
                 }
                 Size palSize = palBar.GetPreferredSize(Size.Empty);
                 int h = Math.Max(ps.Height, palSize.Height + S(14));
@@ -2374,7 +2391,10 @@ namespace SnapMeasure
                 case Tool.Crop: case Tool.Ocr: case Tool.Stamp:
                     if (n < 0) return Hints.TryGetValue(t, out h) ? h : name + ": " + Lang.T("drag from corner to corner.");
                     return name + ": " + Lang.T("release to finish.");
+                case Tool.Leader:
+                    return n < 0 ? Hints[t] : "Leader: click where the text goes, then type.";
                 case Tool.Line: case Tool.Arrow: case Tool.Dimension: case Tool.Calibrate:
+                    if (cv.PlacingDim) return "Dimension: click where the line goes.";
                     if (n < 0 && t == Tool.Dimension) return "Dimension: press at the start point, or click a line or circle to measure it.";
                     if (n < 0) return name + ": " + Lang.T("press at the start point.");
                     return name + ": " + Lang.T("release at the end point.") + (t == Tool.Calibrate ? " " + Lang.T("Then type the real length.") : "");
@@ -2438,6 +2458,7 @@ namespace SnapMeasure
                 case ShapeKind.Radius: case ShapeKind.Angle:
                     return "drag a point to change it. Double-click to label.";
                 case ShapeKind.Text:
+                    if (s.IsLeader) return "double-click to edit. Drag the yellow knob to move the tip.";
                     return "double-click to edit. Handles resize the box.";
                 case ShapeKind.Stamp: case ShapeKind.Note:
                     return "double-click to edit the text.";
@@ -2475,9 +2496,10 @@ namespace SnapMeasure
             return cv.Styles.TryGetValue(cv.CurrentTool, out s) ? s : null;
         }
 
-        static string KindName(Shape s)
+        internal static string KindName(Shape s)
         {
             if (Canvas.IsFillShape(s)) return "Fill";
+            if (s.IsLeader) return "Leader";
             switch (s.Kind)
             {
                 case ShapeKind.Rect: return "Rectangle";
@@ -2515,7 +2537,7 @@ namespace SnapMeasure
                 Label fillLabel0 = gFill.Controls.Count > 0 ? gFill.Controls[0] as Label : null;
                 if (fillLabel0 != null) fillLabel0.Text = Lang.T("Fill");
                 rowHl.Visible = rowStrength.Visible = rowMarkStart.Visible = rowTextStyle.Visible = gHeads.Visible = rowStamp.Visible = rowMarkup.Visible = false;
-                gDash.Visible = rowForm.Visible = rowCallout.Visible = rowClosed.Visible = rowFrame.Visible = rowShow.Visible = rowLabelAt.Visible = false;
+                gDash.Visible = rowForm.Visible = rowCallout.Visible = rowClosed.Visible = rowFrame.Visible = rowShow.Visible = rowLabelAt.Visible = rowDimDir.Visible = false;
             }
             else
             {
@@ -2561,7 +2583,8 @@ namespace SnapMeasure
                 if (rowCallout.Visible) cCallout.SelectedIndex = Array.IndexOf(CalloutModes, Math.Max(0, Math.Min(2, s.Mode)));
                 // length (W) and polygon: tick Closed to close the outline. The Area tool (M) is always closed: no tick.
                 rowClosed.Visible = kd == ShapeKind.Perimeter || (kd == ShapeKind.Polygon && cv.CurrentTool != Tool.Cutout && !(cv.Selected == null && cv.CurrentTool == Tool.Fill));
-                rowLabelAt.Visible = kd == ShapeKind.Dimension;
+                rowLabelAt.Visible = rowDimDir.Visible = kd == ShapeKind.Dimension;
+                if (rowDimDir.Visible) cDimDir.SelectedIndex = s.DimDir;
                 if (rowLabelAt.Visible) cLabelAt.SelectedIndex = Math.Max(0, Math.Min(2, s.LabelAt));
                 rowShow.Visible = (kd == ShapeKind.Area && cv.CurrentTool != Tool.Cutout) || kd == ShapeKind.Radius || kd == ShapeKind.Coord ||
                                   kd == ShapeKind.Polyline || kd == ShapeKind.Perimeter;
@@ -2575,9 +2598,10 @@ namespace SnapMeasure
                 // a fill has no line: giving it one, or opening it, would quietly turn it into a polygon
                 lineless = Canvas.IsFillShape(s);
                 if (lineless) gLine.Visible = gDash.Visible = rowClosed.Visible = false;
-                // text: the line width IS the frame (0 = no frame), so no separate Frame box
-                rowFrame.Visible = false;
-                tip.SetToolTip(nWidth, kd == ShapeKind.Text ? "Frame width – 0 = no frame" : "Line width");
+                // text: the line width IS the frame (0 = no frame); a leader needs its width for the line, so its frame has a box
+                rowFrame.Visible = s.IsLeader;
+                cFrame.Checked = s.Frame;
+                tip.SetToolTip(nWidth, kd == ShapeKind.Text && !s.IsLeader ? "Frame width – 0 = no frame" : "Line width");
                 SetColorButton(bStroke, s.Stroke);
                 SetColorButton(bFill, s.Fill);
                 nWidth.Value = Math.Max(nWidth.Minimum, Math.Min(nWidth.Maximum, (decimal)s.Width));
@@ -2643,6 +2667,16 @@ namespace SnapMeasure
         void ApplyStyle(Action<Shape> f)
         {
             if (loading) return;
+            Action<Shape> style = f;
+            f = x =>      // a leader with bigger letters grows away from its arrow
+            {
+                bool text = x.Kind == ShapeKind.Text && x.Pts.Count > 0;      // no points: the tool's own style
+                RectangleF was = text ? ShapeOps.LocalRect(x) : RectangleF.Empty;
+                style(x);
+                if (!text) return;
+                ShapeOps.HoldLeader(x, was);
+                if (x != cv.EditingShape && ShapeOps.LocalRect(x).Size != was.Size) cv.KeepInside(new List<Shape> { x });
+            };
             Shape editing = cv.EditingShape;
             if (editing != null)
             {

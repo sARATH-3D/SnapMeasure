@@ -38,9 +38,10 @@ namespace SnapMeasure
                 if (tool == Tool.Select)
                     return (dragBody && markerDrag != null) || (dragH.HasValue && Selected != null && (dragH.Value.Kind == HKind.HolePoint ||
                            (dragH.Value.Kind == HKind.Box && (Selected.Kind == ShapeKind.Rect || Selected.Kind == ShapeKind.Ellipse || Selected.Kind == ShapeKind.Cloud)) ||
+                           (dragH.Value.Kind == HKind.Tail && Selected.IsLeader) ||
                            (dragH.Value.Kind == HKind.Point && (LineSnapShape(Selected.Kind) || Selected.Kind == ShapeKind.Arc || Selected.Kind == ShapeKind.Radius))));
                 Tool t = PolyAs;
-                return t == Tool.Line || t == Tool.Arrow || t == Tool.Dimension || t == Tool.Perimeter || t == Tool.Polyline || t == Tool.Area || t == Tool.Angle ||
+                return t == Tool.Line || t == Tool.Arrow || t == Tool.Leader || t == Tool.Dimension || t == Tool.Perimeter || t == Tool.Polyline || t == Tool.Area || t == Tool.Angle ||
                        t == Tool.Cutout || t == Tool.Arc || t == Tool.Radius || t == Tool.Freehand || MarkerSnap ||
                        t == Tool.Rect || t == Tool.Ellipse || t == Tool.Cloud || t == Tool.Polygon || t == Tool.PolyDraw;
             }
@@ -73,7 +74,8 @@ namespace SnapMeasure
             switch (s.Kind)
             {
                 case ShapeKind.Dimension:
-                    r.Add(new[] { s.Pts[0], s.Pts[1] });          // the measured points, not the offset handle
+                    if (s.DimDir == 0) r.Add(new[] { s.Pts[0], s.Pts[1] });          // the measured points, not the offset handle
+                    else { PointF a, b, n; float d; Geo.Dim(s, out a, out b, out n, out d); r.Add(new[] { a, b }); }      // level or upright: nothing is drawn between those
                     break;
                 case ShapeKind.Line: case ShapeKind.Arrow: case ShapeKind.Angle:
                 case ShapeKind.Polygon: case ShapeKind.Area: case ShapeKind.Perimeter: case ShapeKind.Polyline: case ShapeKind.Rect:
@@ -233,8 +235,8 @@ namespace SnapMeasure
         internal bool LoupeOn = true;       // the magnifier at the pointer (status-bar button)
         internal bool DynInput = true;     // F12: the box at the pointer (length, angle, hints); typing shows it even when off
 
-        /// <summary>The angle step in force: ORTHO = level or upright, Shift flips it; without ORTHO, Shift = 15°. 0 = free.</summary>
-        internal static double AngleStep(bool ortho, bool shift) { return ortho ? (shift ? 0 : 90) : (shift ? 15 : 0); }
+        /// <summary>The angle step in force: ORTHO = level or upright, Shift flips it, as in AutoCAD. 0 = free.</summary>
+        internal static double AngleStep(bool ortho, bool shift) { return ortho != shift ? 90 : 0; }
 
         /// <summary>Shift is holding an angle right now: the angle wins, so nothing is snapped to.</summary>
         bool ShiftHolds
@@ -265,7 +267,7 @@ namespace SnapMeasure
                 snapPt = q;
                 return q;
             }
-            return Geo.SnapAngle(from, p, step);
+            return Math.Abs(p.X - from.X) >= Math.Abs(p.Y - from.Y) ? new PointF(p.X, from.Y) : new PointF(from.X, p.Y);      // the end stays straight above, below or beside the pointer
         }
 
         /// <summary>The same for point n-1 of a shape drawn click by click (arcs: only Shift; angles: 45° with Shift).</summary>
@@ -275,8 +277,8 @@ namespace SnapMeasure
             if (c.Kind == ShapeKind.Arc || c.Kind == ShapeKind.Radius) return shift ? ShiftSnap(c, n, p) : p;
             if (c.Kind == ShapeKind.Angle)
             {
-                double step = AngleStep(OrthoOn, shift);
-                return step == 90 ? Held(c.Pts[n >= 3 ? 1 : 0], p, shift) : step > 0 ? ShiftSnap(c, n, p) : p;
+                if (AngleStep(OrthoOn, shift) == 0) return p;
+                return OrthoOn ? Held(c.Pts[n >= 3 ? 1 : 0], p, shift) : ShiftSnap(c, n, p);
             }
             return Held(c.Pts[n - 2], p, shift);
         }
@@ -352,7 +354,7 @@ namespace SnapMeasure
         /// <summary>What has been typed for the point being placed now (empty once the point is placed or the shape dropped).</summary>
         internal string Typed { get { return creating != null && creating == typedFor && creating.Pts.Count == typedAt ? typed : ""; } }
 
-        bool TwoPointTool { get { return tool == Tool.Line || tool == Tool.Arrow || tool == Tool.Dimension; } }
+        bool TwoPointTool { get { return tool == Tool.Line || tool == Tool.Arrow || tool == Tool.Leader || tool == Tool.Dimension; } }
 
         // ---------- 1.5.0: a rectangle or oval by click, move, click, with a typed size "1200" or "1200x800" ----------
         Shape clickBox;      // the rectangle or oval started by a click (not a drag)
@@ -406,7 +408,7 @@ namespace SnapMeasure
         {
             get
             {
-                if (creating == null || creating.Pts.Count < 2) return false;
+                if (creating == null || creating.Pts.Count < 2 || PlacingDim) return false;
                 Tool t = PolyAs;
                 return TwoPointTool || creating == clickBox || t == Tool.Area || t == Tool.Polyline || t == Tool.Perimeter || t == Tool.PolyDraw || t == Tool.Polygon || t == Tool.Cutout || t == Tool.Angle;
             }
@@ -464,13 +466,57 @@ namespace SnapMeasure
             Invalidate();
         }
 
+        int dimWant;      // the Direction asked for the dimension being placed
+        Shape placing;    // the dimension whose two points are there, while its line follows the pointer
+        internal bool PlacingDim { get { return creating != null && creating == placing; } }
+
+        /// <summary>1.6: both points of a level, upright or auto dimension are there: its line follows the pointer.</summary>
+        void PlaceDim(PointF p)
+        {
+            creating.Pts[2] = p;
+            creating.DimDir = Geo.DimDirFor(dimWant, creating.Pts[0], creating.Pts[1], p);
+        }
+
+        /// <summary>Both points of a line, arrow, dimension or leader are placed.</summary>
+        void FinishTwoPoint(Shape c)
+        {
+            if (c.IsLeader)
+            {
+                // the text goes beside the bend, on the far side from the tip
+                PointF tip = c.Pts[0], bend = c.Pts[1];
+                c.Pts = new List<PointF> { bend, bend, tip };
+                SizeF z = Renderer.TextSize(c);
+                float gap = c.FontSize + 4f + Math.Max(1f, c.Width) / 2f;
+                c.Pts[0] = c.Pts[1] = new PointF(bend.X < tip.X ? bend.X - gap - z.Width : bend.X + gap, bend.Y - z.Height / 2f);
+                ClearMarked();
+                BeginTextEdit(c, true);
+                return;
+            }
+            if (c.Kind == ShapeKind.Dimension && c.DimDir > 0)
+            {
+                if (c != chainOf)
+                {
+                    dimWant = c.DimDir;
+                    creating = placing = c;
+                    typedFor = null;
+                    if (c.Pts.Count < 3) c.Pts.Add(c.Pts[1]);
+                    PlaceDim(c.Pts[1]);
+                    return;
+                }
+                c.Pts.Add(chainRow);      // chain: in the same row as the one before
+                c.DimDir = Geo.DimDirFor(c.DimDir, c.Pts[0], c.Pts[1], chainRow);
+                if (c.DimDir == 0) c.Pts[2] = c.Pts[1];      // a step straight up: drawn at the step, the row is no place for it
+            }
+            AddShape(c); ChainNext(c);
+        }
+
         /// <summary>Finishes a Line, Arrow or Dimension at p (the second click, or Enter after typing).</summary>
         void EndTwoPoint(PointF p)
         {
             Shape c = creating;
             creating = null;
             c.Pts[1] = p;
-            if (Geo.Dist(c.Pts[0], p) >= 3f / Zoom || (typedFor == c && Geo.Dist(c.Pts[0], p) > 0.01f)) { AddShape(c); ChainNext(c); }
+            if (Geo.Dist(c.Pts[0], p) >= 3f / Zoom || (typedFor == c && Geo.Dist(c.Pts[0], p) > 0.01f)) FinishTwoPoint(c);
             typedFor = null;
             snapPt = null;
             Invalidate();
@@ -580,7 +626,7 @@ namespace SnapMeasure
         void CheckCalibration(Shape line)
         {
             if (line.Pts.Count < 2) return;
-            double measured = Geo.Dist(line.Pts[0], line.Pts[1]) * Scale.Upp;
+            double measured = (line.Kind == ShapeKind.Dimension ? Geo.DimLen(line) : Geo.Dist(line.Pts[0], line.Pts[1])) * Scale.Upp;
             string answer = Dialogs.Ask(FindForm(), string.Format(Lang.T("Real length of this line ({0})"), Scale.Unit), "", false);
             if (answer == null) return;
             double real;

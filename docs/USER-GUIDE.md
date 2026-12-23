@@ -67,7 +67,7 @@ Pick a tool from the column on the left (or press its key), click the points, an
 
 | Tool | Key | How to use it | You get |
 | --- | --- | --- | --- |
-| Dimension | `D` | Click the two ends; drag the yellow handle to move the line off the drawing | D1 = 12.00 m |
+| Dimension | `D` | Click the two ends; drag the yellow handle to move the line off the drawing. *Direction* on the style bar: *Horizontal*, *Vertical* or *Auto*, with a third click for the place of the line | D1 = 12.00 m |
 | Area | `M` | Click each corner; double-click (or `Enter`) to finish | A1 with area and perimeter |
 | Cut-out | `X` | Click the corners of an opening inside an area | Gross, cut-outs and **net** area (a cut-out must stay inside and not overlap another). Right-click a corner or side to remove or add a node |
 | Length | `W` | Click along a run (sealant, gasket, coping); double-click to finish | L1 total length |
@@ -86,7 +86,7 @@ Pick a tool from the column on the left (or press its key), click the points, an
 
 **Tidy markers:** select two or more, right-click one → *Align markers level* or *upright*; with three or more, *Space markers evenly*. Markers also snap to guides.
 
-**Name what you measure:** double-click the value box (or a dimension, angle, radius or marker) and type a label, for example *Spandrel L01* or *Blind panel*. Your label takes the place of *A1*, *L1* … on the picture; the list keeps both. *Show → Text only* (area, radius, length) shows just your label. For a dimension, tick *Show only this text* where you type it; the list keeps the measured value. Labels go to Excel with the values.
+**Name what you measure:** double-click the value box (or a dimension, angle, radius or marker) and type a label, for example *Spandrel L01* or *Blind panel*. Your label takes the place of *A1*, *L1* … on the picture; the list keeps both. *Show → Text only* (area, radius, length) shows just your label. To show only your own text in place of the value, tick *Show only this text* where you type it (all measurements but coordinates); the list keeps the measured value. Labels go to Excel with the values.
 
 **Add a node:** double-click a side of a length, perimeter, area or cut-out.
 
@@ -110,6 +110,7 @@ Select a shape with `Esc` and a click, then right-click it.
 | Make it bigger or smaller | *Scale…* and type a percentage, or drag a corner of the dashed box |
 | Join the ends of an open line | *Close shape* |
 | Protect it | Click the padlock above it, or *Lock shape*: it cannot be moved, resized or deleted |
+| Pick a shape under another one | `Alt`+click until you have it, or right-click → *Select* ▸ and choose it from the list |
 | See less | *Isolate* ▸ show only the selected shapes, or hide some. `Ctrl+Shift+H` hides or shows all. Saved pictures still include hidden shapes |
 
 ### Measure on a photo taken at an angle
@@ -127,6 +128,7 @@ Add notes for colleagues on the same picture; they are saved with it.
 | To | Tool | Key |
 | --- | --- | --- |
 | Point at something | Arrow / Line | `A` / `L` |
+| Point at something and write about it | Leader (click the point, click where the text goes, type) | `Shift+A` |
 | Write on the picture | Text (drag a box to wrap) | `T` |
 | Add a comment with a tail | Speech bubble | `S` |
 | Circle a change | Revision cloud | `U` |
@@ -161,13 +163,15 @@ One click copies every value; `Ctrl+S` keeps the work.
 | `F3` | SNAP on or off (button in the status bar) |
 | `F8` | ORTHO on or off: lines stay level or upright |
 | `F12` | Dynamic input on or off: the length and angle box at the pointer |
-| `Shift` while drawing | Hold a 15° angle (45° for the angle tool); with ORTHO on, draw freely |
-| `Alt` while drawing | No snapping |
+| `Shift` while drawing | Level or upright only, as in AutoCAD (45° steps for the angle tool; squares and circles for boxes); with ORTHO on, draw freely |
+| `Alt` while drawing | No snapping, no magnifier and no text at the pointer |
+| Rest the pointer on a point while drawing lines, boxes, outlines or dimensions | Marks it with **+** until the shape is finished: the next points hold in line with it, also along a slanted line |
 | Digits and `<`, then `Enter`, while drawing | Exact length and angle |
 | `Shift` while dragging a corner of a polygon or area | Keep an edge level or plumb |
 | `Home` or `0` | Fit the picture to the window |
 | `Ctrl` + mouse wheel | Zoom |
 | `Space` + drag | Pan |
+| `Space` (short press) | The last tool again; once more = back to Select. An outline you are drawing is finished |
 | `Z` | Zoom to a box |
 | `Ctrl+K` | Search tools and commands |
 | `Ctrl+F` / `Ctrl+H` | Find / replace text in the drawing |

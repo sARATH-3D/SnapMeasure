@@ -663,8 +663,8 @@ drag to move it. Del to delete.	arrastra para moverlo. Del para borrar.
 Typing. Esc or click outside = done.	Escribiendo. Esc o clic fuera = terminar.
 Match properties: click shapes to give them the look. Esc or right-click = done.	Copiar formato: haz clic en las formas para darles el aspecto. Esc o clic derecho = terminar.
 Zoom to area: drag a box. Esc = cancel.	Zoom a una zona: arrastra un recuadro. Esc = cancelar.
-Line: drag from start to end. Shift = 15° steps.	Línea: arrastra del inicio al final. Shift = pasos de 15°.
-Arrow: drag from start to end. Shift = 15° steps.	Flecha: arrastra del inicio al final. Shift = pasos de 15°.
+Line: drag from start to end. Shift = level or upright.	Línea: arrastra del inicio al final. Shift = horizontal o vertical.
+Arrow: drag from start to end. Shift = level or upright.	Flecha: arrastra del inicio al final. Shift = horizontal o vertical.
 Dimension: drag from one point to the other.	Cota: arrastra de un punto al otro.
 Calibrate: draw over a known length, then type its size.	Calibrar: dibuja sobre una longitud conocida y escribe su medida.
 Angle: click arm, corner, arm.	Ángulo: clic en lado, vértice, lado.
@@ -725,8 +725,8 @@ fit and centre	ajustar y centrar
 zoom to area (drag a box)	zoom a una zona (arrastra un recuadro)
 zoom	zoom
 pan (or the middle mouse button)	desplazar (o el botón central del ratón)
-15° steps, squares and circles	pasos de 15°, cuadrados y círculos
-no snapping	sin referencias (no ajustar)
+level or upright; squares and circles	horizontal o vertical; cuadrados y círculos
+no snapping, no magnifier	sin referencias (no ajustar) ni lupa
 rulers	reglas
 scale panel	panel de escala
 keep inside the picture (lock)	mantener dentro de la imagen (bloqueo)
@@ -1139,3 +1139,24 @@ Whole picture	Toda la imagen
 Dimension label	Etiqueta de la cota
 Show only this text (measured: {0})	Mostrar solo este texto (medido: {0})
 You caught me!	¡Me pillaste!
+{0}, {1} of {2}	{0}, {1} de {2}
+last tool again; once more = back to Select	la última herramienta otra vez; de nuevo = volver a Seleccionar
+Leader	Directriz
+Leader: click the point it shows, click where the text goes, then type.	Directriz: haz clic en el punto que señala, haz clic donde va el texto y escribe.
+Leader: an arrow with a text. Click the point, click where the text goes, then type (Shift+A)	Directriz: una flecha con un texto. Haz clic en el punto, haz clic donde va el texto y escribe (Shift+A)
+leader (arrow with a text)	directriz (flecha con texto)
+Leader: click where the text goes, then type.	Directriz: haz clic donde va el texto y escribe.
+Dimension: click where the line goes.	Cota: haz clic donde va la línea.
+Click where the line goes	Haz clic donde va la línea
+double-click to edit. Drag the yellow knob to move the tip.	doble clic para editar. Arrastra el tirador amarillo para mover la punta.
+Direction	Dirección
+Aligned	Alineada
+Horizontal	Horizontal
+Vertical	Vertical
+Auto	Automática
+What the dimension measures: the straight distance, only across, or only up and down. Auto = the way you pull its line.	Lo que mide la cota: la distancia recta, solo en horizontal o solo en vertical. Automática = según hacia dónde tires de la línea.
+Share with a friend	Compartir con un amigo
+SnapMeasure – free screenshot and measuring tool for Windows: {0}	SnapMeasure: herramienta gratuita de capturas y medición para Windows: {0}
+Copies this text:	Copia este texto:
+✓ Copied – paste it in a chat or email	✓ Copiado: pégalo en un chat o correo
+Could not copy – try again	No se pudo copiar: inténtalo de nuevo

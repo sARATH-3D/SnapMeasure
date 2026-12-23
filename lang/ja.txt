@@ -663,8 +663,8 @@ drag to move it. Del to delete.	ドラッグで移動。Delで削除。
 Typing. Esc or click outside = done.	入力中。Escか外側をクリックで確定。
 Match properties: click shapes to give them the look. Esc or right-click = done.	書式のコピー: クリックした図形に見た目を適用。Escか右クリックで終了。
 Zoom to area: drag a box. Esc = cancel.	範囲を拡大: ドラッグで枠を指定。Esc = 中止。
-Line: drag from start to end. Shift = 15° steps.	直線: 始点から終点へドラッグ。Shift = 15°刻み。
-Arrow: drag from start to end. Shift = 15° steps.	矢印: 始点から終点へドラッグ。Shift = 15°刻み。
+Line: drag from start to end. Shift = level or upright.	直線: 始点から終点へドラッグ。Shift = 水平または垂直。
+Arrow: drag from start to end. Shift = level or upright.	矢印: 始点から終点へドラッグ。Shift = 水平または垂直。
 Dimension: drag from one point to the other.	寸法: 一方の点からもう一方へドラッグ。
 Calibrate: draw over a known length, then type its size.	縮尺合わせ: 長さの分かる所に線を引き、寸法を入力。
 Angle: click arm, corner, arm.	角度: 辺、頂点、辺の順にクリック。
@@ -725,8 +725,8 @@ fit and centre	全体表示して中央に
 zoom to area (drag a box)	範囲を拡大（ドラッグで枠を指定）
 zoom	ズーム
 pan (or the middle mouse button)	画面移動（またはマウス中ボタン）
-15° steps, squares and circles	15°刻み、正方形と正円
-no snapping	スナップなし
+level or upright; squares and circles	水平・垂直、正方形と正円
+no snapping, no magnifier	スナップと拡大鏡なし
 rulers	定規
 scale panel	縮尺パネル
 keep inside the picture (lock)	画像内に制限（ロック）
@@ -1139,3 +1139,24 @@ Whole picture	画像全体
 Dimension label	寸法のラベル
 Show only this text (measured: {0})	この文字だけを表示（実測: {0}）
 You caught me!	見つかっちゃった！
+{0}, {1} of {2}	{0}、{2} 個中 {1} 番目
+last tool again; once more = back to Select	直前のツールをもう一度使う。もう一度押すと選択に戻る
+Leader	引出線
+Leader: click the point it shows, click where the text goes, then type.	引出線: 指す点をクリックし、文字の位置をクリックして入力します。
+Leader: an arrow with a text. Click the point, click where the text goes, then type (Shift+A)	引出線: 文字付きの矢印。点をクリックし、文字の位置をクリックして入力 (Shift+A)
+leader (arrow with a text)	引出線（文字付きの矢印）
+Leader: click where the text goes, then type.	引出線: 文字の位置をクリックして入力します。
+Dimension: click where the line goes.	寸法: 寸法線の位置をクリックします。
+Click where the line goes	寸法線の位置をクリック
+double-click to edit. Drag the yellow knob to move the tip.	ダブルクリックで編集。黄色のつまみで先端を動かします。
+Direction	方向
+Aligned	平行
+Horizontal	水平
+Vertical	垂直
+Auto	自動
+What the dimension measures: the straight distance, only across, or only up and down. Auto = the way you pull its line.	寸法が測るもの: 直線距離、横だけ、縦だけ。自動 = 寸法線を引き出した向きで決まります。
+Share with a friend	友だちに紹介
+SnapMeasure – free screenshot and measuring tool for Windows: {0}	SnapMeasure – Windows用の無料スクリーンショット・計測ツール: {0}
+Copies this text:	次の文をコピーします:
+✓ Copied – paste it in a chat or email	✓ コピーしました。チャットやメールに貼り付け
+Could not copy – try again	コピーできませんでした。もう一度お試しください
