@@ -3786,7 +3786,7 @@ namespace SnapMeasure
                     Flash("Saved " + Path.GetFileName(projectPath) + (copied ? "  (path copied)" : ""));
                     return;
                 }
-                string dir = Settings.SaveFolder;
+                string dir = Path.GetDirectoryName(Path.Combine(Settings.SaveFolder, "x"));      // "D:\Shots\" and "D:/Shots" as quickBase has them: D:\Shots
                 Directory.CreateDirectory(Output.LongPath(dir));
                 string ext = Output.Format;
                 bool proj = Output.SaveProject;

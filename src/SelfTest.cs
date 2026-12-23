@@ -65,6 +65,17 @@ namespace SnapMeasure
                 string[] files = Array.ConvertAll(Directory.GetFiles(qd), Path.GetFileName);
                 Array.Sort(files, StringComparer.Ordinal);
                 check("Ctrl+S in another format keeps a picture it did not save", string.Join(",", files) + "|" + (new FileInfo(Path.Combine(qd, "plan.jpg")).Length == 3), "plan (2).jpg,plan.bmp,plan.jpg,plan.png|True");
+                // the folder typed another way: still one file, not a new copy each time
+                Settings.Set("ImageFormat", "png");
+                string typed = "";
+                foreach (string folder in new string[] { qd + "\\", qd.Replace('\\', '/') })
+                {
+                    foreach (string old in Directory.GetFiles(qd)) File.Delete(old);
+                    Settings.Set("SaveFolder", folder);
+                    using (EditorForm f = new EditorForm(Canvas.BlankImage(60, 40, Color.White), "t")) { f.QuickSave(); f.QuickSave(); }
+                    typed += string.Join(",", Array.ConvertAll(Directory.GetFiles(qd), Path.GetFileName)) + "|";
+                }
+                check("Ctrl+S twice writes one file, however the folder is typed", typed, "plan.png|plan.png|");
                 for (int i = 0; i < keys.Length; i++) Settings.Set(keys[i], was[i]);
             }
 
