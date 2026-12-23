@@ -1182,7 +1182,6 @@ leader (arrow with a text)	지시선 (글자가 붙은 화살표)
 Leader: click where the text goes, then type.	지시선: 글자 위치를 클릭한 뒤 입력하세요.
 Dimension: click where the line goes.	치수: 치수선 위치를 클릭하세요.
 Click where the line goes	치수선 위치를 클릭
-double-click to edit. Drag the yellow knob to move the tip.	더블클릭하여 편집 · 노란 점을 끌면 화살표 끝이 움직입니다.
 Direction	방향
 Aligned	정렬
 Horizontal	가로
@@ -1194,3 +1193,24 @@ SnapMeasure – free screenshot and measuring tool for Windows: {0}	SnapMeasure 
 Copies this text:	복사할 내용:
 ✓ Copied – paste it in a chat or email	✓ 복사됨 – 채팅·메일에 붙여넣기
 Could not copy – try again	복사하지 못했습니다. 다시 시도하세요
+Quick distance: measure between two points without drawing anything (Shift+D)	빠른 거리: 아무것도 그리지 않고 두 점 사이를 측정 (Shift+D)
+Quick distance: click the first point. Nothing is drawn.	빠른 거리: 첫 번째 점을 클릭하세요. 아무것도 그려지지 않습니다.
+Quick distance: click the second point.	빠른 거리: 두 번째 점을 클릭하세요.
+Quick distance	빠른 거리
+quick distance (draws nothing)	빠른 거리 (아무것도 그리지 않음)
+Click to measure again · Ctrl+C = copy value · Esc = done	클릭 = 다시 측정 · Ctrl+C = 값 복사 · Esc = 끝
+Pick base point (Esc cancels)	기준점 선택 (Esc = 취소)
+Move: click where the base point goes, or type a distance like 1200 or 1200<45.	이동: 기준점이 갈 곳을 클릭하거나 1200 또는 1200<45처럼 거리를 입력하세요.
+Copy: click where each copy goes, or type a distance. Esc or right-click = done.	복사: 복사본이 갈 곳을 차례로 클릭하거나 거리를 입력하세요. Esc 또는 오른쪽 클릭 = 끝.
+Move from base point	기준점에서 이동
+Copy from base point	기준점에서 복사
+M2P: click first point (Esc cancels)	M2P: 첫 번째 점 클릭 (Esc = 취소)
+M2P: click second point	M2P: 두 번째 점 클릭
+Mid between 2 points (M2P)	두 점 사이의 중간점 (M2P)
+Window: inside only	윈도우 선택: 완전히 안쪽만
+Crossing: touching	교차 선택: 닿는 것도
+Select the shapes first	먼저 도형을 선택하세요
+Locked shapes cannot be moved – unlock them first	잠긴 도형은 이동할 수 없습니다. 먼저 잠금을 해제하세요
+Center	중심
+double-click to edit. Yellow knobs: the tip, and the length of the level line.	더블클릭하여 편집. 노란 점: 화살표 끝과 수평선 길이.
+Not copied – the copy would lie exactly on top of the same shape	복사하지 않았습니다. 같은 도형 바로 위에 겹치게 됩니다

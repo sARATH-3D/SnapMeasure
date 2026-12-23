@@ -1308,6 +1308,7 @@ namespace SnapMeasure
             sb.AppendLine(Lang.T("Measure"));
             row("K", "calibrate the scale");
             row("D", "dimension");
+            row("Shift+D", "quick distance (draws nothing)");
             row("W  /  Q", "path length  /  perimeter");
             row("M", "area");
             row("X", "cut-out: an opening, or a hollow in a polygon");
@@ -2715,14 +2716,20 @@ namespace SnapMeasure
                 name.AutoSize = true; name.Location = new Point(S(82), S(12));
                 Label sub = new Label(); sub.UseMnemonic = false; sub.AutoSize = true; sub.ForeColor = Color.FromArgb(90, 90, 90); sub.Location = new Point(S(84), S(46));
                 sub.Text = "Portable screenshot, measuring & quantity takeoff tool\n" + string.Format(Lang.T("Made by {0}  ·  free and open source (MIT licence)"), AppInfo.Author);
-                LinkLabel repo = new LinkLabel(); repo.Text = AppInfo.RepoUrl.Replace("https://", ""); repo.AutoSize = true; repo.Location = new Point(S(84), S(84));
+                LinkLabel repo = new LinkLabel(); repo.Text = "GitHub"; repo.AutoSize = true; repo.Location = new Point(S(84), S(84));
+                tip.SetToolTip(repo, AppInfo.RepoUrl.Replace("https://", ""));
                 repo.LinkClicked += (s, e) => AppInfo.OpenUrl(AppInfo.RepoUrl);
                 LinkLabel store = new LinkLabel(); store.Text = "Microsoft Store"; store.AutoSize = true;
                 store.Location = new Point(S(84) + TextRenderer.MeasureText(repo.Text, f.Font).Width + S(24), S(84));
                 store.LinkClicked += (s, e) => AppInfo.OpenUrl(AppInfo.StoreUrl);
                 tip.SetToolTip(store, Lang.T("SnapMeasure in the Microsoft Store: signed, and it updates itself"));
                 LinkLabel share = ShareLink(tip, App.TrySetClipboardText, 3000);
-                share.Location = new Point(name.Left + TextRenderer.MeasureText(name.Text, name.Font).Width + S(16), S(20));
+                share.Location = new Point(store.Left + TextRenderer.MeasureText(store.Text, f.Font).Width + S(24), S(84));
+                Image shareIcon = Icons.Cmd("share", S(16));
+                share.Image = shareIcon;
+                share.ImageAlign = ContentAlignment.MiddleLeft;
+                share.Padding = new Padding(S(18), 0, 0, 0);
+                share.Disposed += (s, e) => shareIcon.Dispose();
                 LinkLabel upd = new LinkLabel(); upd.Text = "Check for updates"; upd.AutoSize = true; upd.Location = new Point(S(84), S(106));
                 LinkLabel iss = new LinkLabel(); iss.Text = "Report a problem or ask for a feature"; iss.AutoSize = true; iss.Location = new Point(S(220), S(106));
                 iss.LinkClicked += (s, e) => AppInfo.OpenUrl(AppInfo.IssuesUrl);
@@ -3058,7 +3065,7 @@ namespace SnapMeasure
             switch (t)
             {
                 case Tool.Calibrate: case Tool.Dimension: case Tool.Perimeter: case Tool.Area: case Tool.Cutout:
-                case Tool.Angle: case Tool.Radius: case Tool.Coord:
+                case Tool.Angle: case Tool.Radius: case Tool.Coord: case Tool.Dist:
                     return d ? MeasureDark : MeasureCol;
                 case Tool.Counter: case Tool.Letter: case Tool.Symbol:
                     return d ? CountDark : CountCol;
@@ -3130,6 +3137,21 @@ namespace SnapMeasure
                             g.DrawEllipse(pr, 4, 4, 24, 24);
                             break;
                         case Tool.Line: g.DrawLine(pr, 6, 26, 26, 6); break;
+                        case Tool.Dist:         // a dashed line between two points
+                            using (Pen dp = new Pen(ink, 2.2f)) { dp.DashPattern = new[] { 1.8f, 1.4f }; g.DrawLine(dp, 7, 25, 25, 7); }
+                            g.DrawEllipse(pr, 3, 23, 6, 6); g.DrawEllipse(pr, 23, 3, 6, 6);
+                            break;
+                        case Tool.MoveBase:     // arrows four ways
+                            using (Pen mp = new Pen(ink, 2.2f)) using (AdjustableArrowCap cap = new AdjustableArrowCap(2.6f, 2.6f, true))
+                            {
+                                mp.CustomStartCap = mp.CustomEndCap = cap;
+                                g.DrawLine(mp, 16, 3, 16, 29); g.DrawLine(mp, 3, 16, 29, 16);
+                            }
+                            break;
+                        case Tool.CopyBase:     // a sheet, and its copy an arrow away
+                            g.DrawRectangle(pr, 4, 15, 12, 13);
+                            using (Pen mp = new Pen(ink, 2.2f)) using (AdjustableArrowCap cap = new AdjustableArrowCap(2.6f, 2.6f, true)) { mp.CustomEndCap = cap; g.DrawLine(mp, 10, 21, 27, 5); }
+                            break;
                         case Tool.Leader:
                             using (AdjustableArrowCap cap = new AdjustableArrowCap(3f, 3f, true))
                             {
@@ -3632,6 +3654,10 @@ namespace SnapMeasure
                         case "cut":         // scissors
                             g.DrawLine(p, 4, 1.5f, 10.2f, 10.5f); g.DrawLine(p, 12, 1.5f, 5.8f, 10.5f);
                             g.DrawEllipse(pb, 2, 10, 4.5f, 4.5f); g.DrawEllipse(pb, 9.5f, 10, 4.5f, 4.5f);
+                            break;
+                        case "share":       // one point joined to two
+                            g.DrawLine(pb, 4, 8, 12, 3.5f); g.DrawLine(pb, 4, 8, 12, 12.5f);
+                            foreach (PointF q in new[] { new PointF(4, 8), new PointF(12, 3.5f), new PointF(12, 12.5f) }) { g.FillEllipse(Paper, q.X - 2.2f, q.Y - 2.2f, 4.4f, 4.4f); g.DrawEllipse(pb, q.X - 2.2f, q.Y - 2.2f, 4.4f, 4.4f); }
                             break;
                         case "duplicate":   // two sheets, the front one with a plus
                             g.DrawRectangle(p, 1.5f, 1.5f, 9, 9);

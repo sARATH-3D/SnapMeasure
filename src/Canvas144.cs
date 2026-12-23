@@ -9,7 +9,7 @@ namespace SnapMeasure
     // 1.4.4: snapping to drawn lines, typed length / angle, marker alignment, calibration check
     public partial class Canvas
     {
-        internal enum SnapKind { None, End, Mid, Nearest, Perp, Intersect, Quad, Tan }
+        internal enum SnapKind { None, End, Mid, Nearest, Perp, Intersect, Quad, Tan, Center }
 
         SnapKind snapKind;
 
@@ -41,7 +41,7 @@ namespace SnapMeasure
                            (dragH.Value.Kind == HKind.Tail && Selected.IsLeader) ||
                            (dragH.Value.Kind == HKind.Point && (LineSnapShape(Selected.Kind) || Selected.Kind == ShapeKind.Arc || Selected.Kind == ShapeKind.Radius))));
                 Tool t = PolyAs;
-                return t == Tool.Line || t == Tool.Arrow || t == Tool.Leader || t == Tool.Dimension || t == Tool.Perimeter || t == Tool.Polyline || t == Tool.Area || t == Tool.Angle ||
+                return IsHelper(t) || t == Tool.Line || t == Tool.Arrow || t == Tool.Leader || t == Tool.Dimension || t == Tool.Perimeter || t == Tool.Polyline || t == Tool.Area || t == Tool.Angle ||
                        t == Tool.Cutout || t == Tool.Arc || t == Tool.Radius || t == Tool.Freehand || MarkerSnap ||
                        t == Tool.Rect || t == Tool.Ellipse || t == Tool.Cloud || t == Tool.Polygon || t == Tool.PolyDraw;
             }
@@ -321,6 +321,10 @@ namespace SnapMeasure
                     case SnapKind.Quad:
                         g.DrawPolygon(p, new[] { new PointF(s.X, s.Y - r), new PointF(s.X + r, s.Y), new PointF(s.X, s.Y + r), new PointF(s.X - r, s.Y) });
                         break;
+                    case SnapKind.Center:
+                        g.DrawEllipse(p, s.X - r, s.Y - r, 2 * r, 2 * r);
+                        g.DrawLine(p, s.X - r * 0.4f, s.Y, s.X + r * 0.4f, s.Y); g.DrawLine(p, s.X, s.Y - r * 0.4f, s.X, s.Y + r * 0.4f);
+                        break;
                     case SnapKind.Tan:
                         g.DrawEllipse(p, s.X - r * 0.7f, s.Y - r * 0.5f, r * 1.4f, r * 1.4f);
                         g.DrawLine(p, s.X - r, s.Y - r * 0.5f, s.X + r, s.Y - r * 0.5f);
@@ -339,7 +343,7 @@ namespace SnapMeasure
                 }
             if (snapKind == SnapKind.None) return;
             string name = Lang.T(snapKind == SnapKind.End ? "Endpoint" : snapKind == SnapKind.Mid ? "Midpoint" : snapKind == SnapKind.Nearest ? "Nearest" :
-                                 snapKind == SnapKind.Perp ? "Perpendicular" : snapKind == SnapKind.Quad ? "Quadrant" : snapKind == SnapKind.Tan ? "Tangent" : "Intersection");
+                                 snapKind == SnapKind.Perp ? "Perpendicular" : snapKind == SnapKind.Quad ? "Quadrant" : snapKind == SnapKind.Tan ? "Tangent" : snapKind == SnapKind.Center ? "Center" : "Intersection");
             SizeF sz = g.MeasureString(name, Font);
             RectangleF box = new RectangleF(s.X - sz.Width - r - 4, s.Y - sz.Height - r - 2, sz.Width + 4, sz.Height);     // up-left: the readout sits down-right
             using (SolidBrush bg = new SolidBrush(Color.FromArgb(225, 40, 40, 40))) g.FillRectangle(bg, box);
@@ -354,7 +358,7 @@ namespace SnapMeasure
         /// <summary>What has been typed for the point being placed now (empty once the point is placed or the shape dropped).</summary>
         internal string Typed { get { return creating != null && creating == typedFor && creating.Pts.Count == typedAt ? typed : ""; } }
 
-        bool TwoPointTool { get { return tool == Tool.Line || tool == Tool.Arrow || tool == Tool.Leader || tool == Tool.Dimension; } }
+        bool TwoPointTool { get { return tool == Tool.Line || tool == Tool.Arrow || tool == Tool.Leader || tool == Tool.Dimension || IsHelper(tool); } }
 
         // ---------- 1.5.0: a rectangle or oval by click, move, click, with a typed size "1200" or "1200x800" ----------
         Shape clickBox;      // the rectangle or oval started by a click (not a drag)
@@ -408,7 +412,7 @@ namespace SnapMeasure
         {
             get
             {
-                if (creating == null || creating.Pts.Count < 2 || PlacingDim) return false;
+                if (creating == null || creating.Pts.Count < 2 || PlacingDim || m2p > 0) return false;
                 Tool t = PolyAs;
                 return TwoPointTool || creating == clickBox || t == Tool.Area || t == Tool.Polyline || t == Tool.Perimeter || t == Tool.PolyDraw || t == Tool.Polygon || t == Tool.Cutout || t == Tool.Angle;
             }
@@ -427,6 +431,7 @@ namespace SnapMeasure
         /// <summary>True (and said so) when something is typed that can't be read: no point may then be placed.</summary>
         bool TypedRefused()
         {
+            if (Typed == "m") { MWaited(); return true; }      // not a number: the Area tool
             bool box = creating == clickBox;
             if (Typed.Length == 0 || (box ? BoxReadable(Typed, Scale.Upp) : TypedReadable(Typed, Scale.Upp))) return false;
             if (Message != null) Message(box ? "Can't read that size – type it like 1200x800 or 1200" : "Can't read that number – type it like 1200 or 12.5");
@@ -480,6 +485,8 @@ namespace SnapMeasure
         /// <summary>Both points of a line, arrow, dimension or leader are placed.</summary>
         void FinishTwoPoint(Shape c)
         {
+            if (IsBaseTool(tool)) { PlaceBase(c.Pts[0], c.Pts[1]); return; }
+            if (tool == Tool.Dist) { ClearMarked(); clickTaken = true; measured = c.Pts.ToArray(); return; }
             if (c.IsLeader)
             {
                 // the text goes beside the bend, on the far side from the tip
@@ -516,7 +523,7 @@ namespace SnapMeasure
             Shape c = creating;
             creating = null;
             c.Pts[1] = p;
-            if (Geo.Dist(c.Pts[0], p) >= 3f / Zoom || (typedFor == c && Geo.Dist(c.Pts[0], p) > 0.01f)) FinishTwoPoint(c);
+            if (Geo.Dist(c.Pts[0], p) >= 3f / Zoom || ((typedFor == c || IsHelper(tool)) && Geo.Dist(c.Pts[0], p) > 0.01f)) FinishTwoPoint(c);
             typedFor = null;
             snapPt = null;
             Invalidate();
@@ -553,9 +560,10 @@ namespace SnapMeasure
             if (k == Keys.D0 || k == Keys.NumPad0) return true;          // part of a number, not Fit (the character still arrives)
             if (creating == clickBox && (k == Keys.X || k == Keys.Multiply)) return true;       // width x height, not the Cut-out tool
             string t = Typed;
+            if (M2PKey(k, t)) return true;
             if (t.Length == 0) return false;
             if (k == Keys.Escape) SetTyped("");
-            else if (k == Keys.Back) SetTyped(t.Substring(0, t.Length - 1));
+            else if (k == Keys.Back) SetTyped(t[0] == 'm' ? "" : t.Substring(0, t.Length - 1));      // half of "m2p" would block numbers
             else if (k == Keys.Enter)
             {
                 if (TypedRefused()) return true;
@@ -575,6 +583,7 @@ namespace SnapMeasure
             char c = e.KeyChar;
             if (creating == clickBox && (c == 'x' || c == 'X' || c == '*' || c == '×')) c = 'x';
             else if (!(char.IsDigit(c) || c == '.' || c == ',' || c == '<' || c == '-')) return;
+            if (Typed.StartsWith("m") && (Typed != "m" || c != '2')) return;      // on the way to "m2p"
             if (Typed.Length < 20) SetTyped(Typed + c);
             e.Handled = true;
         }

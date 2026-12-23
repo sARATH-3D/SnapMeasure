@@ -195,6 +195,8 @@ namespace SnapMeasure
             // enlarging the picture would make a blur readable again: blur and pixelate are drawn into the picture first,
             // with the pasted pictures they lie on
             int last = Shapes.FindLastIndex(HidesPicture);
+            // an outside blur or pixelate also hides the pictures pasted on top of it
+            if (Shapes.Exists(s => HidesPicture(s) && Renderer.IsGlobalFocus(s))) last = Math.Max(last, Shapes.FindLastIndex(s => s.Kind == ShapeKind.Image));
             List<Shape> bake = Shapes.GetRange(0, last + 1).FindAll(s => HidesPicture(s) || s.Kind == ShapeKind.Image)
                 .ConvertAll(s => { Shape c = s.Clone(); if (HidesPicture(s)) c.StrokeOpacity = 0; return c; });       // the border stays on the shape
             List<Shape> ns = new List<Shape>();
@@ -216,7 +218,7 @@ namespace SnapMeasure
             int lost = 0;
             for (int i = 0; i < Shapes.Count; i++)
             {
-                if (i < last && Shapes[i].Kind == ShapeKind.Image) continue;      // in the picture now
+                if (i <= last && Shapes[i].Kind == ShapeKind.Image) continue;      // in the picture now
                 Shape c = flat.Correct(Shapes[i]);
                 if (c != null) ns.Add(c); else lost++;
             }
@@ -363,6 +365,7 @@ namespace SnapMeasure
                     {
                         float k = (float)Stretch(box, true);
                         c.FontSize = Math.Min(1000f, s.FontSize * k);
+                        c.Landing = s.Landing * k;
                         hw = Math.Max(hw, r.Width * k / 2f + 1f);        // the words keep their line breaks
                     }
                     List<PointF> np = new List<PointF> { new PointF(at.X - hw, at.Y - hh), new PointF(at.X + hw, at.Y + hh) };
@@ -416,25 +419,37 @@ namespace SnapMeasure
             if (pics.Count == 0) { if (Message != null) Message("Locked – it cannot be moved, resized or deleted"); return false; }
             bool gray = pics.TrueForAll(IsGrayPicture), border = pics.TrueForAll(HasBorder), shadow = pics.TrueForAll(x => x.Shadow);
             // always a new bitmap: undo steps and copies still show the old one. All made first: too big = nothing has changed
-            List<Bitmap> made = pics.ConvertAll(s =>
+            Func<Shape, Bitmap, Bitmap> change = (s, img) =>
             {
                 switch (op)
                 {
-                    case "rotcw": return Effects.RotateFlip(s.Img, RotateFlipType.Rotate90FlipNone);
-                    case "rotccw": return Effects.RotateFlip(s.Img, RotateFlipType.Rotate270FlipNone);
-                    case "fliph": return Effects.RotateFlip(s.Img, RotateFlipType.RotateNoneFlipX);
-                    case "flipv": return Effects.RotateFlip(s.Img, RotateFlipType.RotateNoneFlipY);
-                    case "invert": return Effects.Invert(s.Img);
+                    case "rotcw": return Effects.RotateFlip(img, RotateFlipType.Rotate90FlipNone);
+                    case "rotccw": return Effects.RotateFlip(img, RotateFlipType.Rotate270FlipNone);
+                    case "fliph": return Effects.RotateFlip(img, RotateFlipType.RotateNoneFlipX);
+                    case "flipv": return Effects.RotateFlip(img, RotateFlipType.RotateNoneFlipY);
+                    case "invert": return Effects.Invert(img);
                     // a big photo shown small gets bigger teeth, so they can be seen
-                    case "torn": using (Bitmap b = Effects.To32(s.Img)) return Effects.TornEdge(b, Math.Max(1f, b.Width / Math.Max(1f, Math.Abs(s.Pts[1].X - s.Pts[0].X))));
-                    case "gray":
-                        Bitmap colour;
-                        if (colourOf.TryGetValue(s.Img, out colour)) return gray ? colour : s.Img;
-                        Bitmap g = Effects.Grayscale(s.Img);
-                        colourOf.Add(g, s.Img);
-                        return g;
-                    default: return s.Img;
+                    case "torn": using (Bitmap b = Effects.To32(img)) return Effects.TornEdge(b, Math.Max(1f, b.Width / Math.Max(1f, Math.Abs(s.Pts[1].X - s.Pts[0].X))));
+                    default: return img;
                 }
+            };
+            List<Bitmap> made = pics.ConvertAll(s =>
+            {
+                Bitmap colour, nb;
+                bool isGray = colourOf.TryGetValue(s.Img, out colour);
+                if (op == "gray")
+                {
+                    if (isGray) return gray ? colour : s.Img;
+                    nb = Effects.Grayscale(s.Img); colour = s.Img;
+                }
+                else
+                {
+                    nb = change(s, s.Img);
+                    if (!isGray || nb == s.Img) return nb;
+                    colour = change(s, colour);        // the colour picture changes along, so Grayscale can still be switched off
+                }
+                colourOf.Add(nb, colour);
+                return nb;
             });
             PushUndo(Snapshot());
             for (int i = 0; i < pics.Count; i++)
@@ -676,7 +691,8 @@ namespace SnapMeasure
         // ---------- Align parallel ----------
         Shape alignShape;               // the shape waiting to be turned (null = not picking)
         PointF[] alignSide, alignTo;    // its side, and the side under the pointer
-        bool alignClicked;              // the last click chose the line to follow
+        bool clickTaken;              // the last click is used up: a second one right after it (a double-click) does nothing
+        bool skipUp;                  // the mouse button now down is dealt with: its release does nothing
         internal bool Aligning { get { return alignShape != null; } }
 
         static bool CanAlign(Shape s)
@@ -751,7 +767,7 @@ namespace SnapMeasure
             PointF[] to = SideAt(ip);
             if (to == null) { if (Message != null) Message("Click a straight line or side of another shape (Esc cancels)"); return; }
             Shape s = alignShape;
-            alignClicked = true;
+            clickTaken = true;
             PointF pivot = Geo.Mid(alignSide[0], alignSide[1]);
             double tx = to[1].X - to[0].X, ty = to[1].Y - to[0].Y, len = Math.Sqrt(tx * tx + ty * ty);
             double deg = (Math.Atan2(ty, tx) - Math.Atan2(alignSide[1].Y - alignSide[0].Y, alignSide[1].X - alignSide[0].X)) * 180.0 / Math.PI;

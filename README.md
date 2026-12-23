@@ -36,6 +36,11 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
 * **`Alt`** held while drawing also hides the magnifier and the text at the pointer, not only the snapping.
 * **Horizontal and vertical dimensions:** pick *Direction* on the style bar (under `»` in a narrow window): *Aligned* (two clicks, as before), *Horizontal*, *Vertical* or *Auto*. Except for *Aligned*, a third click says where the line goes. *Auto* works like AutoCAD's `DIM`: pull up or down for horizontal, sideways for vertical, square to the line for aligned.
 * **Leader (`Shift+A`):** an arrow with a text. Click the point, click where the text goes, then type. The text can move while the tip stays on its point; *Frame* on the style bar switches the box on or off. An older SnapMeasure shows only the text of a leader, and the straight distance for a horizontal or vertical dimension.
+* **Box selection, as in AutoCAD:** drag to the right (blue) for shapes wholly inside the box, to the left (green, dashed) for everything it touches. Locked shapes are left out.
+* **Move or copy from a base point:** right-click → *Move from base point* or *Copy from base point* (also in the `Ctrl+K` search). Click the base point, then where it goes, or type a distance such as `1200` or `1200<45` and press `Enter`. *Copy* goes on until `Esc` or a right-click; `Ctrl+Z` takes back one copy at a time.
+* **Quick distance (`Shift+D`):** measures between two points and draws nothing: distance, ΔX, ΔY and angle. `Ctrl+C` copies the distance, `Esc` ends.
+* **Centre snap:** rectangles, circles, ovals, arcs and closed outlines snap at their centre (`F3`).
+* **Mid between 2 points:** `Shift`+right-click while a tool waits for a point, then click the two points. In the middle of a drawing you can also type `m2p` and press `Enter`.
 * **`Shift`** held while drawing a line keeps it level or upright, as in AutoCAD (it was 15° steps before).
 * **`Space`** takes the last tool again; press it once more to go back to Select. `Space`+drag still pans.
 * **Several shapes in one place:** a click on a line takes the line, also under a see-through fill. `Alt`+click takes the next shape below. Right-click → *Select* ▸ (`T`) lists them all, each with its own letter; the one you point at lights up.
@@ -372,6 +377,7 @@ Open them from the tray menu or **Add-ons ▾ → On-screen ruler / On-screen pr
 | Tool | Key | What it does |
 |---|---|---|
 | Dimension | `D` | CAD-style dimension: solid arrowheads that grow with the line width, end ticks, and the value **in the middle of the line**. **Direction:** aligned, horizontal, vertical or auto. Drag the yellow handle to offset it. Double-click to add a prefix or your own text. |
+| Quick distance | `Shift+D` | Measures between two points and draws nothing: distance, ΔX, ΔY and angle. `Ctrl+C` copies the distance |
 | Area / perimeter | `M` | Click corners → label with area + perimeter, area only, perimeter only or none (**Show** on the style bar) (A1, A2 …). Always closed. |
 | Cut-out | `X` | Click the corners of an opening **inside an area** → it is subtracted: the label shows gross, cut-outs and **net** area. Inside a **polygon** it makes a hollow (e.g. a hollow steel section). |
 | Path length | `W` | Click points along a run (sealant, gasket, coping) → total length (L1, L2 …). Tick **Closed** for a closed perimeter. |
@@ -389,7 +395,7 @@ Open them from the tray menu or **Add-ons ▾ → On-screen ruler / On-screen pr
 | Rectangle / Ellipse | `R` `E` | Fill and line colour, each with its own opacity. The centre mark snaps to points. An ellipse or circle resizes about its centre, as a radius shape does. |
 | Revision cloud | `U` | Drag a cloud around a change; the line width sets the size of the scallops. **Callout:** none, revision triangle (number) or text box, on a leader |
 | Line / Arrow / Freehand | `L` `A` `F` | **10 line ends** (none, filled / open / hollow arrow, slash, tick, dot, circle, diamond, square) for the start and the end |
-| Leader | `Shift+A` | An arrow with a text: click the point, click where the text goes, then type. Drag the yellow handle to move the tip; **Frame** on or off on the style bar |
+| Leader | `Shift+A` | An arrow with a text: click the point, click where the text goes, then type. Drag the yellow handles to move the tip or to change the length of the level line; **Frame** on or off on the style bar |
 | Arc | `Shift+L` | 3 points: start, a point on the arc, end |
 | Text | `T` | Click and type, or **drag a box** (the text wraps; the **8 handles** resize the box). Bold, italic, underline, strike out and alignment on the style bar; **line width = frame** (0 = none). `Esc` keeps the text. Every text is also listed under **Texts** on the right, where you can edit it. |
 | Speech bubble | `S` | Drag or click, then type. Bold / italic / alignment as for Text. Drag the yellow handle to point the tail. |

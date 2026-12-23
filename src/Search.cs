@@ -390,6 +390,17 @@ namespace SnapMeasure
                     Run = () => PickTool(t)
                 });
             }
+            foreach (Tool t in new[] { Tool.MoveBase, Tool.CopyBase })
+            {
+                bool copy = t == Tool.CopyBase;
+                Image icon;
+                if (!toolIconCache.TryGetValue(t.ToString(), out icon)) toolIconCache[t.ToString()] = icon = Icons.Make(t, S(16));
+                all.Add(new ToolSearch.Entry
+                {
+                    Name = Lang.T(ToolName(t)), Where = Lang.T("Tool"), More = ToolName(t), Icon = icon, IsTool = true,
+                    Run = () => cv.BeginBase(copy)
+                });
+            }
             if (bMatch != null)
                 all.Add(new ToolSearch.Entry
                 {

@@ -1148,7 +1148,6 @@ leader (arrow with a text)	directriz (flecha con texto)
 Leader: click where the text goes, then type.	Directriz: haz clic donde va el texto y escribe.
 Dimension: click where the line goes.	Cota: haz clic donde va la línea.
 Click where the line goes	Haz clic donde va la línea
-double-click to edit. Drag the yellow knob to move the tip.	doble clic para editar. Arrastra el tirador amarillo para mover la punta.
 Direction	Dirección
 Aligned	Alineada
 Horizontal	Horizontal
@@ -1160,3 +1159,24 @@ SnapMeasure – free screenshot and measuring tool for Windows: {0}	SnapMeasure:
 Copies this text:	Copia este texto:
 ✓ Copied – paste it in a chat or email	✓ Copiado: pégalo en un chat o correo
 Could not copy – try again	No se pudo copiar: inténtalo de nuevo
+Quick distance: measure between two points without drawing anything (Shift+D)	Distancia rápida: mide entre dos puntos sin dibujar nada (Shift+D)
+Quick distance: click the first point. Nothing is drawn.	Distancia rápida: haz clic en el primer punto. No se dibuja nada.
+Quick distance: click the second point.	Distancia rápida: haz clic en el segundo punto.
+Quick distance	Distancia rápida
+quick distance (draws nothing)	distancia rápida (no dibuja nada)
+Click to measure again · Ctrl+C = copy value · Esc = done	Clic para medir otra vez · Ctrl+C = copiar valor · Esc = terminar
+Pick base point (Esc cancels)	Elige el punto base (Esc cancela)
+Move: click where the base point goes, or type a distance like 1200 or 1200<45.	Mover: haz clic donde va el punto base, o escribe una distancia como 1200 o 1200<45.
+Copy: click where each copy goes, or type a distance. Esc or right-click = done.	Copiar: haz clic donde va cada copia, o escribe una distancia. Esc o clic derecho = terminar.
+Move from base point	Mover desde punto base
+Copy from base point	Copiar desde punto base
+M2P: click first point (Esc cancels)	M2P: haz clic en el primer punto (Esc cancela)
+M2P: click second point	M2P: haz clic en el segundo punto
+Mid between 2 points (M2P)	Medio entre 2 puntos (M2P)
+Window: inside only	Ventana: solo lo que está dentro
+Crossing: touching	Captura: también lo que toca
+Select the shapes first	Selecciona primero las formas
+Locked shapes cannot be moved – unlock them first	Las formas bloqueadas no se pueden mover: desbloquéalas primero
+Center	Centro
+double-click to edit. Yellow knobs: the tip, and the length of the level line.	doble clic para editar. Puntos amarillos: la punta y el largo de la línea horizontal.
+Not copied – the copy would lie exactly on top of the same shape	No se ha copiado: la copia quedaría exactamente encima de la misma forma

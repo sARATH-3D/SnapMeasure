@@ -17,7 +17,7 @@ namespace SnapMeasure
                             Cloud, Stamp, Note, Markup, Polyline, Perimeter, Coord, Origin, Arc, Radius }
 
     public enum Tool { Select, Rect, Ellipse, Line, Arrow, Freehand, Text, Polygon, Dimension, Area, Calibrate, Counter, Pixelate, Crop, Highlight, Bubble, Letter, Angle,
-                       Cloud, Stamp, Note, Markup, Polyline, Perimeter, Cutout, Ocr, Coord, Marker, Arc, Radius, PolyDraw, Symbol, Fill, Leader }
+                       Cloud, Stamp, Note, Markup, Polyline, Perimeter, Cutout, Ocr, Coord, Marker, Arc, Radius, PolyDraw, Symbol, Fill, Leader, Dist, MoveBase, CopyBase }
 
     /// <summary>Focus modes. Grayscale = gray outside the shape, Pixelate = pixelate inside it; 1.3 adds the other side of each.</summary>
     public enum HighlightMode { Marker = 0, Spotlight = 1, Grayscale = 2, Magnify = 3, Pixelate = 4, GrayscaleInside = 5, PixelateOutside = 6, Blur = 7, BlurOutside = 8 }
@@ -114,6 +114,7 @@ namespace SnapMeasure
         public bool Locked;          // 1.6: cannot be moved, resized or deleted until unlocked
         public bool Hidden;          // 1.6: Hide all / Isolate, on the canvas only: not in project files, and saved pictures still show the shape
         public bool Leader;          // 1.6 Text: an arrow from the text to Pts[2], its tip (Pts[1] = Pts[0] while the text does not wrap)
+        public float Landing;        // 1.6 Leader: length of the level piece beside the text; 0 = by the text size
         public int DimDir;           // 1.6 Dimension: 0 aligned, 1 level, 2 upright; 3 = auto, only in the tool's style
         public int FromArea;         // open length made with the Area tool (Closed unticked): its Show setting + 1, so ticking Closed gives the area back
 
@@ -1314,8 +1315,8 @@ namespace SnapMeasure
             RectangleF r = ShapeOps.LocalRect(s);
             float pad = 4f + Math.Max(1f, s.Width) / 2f, y = r.Y + r.Height / 2f;
             bool left = s.Pts[2].X < r.X + r.Width / 2f;
-            float x = left ? r.X - pad : r.Right + pad;
-            return new List<PointF> { s.Pts[2], new PointF(left ? x - s.FontSize : x + s.FontSize, y), new PointF(x, y) };
+            float x = left ? r.X - pad : r.Right + pad, land = s.Landing > 0 ? s.Landing : s.FontSize;
+            return new List<PointF> { s.Pts[2], new PointF(left ? x - land : x + land, y), new PointF(x, y) };
         }
 
         /// <summary>The line of a leader as a shape of its own: an open stroke with an arrowhead.</summary>
@@ -1508,7 +1509,7 @@ namespace SnapMeasure
             return p;
         }
 
-        static bool IsCloudStyle(Shape s) { return s.Dash == (int)LineStyle.Cloud; }
+        internal static bool IsCloudStyle(Shape s) { return s.Dash == (int)LineStyle.Cloud; }
 
         /// <summary>The scallops of a revision cloud, or of a shape drawn with the cloud line style, as they are drawn
         /// (turned, closed ones ending where they start). Null for everything else.</summary>
@@ -1873,7 +1874,7 @@ namespace SnapMeasure
                             if (fill) using (SolidBrush b = new SolidBrush(fCol)) g.FillPath(b, gp);
                             if (stroke) using (Pen p = new Pen(sCol, w)) { p.LineJoin = LineJoin.Round; g.DrawPath(p, gp); }
                         }
-                        if (s.Mode != (int)CloudCallout.None && s.Pts.Count >= 3) DrawCallout(g, s, r, sCol, w);
+                        if (s.Mode != (int)CloudCallout.None && s.Pts.Count >= 3) DrawCallout(g, s, sCol, w);
                         break;
                     }
                 case ShapeKind.Origin:
@@ -2446,19 +2447,27 @@ namespace SnapMeasure
             return new RectangleF(t.X - bw / 2f, t.Y - bh / 2f, bw, bh);
         }
 
-        static void DrawCallout(Graphics g, Shape s, RectangleF cloud, Color col, float w)
+        /// <summary>The line from a cloud to its callout.</summary>
+        internal static PointF[] CalloutLine(Shape s)
         {
-            RectangleF tr = CalloutRect(s);
+            RectangleF tr = CalloutRect(s), cloud = Geo.Rect(s.Pts[0], s.Pts[1]);
             PointF t = s.Pts[2];
             // leader: from the cloud edge nearest the tag, with a short level tail into the tag (like a drawing callout)
             PointF from = new PointF(Geo.Clamp(t.X, cloud.X, cloud.Right), Geo.Clamp(t.Y, cloud.Y, cloud.Bottom));
             if (cloud.Contains(t)) from = new PointF(cloud.Right, Geo.Center(cloud).Y);
             float tailX = t.X < cloud.X ? tr.Right + s.FontSize * 0.6f : tr.X - s.FontSize * 0.6f;
             PointF elbow = new PointF(tailX, t.Y), into = new PointF(t.X < cloud.X ? tr.Right - tr.Width * 0.25f : tr.X + tr.Width * 0.25f, t.Y);
+            return new[] { from, elbow, into };
+        }
+
+        static void DrawCallout(Graphics g, Shape s, Color col, float w)
+        {
+            RectangleF tr = CalloutRect(s);
+            PointF t = s.Pts[2];
             using (Pen p = new Pen(col, Math.Max(1f, w * 0.8f)))
             {
                 p.LineJoin = LineJoin.Round;
-                g.DrawLines(p, new PointF[] { from, elbow, into });
+                g.DrawLines(p, CalloutLine(s));
             }
             using (Pen p = new Pen(col, Math.Max(1.2f, w * 0.9f)))
             using (SolidBrush white = new SolidBrush(Color.White))
@@ -2709,7 +2718,7 @@ namespace SnapMeasure
         }
 
         /// <summary>Focus modes drawn for the whole picture (outside the shapes) before the other shapes.</summary>
-        static bool IsGlobalFocus(Shape s)
+        internal static bool IsGlobalFocus(Shape s)
         {
             return s.Kind == ShapeKind.Highlight && s.Pts.Count >= (s.IsFocusPoly ? 3 : 2) &&
                    (s.Mode == (int)HighlightMode.Spotlight || s.Mode == (int)HighlightMode.Grayscale ||
@@ -2958,7 +2967,7 @@ namespace SnapMeasure
         }
     }
 
-    public enum HKind { Point, Box, Rotate, Center, DimOffset, Tail, Label, LabelSize, HolePoint, Scale }
+    public enum HKind { Point, Box, Rotate, Center, DimOffset, Tail, Label, LabelSize, HolePoint, Scale, Landing }
 
     public struct Handle
     {
@@ -3086,7 +3095,7 @@ namespace SnapMeasure
                     {
                         RectangleF r = LocalRect(s);
                         PointF c = Center(s);
-                        if (s.IsLeader && s.Pts.Count > 2) h.Add(new Handle(s.Pts[2], HKind.Tail, 2));
+                        if (s.IsLeader && s.Pts.Count > 2) { h.Add(new Handle(Renderer.LeaderPath(s)[1], HKind.Landing, 0)); h.Add(new Handle(s.Pts[2], HKind.Tail, 2)); }
                         else h.Add(new Handle(Geo.Rot(new PointF(c.X, r.Y - rotDist - 2), c, s.Angle), HKind.Rotate, 0));
                         // 8 handles on the text box (as drawn, with its padding): corners and sides resize it, the text wraps inside
                         RectangleF fr = RectangleF.FromLTRB(r.X - 4, r.Y - 2, r.Right + 4, r.Bottom + 2);
@@ -3159,6 +3168,7 @@ namespace SnapMeasure
         {
             Func<PointF, PointF> map = q => new PointF(a.X + (q.X - a.X) * sx, a.Y + (q.Y - a.Y) * sy);
             for (int i = 0; i < s.Pts.Count && i < src.Pts.Count; i++) s.Pts[i] = map(src.Pts[i]);
+            s.Landing = src.Landing * sx;
             if (s.Holes != null && src.Holes != null)
                 for (int k = 0; k < s.Holes.Count && k < src.Holes.Count; k++)
                     for (int i = 0; i < s.Holes[k].Count && i < src.Holes[k].Count; i++) s.Holes[k][i] = map(src.Holes[k][i]);
@@ -3211,6 +3221,12 @@ namespace SnapMeasure
                     {
                         int hi = h.Index / HoleStride, pi = h.Index % HoleStride;
                         if (s.Holes != null && hi < s.Holes.Count && pi < s.Holes[hi].Count) { s.Holes[hi][pi] = p; s.ClearCache(); }
+                        break;
+                    }
+                case HKind.Landing:
+                    {
+                        List<PointF> lp = Renderer.LeaderPath(orig);
+                        s.Landing = Math.Max(1f, lp[1].X < lp[2].X ? lp[2].X - p.X : p.X - lp[2].X);
                         break;
                     }
                 case HKind.DimOffset:
@@ -3775,6 +3791,7 @@ namespace SnapMeasure
             if (s.Form != 0) w.WriteAttributeString("form", s.Form.ToString(Inv));
             if (s.Strength != 0) w.WriteAttributeString("strength", s.Strength.ToString(Inv));
             if (s.IsLeader) w.WriteAttributeString("leader", "1");
+            if (s.IsLeader && s.Landing > 0) w.WriteAttributeString("landing", s.Landing.ToString(Inv));
             if (s.DimDir != 0) w.WriteAttributeString("dimDir", s.DimDir.ToString(Inv));
             if (s.FromArea != 0) w.WriteAttributeString("fromarea", s.FromArea.ToString(Inv));
             if (s.Locked) w.WriteAttributeString("locked", "1");
@@ -3985,6 +4002,7 @@ namespace SnapMeasure
             s.Frame = e.GetAttribute("frame") == "1";
             // since 1.3 a text's frame is its line width: older text without a frame gets width 0
             s.Leader = e.GetAttribute("leader") == "1";
+            s.Landing = Finite(PF(e.GetAttribute("landing"), 0f), 0f, 0f, 100000f);
             s.DimDir = Math.Max(0, Math.Min(3, PI(e.GetAttribute("dimDir"), 0)));
             if (s.Kind == ShapeKind.Text && !s.Frame && !s.Leader) s.Width = 0f;
             XmlNodeList holes = e.SelectNodes("hole");

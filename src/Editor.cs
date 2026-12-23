@@ -99,6 +99,9 @@ namespace SnapMeasure
             { Tool.Polygon, "Polygon: click the corners, double-click to finish." },
             { Tool.PolyDraw, "Polyline: click the points, double-click to finish." },
             { Tool.Dimension, "Dimension: drag from one point to the other." },
+            { Tool.Dist, "Quick distance: click the first point. Nothing is drawn." },
+            { Tool.MoveBase, "Pick base point (Esc cancels)" },
+            { Tool.CopyBase, "Pick base point (Esc cancels)" },
             { Tool.Area, "Area: click the corners, double-click to finish." },
             { Tool.Calibrate, "Calibrate: draw over a known length, then type its size." },
             { Tool.Counter, "Numbers: click each item to count it." },
@@ -744,6 +747,7 @@ namespace SnapMeasure
             AddHeading("Measure", Icons.MeasureCol);
             AddTool(Tool.Calibrate, "Calibrate scale from a known length (K)");
             AddTool(Tool.Dimension, "Dimension (D)");
+            AddTool(Tool.Dist, "Quick distance: measure between two points without drawing anything (Shift+D)");
             AddTool(Tool.Perimeter, "Length: path along a run; tick Closed for a closed perimeter (W)");
             AddTool(Tool.Area, "Area / perimeter: click the corners, show area, perimeter or both (M; Q = perimeter only)");
             AddTool(Tool.Cutout, "Cut-out: subtract an opening from an area, or make a hollow in a polygon (X)");
@@ -1598,7 +1602,7 @@ namespace SnapMeasure
             cDimDir.SelectedIndexChanged += (s, e) =>
             {
                 int v = cDimDir.SelectedIndex;
-                if (v < 0) return;
+                if (v < 0 || loading || AllLocked()) return;
                 ApplyStyle(x =>
                 {
                     if (x.Kind != ShapeKind.Dimension || x.Locked) return;
@@ -2024,9 +2028,11 @@ namespace SnapMeasure
                 int code = (list == RadiusShow ? RadiusShowMode : AreaShowMode)[i];
                 x.LabelShow = code < 0 ? -code : 0;
                 if (code >= 0) x.Mode = code;
-                else if (code == -2 && IsOldNone(x)) x.Mode = x.Kind == ShapeKind.Radius ? 7 : 0;
+                else if (code == -2) ClearOldNone(x);
             }
         }
+
+        internal static void ClearOldNone(Shape x) { if (IsOldNone(x)) x.Mode = x.Kind == ShapeKind.Radius ? 7 : 0; }
 
         static bool IsOldNone(Shape x) { return (x.Kind == ShapeKind.Area && x.Mode == 3) || (x.Kind == ShapeKind.Radius && x.Mode == 5); }
 
@@ -2375,6 +2381,8 @@ namespace SnapMeasure
         {
             if (cv.IsEditingText) return "Typing. Esc or click outside = done.";
             if (cv.MatchActive) return "Match properties: click shapes to give them the look. Esc or right-click = done.";
+            if (cv.MidOfTwo > 0) return cv.MidOfTwo == 1 ? "M2P: click first point (Esc cancels)" : "M2P: click second point";
+            if (cv.BoxSelect > 0) return cv.BoxSelect == 1 ? "Window: inside only" : "Crossing: touching";
             if (cv.ZoomBoxActive) return "Zoom to area: drag a box. Esc = cancel.";
             Tool t = cv.CurrentTool;
             int n = cv.CreatingPoints;
@@ -2391,6 +2399,12 @@ namespace SnapMeasure
                 case Tool.Crop: case Tool.Ocr: case Tool.Stamp:
                     if (n < 0) return Hints.TryGetValue(t, out h) ? h : name + ": " + Lang.T("drag from corner to corner.");
                     return name + ": " + Lang.T("release to finish.");
+                case Tool.Dist:
+                    return n >= 0 ? "Quick distance: click the second point." : cv.MeasuredText != null ? cv.MeasuredText + "   " + Lang.T(Canvas.DistHint) : Hints[t];
+                case Tool.MoveBase:
+                    return n < 0 ? Hints[t] : "Move: click where the base point goes, or type a distance like 1200 or 1200<45.";
+                case Tool.CopyBase:
+                    return n < 0 ? Hints[t] : "Copy: click where each copy goes, or type a distance. Esc or right-click = done.";
                 case Tool.Leader:
                     return n < 0 ? Hints[t] : "Leader: click where the text goes, then type.";
                 case Tool.Line: case Tool.Arrow: case Tool.Dimension: case Tool.Calibrate:
@@ -2436,6 +2450,9 @@ namespace SnapMeasure
                 case Tool.Polyline: return "Path length";
                 case Tool.PolyDraw: return "Polyline";
                 case Tool.Marker: return "Highlighter pen";
+                case Tool.Dist: return "Quick distance";
+                case Tool.MoveBase: return "Move from base point";
+                case Tool.CopyBase: return "Copy from base point";
                 case Tool.Radius: return "Radius / diameter";
                 case Tool.Highlight: return "Focus";
                 default: return t.ToString();
@@ -2458,7 +2475,7 @@ namespace SnapMeasure
                 case ShapeKind.Radius: case ShapeKind.Angle:
                     return "drag a point to change it. Double-click to label.";
                 case ShapeKind.Text:
-                    if (s.IsLeader) return "double-click to edit. Drag the yellow knob to move the tip.";
+                    if (s.IsLeader) return "double-click to edit. Yellow knobs: the tip, and the length of the level line.";
                     return "double-click to edit. Handles resize the box.";
                 case ShapeKind.Stamp: case ShapeKind.Note:
                     return "double-click to edit the text.";
@@ -4006,7 +4023,8 @@ namespace SnapMeasure
                 case Keys.Control | Keys.C:
                     if (!inText)
                     {
-                        if (cv.Sel.Count > 0) { if (cv.CopySelection()) Flash(string.Format(Lang.T("Shapes copied: {0} – Ctrl+V pastes them here or in another editor"), cv.Sel.Count)); }
+                        if (cv.MeasuredLength != null) { if (App.TrySetClipboardText(cv.MeasuredLength)) Flash(Lang.T("Copied to clipboard") + ": " + cv.MeasuredLength); }
+                        else if (cv.Sel.Count > 0) { if (cv.CopySelection()) Flash(string.Format(Lang.T("Shapes copied: {0} – Ctrl+V pastes them here or in another editor"), cv.Sel.Count)); }
                         else CopyImage();
                         return true;
                     }

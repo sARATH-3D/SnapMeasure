@@ -104,6 +104,8 @@ Select a shape with `Esc` and a click, then right-click it.
 | --- | --- |
 | Measure a line, side or circle in one click | Dimension tool (`D`), then click it |
 | Dimension a row of points | Dimension tool, right-click → *Chain dimensions*: each one starts where the last ended |
+| Select several | Drag a box: to the right = only shapes wholly inside (blue), to the left = also those it touches (green) |
+| Move or copy from one exact point to another | *Move from base point* / *Copy from base point*: click the base point, then where it goes, or type a distance |
 | Make a parallel copy | *Offset…* and type the distance; negative = inside |
 | Cut shapes out of an area | Select the area and the closed shapes inside it → *Subtract inner shapes* |
 | Turn a shape parallel to another | Right-click one of its sides → *Align parallel to…*, then click the line to follow; `Shift`+click also moves it onto that line |

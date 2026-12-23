@@ -535,6 +535,15 @@ namespace SnapMeasure
                 cv.Undo(); cv.Selected = cv.Shapes[0]; got += cv.IsGray + "," + (cv.Shapes[0].Img == grayPic) + "|";
                 cv.Sel.Clear(); got += cv.IsGray + "," + (cv.Image == page);
                 check("Grayscale of a selected picture is a switch of its own", got, "True,True|False,True|True,True|False,True");
+                cv.Selected = cv.Shapes[0]; got = "";
+                foreach (string op in new[] { "rotcw", "fliph", "invert", "torn" })
+                {
+                    cv.ImageOp(op); got += cv.IsGray + ","; cv.ImageOp("gray"); Bitmap shown = cv.Shapes[0].Img; bool colour = false;
+                    for (int x = 0; x < shown.Width; x += 3) for (int y = 0; y < shown.Height; y += 3) { Color c = shown.GetPixel(x, y); colour |= Math.Abs(c.R - c.G) > 40; }
+                    got += colour + "|"; cv.Undo(); cv.Undo(); cv.Selected = cv.Shapes[0];
+                }
+                cv.Sel.Clear();
+                check("A gray picture that is turned or changed can still go back to colour", got, "True,True|True,True|True,True|True,True|");
 
                 cv.Undo(); cv.Selected = cv.Shapes[0]; got = "";
                 foreach (string op in new[] { "border", "shadow" })
@@ -1214,6 +1223,156 @@ namespace SnapMeasure
                     got += colours.TrueForAll(c => c.Visible) + "," + colours.Exists(c => c.Visible) + "," + flips + "|";
                 }
                 check("Quick colours: shown with room, hidden without, left alone when a shape is picked", got, "True,True,0|False,False,0|");
+            }
+        }
+
+        /// <summary>1.6 AutoCAD habits: window and crossing, base point, quick distance, centre snap, M2P and the length of a leader's level line.</summary>
+        static void V16Cad(Action<string, string, string> check)
+        {
+            using (Bitmap pic = Canvas.BlankImage(600, 400, Color.White))
+            using (EditorForm ed = new EditorForm(pic, "cad"))
+            {
+                ed.Show();
+                Canvas cv = ed.CanvasControl;
+                Application.DoEvents(); cv.Dpi = 1; cv.Zoom = 1; cv.Pan = new PointF(60, 60);
+                cv.SetLock(false); cv.SnapOn = true; cv.OrthoOn = false; cv.DynInput = true;
+                cv.Scale = new ScaleInfo { Unit = "mm", Upp = 2, Decimals = 0 };
+                Action<string, float, float, int, MouseButtons> raw = (n, x, y, clicks, button) => { Point pan = Point.Round(cv.Pan); cv.Pan = pan; Send(cv, n, new MouseEventArgs(button, clicks, (int)Math.Round(x + pan.X), (int)Math.Round(y + pan.Y), 0)); };      // whole pixels, so a click is exact
+                Action<string, float, float> mouse = (n, x, y) => raw(n, x, y, 1, MouseButtons.Left);
+                Action<float, float> click = (x, y) => { mouse("OnMouseMove", x, y); mouse("OnMouseDown", x, y); mouse("OnMouseMove", x + 1, y); mouse("OnMouseUp", x + 1, y); };
+                Action<float, float> second = (x, y) => { raw("OnMouseDown", x, y, 2, MouseButtons.Left); raw("OnMouseUp", x, y, 1, MouseButtons.Left); };      // the second half of a double-click
+                Action<Keys> key = k => Send(cv, "OnKeyDown", new KeyEventArgs(k));
+                Action<string> type = t => { foreach (char c in t) Send(cv, "OnKeyPress", new KeyPressEventArgs(c)); };
+                Action<bool> dirty = v => typeof(EditorForm).GetField("dirty", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(ed, v);
+                Action fresh = () => { cv.CurrentTool = Tool.Select; cv.Shapes.Clear(); cv.Sel.Clear(); };
+                Func<string> all = () => string.Join(" ", cv.Shapes.ConvertAll(s => Xy(s.Pts[0]) + "-" + Xy(s.Pts[1])).ToArray());
+                string got = "";
+
+                // window and crossing: 0 slanted line, 1 rectangle, 2 locked line, 3 hidden line
+                Mk(cv, Tool.Line, 100, 100, 300, 300); Mk(cv, Tool.Rect, 320, 100, 380, 160);
+                Mk(cv, Tool.Line, 330, 110, 370, 150).Locked = true; Mk(cv, Tool.Line, 330, 150, 370, 110).Hidden = true;
+                foreach (float[] b in new[] { new float[] { 90, 90, 390, 310 }, new float[] { 90, 90, 310, 290 }, new float[] { 310, 120, 390, 170 }, new float[] { 390, 170, 310, 90 }, new float[] { 290, 170, 210, 105 }, new float[] { 290, 260, 200, 240 }, new float[] { 350, 180, 330, 155 } })
+                {
+                    cv.Sel.Clear(); mouse("OnMouseMove", b[0], b[1]); mouse("OnMouseDown", b[0], b[1]); mouse("OnMouseMove", b[2], b[3]); got += cv.BoxSelect; mouse("OnMouseUp", b[2], b[3]);
+                    got += ":" + string.Join("", cv.Sel.ConvertAll(s => cv.Shapes.IndexOf(s).ToString()).ToArray()) + "|";
+                }
+                check("Box to the right: wholly inside; to the left: touched, not the empty corner of a slanted line; no locked or hidden shapes", got, "1:01|1:|1:|2:1|2:|2:0|2:1|");
+                got = "";
+                Shape dimOf = Mk(cv, Tool.Dimension, 100, 300, 200, 300, 150, 350), leader = Mk(cv, Tool.Leader, 300, 40, 300, 40, 200, 90);
+                leader.Text = "Text";
+                Shape cloudy = Mk(cv, Tool.Rect, 420, 250, 560, 350); cloudy.Dash = (int)LineStyle.Cloud; cloudy.Width = 4;
+                float outTo = 420; foreach (PointF p in Renderer.CloudOutline(cloudy)) outTo = Math.Min(outTo, p.X);
+                got += (outTo < 418) + "," + Canvas.BoxTakes(cloudy, new PointF(outTo + 1, 360), new PointF(400, 240)) + "," + Canvas.BoxTakes(cloudy, new PointF(419, 200), new PointF(600, 390)) + ",";
+                Shape tag = Mk(cv, Tool.Cloud, 100, 100, 200, 160, 320, 130), say = Mk(cv, Tool.Bubble, 100, 100, 200, 160, 150, 260); tag.Mode = (int)CloudCallout.TextBox; tag.Text = "A";
+                foreach (Shape q in new[] { tag, say }) got += Canvas.BoxTakes(q, new PointF(80, 80), new PointF(220, 180)) + "," + Canvas.BoxTakes(q, new PointF(400, 300), new PointF(q == tag ? 280 : 120, q == tag ? 100 : 220)) + ",";
+                Shape framed = Mk(cv, Tool.Text, 100, 100, 200, 140); framed.Text = "A"; framed.Width = 2;
+                got += Canvas.BoxTakes(framed, new PointF(97, 80), new PointF(300, 200)) + "," + Canvas.BoxTakes(framed, new PointF(90, 80), new PointF(300, 200)) + ",";
+                framed.Dash = (int)LineStyle.Cloud; framed.Width = 3;
+                got += Canvas.BoxTakes(framed, new PointF(88, 60), new PointF(300, 200)) + "," + Canvas.BoxTakes(framed, new PointF(70, 60), new PointF(300, 200)) + ",";
+                got += Canvas.BoxTakes(dimOf, new PointF(210, 360), new PointF(140, 340)) + "," + Canvas.BoxTakes(dimOf, new PointF(90, 290), new PointF(210, 320)) + ",";
+                got += Canvas.BoxTakes(leader, new PointF(215, 95), new PointF(195, 80)) + "," + Canvas.BoxTakes(leader, new PointF(280, 20), new PointF(500, 100));
+                check("Box: a cloud by its scallops and callout, a speech bubble with its tail, a text with its frame, a dimension by its drawn line, a leader by its arrow", got, "True,True,False,False,True,False,True,False,True,False,True,True,False,True,False");
+
+                // another window takes the mouse: the box and its hint go
+                int told = 0; EventHandler count = (s, e) => told++;
+                fresh(); mouse("OnMouseMove", 500, 350); mouse("OnMouseDown", 500, 350); mouse("OnMouseMove", 450, 300); cv.StateChanged += count; got = cv.BoxSelect + ",";
+                cv.Capture = false; Send(cv, "OnMouseCaptureChanged", EventArgs.Empty); cv.StateChanged -= count;
+                check("Box selection interrupted: the status bar is told", got + cv.BoxSelect + "," + (told > 0), "2,0,True");
+
+                // move: snapped base, exact target, one undo step, back to Select, a double-click on the target is one click
+                fresh(); cv.Scale.Upp = 2; Shape line = Mk(cv, Tool.Line, 100, 100, 200, 100); Mk(cv, Tool.Line, 300, 200, 400, 250); Shape held = Mk(cv, Tool.Line, 10, 10, 20, 20); held.Locked = true;
+                cv.Sel.Add(line); cv.Sel.Add(held);
+                int undo = cv.UndoCount;
+                cv.BeginBase(false); got = cv.CurrentTool + ",";
+                click(102, 101); second(102, 101); got += cv.Shapes.Count + "," + cv.CurrentTool + ",";
+                click(302, 201); second(302, 201);
+                got += all() + "|" + (cv.UndoCount - undo) + "," + cv.CurrentTool + "," + cv.IsEditingText + "," + cv.Sel.Count;
+                cv.Undo(); got += "|" + all();
+                check("Move from base point", got, "MoveBase,3,MoveBase,300,200-400,200 300,200-400,250 10,10-20,20|1,Select,False,2|100,100-200,100 300,200-400,250 10,10-20,20");
+
+                // typed distance, ortho; locked only
+                fresh(); cv.Selected = line = Mk(cv, Tool.Line, 100, 100, 200, 100);
+                cv.BeginBase(false); click(100, 100); mouse("OnMouseMove", 150, 100); type("100<90"); key(Keys.Enter); got = all();
+                cv.BeginBase(false); click(100, 50); cv.OrthoOn = true; click(180, 57); cv.OrthoOn = false; got += "|" + all();
+                line.Locked = true; cv.BeginBase(false); got += "|" + cv.CurrentTool;
+                check("Move by a typed distance, level under ORTHO, not when locked", got, "100,50-200,50|180,50-280,50|Select");
+
+                // copy: again and again, Ctrl+Z one by one, Esc keeps the selection; a locked shape gives free copies
+                cv.BeginBase(true); click(180, 50); click(180, 150); second(180, 150); click(180, 250); click(180, 350);
+                got = cv.Shapes.Count + "," + cv.CurrentTool + ","; cv.Undo(); got += cv.Shapes.Count + ","; click(300, 300); got += all();
+                key(Keys.Escape); got += "|" + cv.CurrentTool + "," + (cv.Selected == cv.Shapes[0]) + "," + cv.Shapes[0].Locked + cv.Shapes[1].Locked;
+                cv.Undo(); got += "," + cv.Shapes.Count;
+                cv.BeginBase(true); click(180, 50); raw("OnMouseDown", 200, 80, 1, MouseButtons.Right); raw("OnMouseUp", 200, 80, 1, MouseButtons.Right); got += "," + cv.CurrentTool + cv.Shapes.Count;
+                cv.SpaceTapped(); got += "," + cv.CurrentTool;
+                check("Copy from base point", got, "4,CopyBase,3,180,50-280,50 180,150-280,150 180,250-280,250 300,300-400,300|Select,True,TrueFalse,3,Select3,Line".Replace("Line", cv.CurrentTool == Tool.CopyBase ? "not a base tool" : cv.CurrentTool.ToString()));
+                fresh(); cv.SetLock(true); cv.Selected = Mk(cv, Tool.Line, 100, 100, 200, 100);
+                cv.BeginBase(true); click(100, 100); click(550, 100); key(Keys.Escape); got = all();
+                foreach (bool copy in new[] { false, true })
+                {
+                    fresh(); leader = Mk(cv, Tool.Leader, 300, 200, 300, 200, 200, 150); leader.Text = "Text"; cv.Selected = leader;
+                    cv.BeginBase(copy); click(200, 150); click(580, 20); key(Keys.Escape);
+                    Shape put = cv.Shapes[cv.Shapes.Count - 1]; RectangleF lies = ShapeOps.Bounds(put);
+                    got += "|" + cv.Shapes.Count + "," + (put.Pts[0].X - put.Pts[2].X) + "," + (put.Pts[0].Y - put.Pts[2].Y) + "," + (lies.Right <= 600.5f && lies.Top >= -0.5f && put.Pts[2].X > 250);
+                }
+                fresh(); cv.Selected = Mk(cv, Tool.Line, 100, 100, 200, 100); cv.SetLock(false);
+                using (Bitmap b = new Bitmap(cv.Width, cv.Height)) { cv.LoupeOn = false; cv.BeginBase(true); click(200, 100); mouse("OnMouseMove", 300, 300); cv.DrawToBitmap(b, new Rectangle(Point.Empty, b.Size)); PointF at = cv.ToScr(new PointF(250, 300)); got += "|" + (b.GetPixel((int)at.X, (int)at.Y).ToArgb() != Color.White.ToArgb()); key(Keys.Escape); }
+                check("Copy: stays inside the picture; the copy follows the pointer", got, "100,100-200,100 500,100-600,100|1,100,50,True|2,100,50,True|True");
+                fresh(); cv.SetLock(true); cv.Selected = Mk(cv, Tool.Line, 500, 100, 600, 100); undo = cv.UndoCount;
+                cv.BeginBase(true); click(500, 100); click(540, 100); got = cv.Shapes.Count + "," + (cv.UndoCount - undo) + "," + cv.CurrentTool + "|";
+                click(300, 100); click(300, 100); got += all(); key(Keys.Escape); cv.SetLock(false);
+                check("Copy: none exactly on top of the original or of another copy", got, "1,0,CopyBase|500,100-600,100 300,100-400,100");
+
+                // quick distance: nothing stays, F12 off or not
+                fresh(); undo = cv.UndoCount; dirty(false); cv.SnapOn = false;
+                key(Keys.D | Keys.Shift); got = cv.CurrentTool + ",";
+                click(100, 100); click(140, 70); second(140, 70); got += cv.MeasuredText + "|" + cv.MeasuredLength;
+                click(10, 10); got += "|" + (cv.MeasuredText == null); click(20, 10); key(Keys.Escape);
+                got += "|" + cv.CurrentTool + "," + (cv.MeasuredText == null) + "," + cv.Shapes.Count + "," + (cv.UndoCount - undo) + "," + ed.UnsavedWork;
+                check("Quick distance: measures and leaves nothing behind", got, "Dist,100 mm  |  ΔX 80  ΔY 60  ∠ " + (36.87).ToString("N1") + "°|100 mm|True|Select,True,0,0,False");
+                dirty(false);
+
+                // centre snap
+                cv.SnapOn = true; fresh();
+                Mk(cv, Tool.Arc, 100, 200, 150, 150, 200, 200); Mk(cv, Tool.Polygon, 300, 100, 390, 100, 300, 190); Mk(cv, Tool.PolyDraw, 400, 300, 490, 300, 400, 390); Mk(cv, Tool.Ellipse, 20, 300, 80, 340);
+                got = ""; cv.CurrentTool = Tool.Line;
+                foreach (PointF at in new[] { new PointF(152, 201), new PointF(331, 129), new PointF(431, 329), new PointF(52, 321) }) { click(at.X, at.Y); got += Xy(cv.creating.Pts[0]) + "|"; key(Keys.Escape); }
+                check("Snap to the centre of an arc, a closed outline and an oval; an open line has none", got, "150,200|330,130|431,329|50,320|");
+
+                // M2P: the first and the second point, for a line, a rectangle and an angle; the drawing goes on
+                fresh(); cv.SnapOn = false; cv.CurrentTool = Tool.Line;
+                cv.BeginM2P(); click(100, 100); click(200, 200); got = Xy(cv.creating.Pts[0]) + "," + cv.Shapes.Count + "," + cv.MidOfTwo + "|";
+                mouse("OnMouseMove", 300, 100); cv.BeginM2P(); click(300, 100); second(300, 100); click(400, 200); second(400, 200); got += all() + "|";
+                fresh(); cv.CurrentTool = Tool.Rect; cv.BeginM2P(); click(100, 100); click(200, 200); mouse("OnMouseMove", 300, 300); cv.BeginM2P(); click(300, 300); click(400, 340); got += all() + "|";
+                fresh(); cv.CurrentTool = Tool.Angle; click(100, 100); cv.BeginM2P(); click(200, 100); click(240, 100); click(220, 200); got += cv.Shapes.Count + ":" + Xy(cv.Shapes[0].Pts[1]) + "|";
+                fresh(); cv.Selected = Mk(cv, Tool.Line, 100, 100, 200, 100); cv.BeginBase(true); click(100, 100); cv.BeginM2P(); click(100, 200); click(100, 300); got += all();
+                // Dimension: the middle of a line is a point, not a click on that line; ORTHO leaves a picked middle where it is
+                fresh(); Mk(cv, Tool.Line, 100, 100, 300, 100); cv.CurrentTool = Tool.Dimension; cv.BeginM2P(); click(100, 100); click(300, 100); got += "|" + cv.Shapes.Count + ":" + (cv.creating == null ? "none" : Xy(cv.creating.Pts[0]));
+                fresh(); cv.CurrentTool = Tool.Line; cv.OrthoOn = true; click(100, 100); cv.BeginM2P(); click(200, 200); click(400, 220); cv.OrthoOn = false; got += "|" + all();
+                check("Mid between 2 points feeds the tool in use once", got, "150,150,0,0|150,150-350,150|150,150-350,320|1:220,100|100,100-200,100 100,250-200,250|1:200,100|100,100-300,210");
+                fresh(); cv.CurrentTool = Tool.Line; click(100, 100); mouse("OnMouseMove", 300, 200);
+                key(Keys.M); type("m"); key(Keys.D2); type("2"); key(Keys.P); type("p"); got = cv.Typed + "," + cv.CurrentTool; key(Keys.Enter); got += "," + cv.MidOfTwo;
+                key(Keys.Escape); got += "," + cv.MidOfTwo + "," + (cv.creating != null);
+                key(Keys.M); cv.MWaited(); got += "|" + cv.CurrentTool; cv.CurrentTool = Tool.Calibrate; cv.BeginM2P(); got += "," + cv.MidOfTwo;
+                fresh(); cv.CurrentTool = Tool.Line; click(100, 100); mouse("OnMouseMove", 300, 200);
+                key(Keys.M); type("m"); key(Keys.D2); type("2"); key(Keys.Back); type("12"); got += "|" + cv.Typed; key(Keys.Escape); key(Keys.Escape);
+                cv.SetLock(true); cv.BeginM2P(); click(100, 100); mouse("OnMouseMove", -40, 300); got += "|" + Xy(cv.M2PSecond); click(-40, 300); got += "|" + Xy(cv.creating.Pts[0]); key(Keys.Escape); cv.SetLock(false);
+                fresh(); cv.CurrentTool = Tool.Line; click(100, 100); mouse("OnMouseMove", 300, 200); key(Keys.M); type("m"); click(300, 200);
+                string quick = cv.CurrentTool + "," + cv.Shapes.Count + "," + (cv.creating == null ? "none" : cv.creating.Kind + " " + Xy(cv.creating.Pts[0])); key(Keys.Escape);
+                check("M and a quick click: the click is the first corner of the area", quick, "Area,0,Area 300,200");
+                check("m2p can be typed; Esc keeps the drawing; M alone is still Area", got, "m2p,Line,1,0,True|Area,0|12|0,300|50,200");
+
+                // the level piece of a leader
+                fresh(); leader = Mk(cv, Tool.Leader, 300, 200, 300, 200, 100, 100); leader.Text = "Text"; cv.Selected = leader;
+                PointF knob = Renderer.LeaderPath(leader)[1], end = Renderer.LeaderPath(leader)[2];
+                mouse("OnMouseMove", knob.X, knob.Y); mouse("OnMouseDown", knob.X, knob.Y); mouse("OnMouseMove", end.X - 80, 260); mouse("OnMouseUp", end.X - 80, 260);
+                Shape back = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(cv.Shapes))[0];
+                got = Math.Round(end.X - Renderer.LeaderPath(leader)[1].X) + "," + Math.Round(end.X - Renderer.LeaderPath(back)[1].X) + "," + (Renderer.LeaderPath(leader)[1].Y == knob.Y) + "," + Xy(leader.Pts[2]);
+                cv.Undo(); got += "," + (cv.Shapes[0].Landing == 0);
+                back.Landing = 30; cv.Shapes.Clear(); cv.Shapes.Add(back); cv.Selected = back; cv.ScaleSelection(2f); got += "," + back.Landing;
+                check("Leader: a knob sets the length of its level line; saved, undone and scaled", got, "80,80,True,100,100,True,60");
+                foreach (string q in new[] { "base point", "dist", "quick measure" }) got = (q == "base point" ? "" : got + "|") + ToolSearch.Match(ed.SearchEntries(), q, 9).ConvertAll(x => x.Name)[0];
+                check("Search finds the base point commands and Quick distance", got, "Move from base point|Quick distance|Quick distance");
+                dirty(false);
             }
         }
 
@@ -2270,6 +2429,14 @@ namespace SnapMeasure
                     got += s.LabelShow + s.Text + (asked.EndsWith("(measured: " + value + ");", StringComparison.Ordinal) ? "+" : " asked " + asked) +
                            (Measure.Rows(new List<Shape> { s }, cv.Scale, false)[0].Display == value ? "" : " list changed") + "|";
                 }
+                string none = "";
+                foreach (Shape s in new[] { Mk(cv, Tool.Area, 0, 0, 100, 0, 100, 100), Mk(cv, Tool.Radius, 0, 50, 50, 0, 100, 50) }) { s.Mode = s.Kind == ShapeKind.Area ? 3 : 5; cv.EditLabel(s); none += s.LabelShow + "," + s.Mode + "," + EditorForm.ShowIndex(s) + "|"; }
+                check("Show only this text also shows on an old label with Show: None", none, "2,0,3|2,7,6|");
+                Shape shut = Mk(cv, Tool.Dimension, 100, 100, 300, 250, 100, 100); shut.Locked = true; cv.SelectShape(shut);
+                cv.PushUndo(cv.Snapshot()); cv.Undo(); cv.SelectShape(cv.Shapes[cv.Shapes.Count - 1]); int undoBefore = cv.UndoCount;
+                ComboBox dirList = (ComboBox)typeof(EditorForm).GetField("cDimDir", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(ed);
+                dirList.SelectedIndex = 1;
+                check("Direction of a locked dimension: nothing changes, Redo stays", cv.Selected.DimDir + "," + (cv.UndoCount - undoBefore) + "," + cv.CanRedo + "," + cv.Styles[Tool.Dimension].DimDir + "," + dirList.SelectedIndex, "0,0,True,0,0");
                 cv.AskDimension = real;
                 Func<Shape, string> seen = s =>
                 {
@@ -3658,6 +3825,27 @@ namespace SnapMeasure
                 Shape pen = Mk(pv, Tool.Line, 170, 80, 230, 80); pen.Stroke = Color.Black; pen.Width = 24;
                 leak += shows(pen);
                 check("1.6 perspective keeps things hidden", leak, "True|0,0,0,0,0,0,0");
+
+                // the same for a picture pasted on top of an outside blur or pixelate; on top of an inside one it stays a picture
+                leak = "";
+                foreach (HighlightMode hm in new[] { HighlightMode.PixelateOutside, HighlightMode.BlurOutside, HighlightMode.Blur })
+                {
+                    pv.Image = Canvas.BlankImage(400, 300, Color.White);
+                    Shape far = Mk(pv, Tool.Highlight, 200, 150, 210, 155); far.Mode = (int)hm; far.Strength = 2; far.StrokeOpacity = 0;
+                    Shape pic = new Shape { Kind = ShapeKind.Image, FillOpacity = 100, Img = Canvas.BlankImage(100, 60, Color.White), Pts = { new PointF(150, 40), new PointF(250, 100) } };
+                    using (Graphics g = Graphics.FromImage(pic.Img)) for (int x = 0; x < 100; x += 8) g.FillRectangle(Brushes.Red, x, 0, 4, 60);
+                    pv.Shapes = new List<Shape> { far, pic };
+                    Func<int, int, int, bool> striped = (x0, x1, y) =>
+                    {
+                        int lo = 255, hi = 0;
+                        using (Bitmap b = pv.Flatten(null)) for (int x = x0; x < x1; x++) { int v = b.GetPixel(x, y).G; lo = Math.Min(lo, v); hi = Math.Max(hi, v); }
+                        return hi - lo > 20;
+                    };
+                    leak += striped(170, 230, 70) + ",";
+                    pv.PerspectiveApply(new[] { new PointF(180, 50), new PointF(220, 50), new PointF(220, 90), new PointF(180, 90) }, 900, 900, "mm");
+                    leak += striped(10, pv.Image.Width - 10, pv.Image.Height / 2) + "," + pv.Shapes.Exists(x => x.Kind == ShapeKind.Image) + "|";
+                }
+                check("1.6 perspective: an outside blur keeps hiding a picture pasted on top of it", leak, "False,False,False|False,False,False|True,True,True|");
 
                 // a line that crosses the horizon is cut, a measurement up there goes, the origin's numbers follow the unit, one undo brings all back
                 PointF[] steep = { new PointF(180, 150), new PointF(220, 150), new PointF(390, 290), new PointF(10, 290) };
@@ -5495,6 +5683,7 @@ namespace SnapMeasure
             Again(check, c => V16InLine(c));
             Again(check, c => V16DimAndLeader(c));
             Again(check, c => V16ShareAndBar(c));
+            Again(check, c => V16Cad(c));
             Again(check, c => V144Fixes(c, dir));
             Again(check, c => V144Switches(c));
             Again(check, c => V144Review(c, dir));
