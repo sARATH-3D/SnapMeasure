@@ -1746,7 +1746,6 @@ namespace SnapMeasure
             if (Message != null) Message(Lang.T("Origin is now X") + " " + Scale.Fmt(x) + " ; Y " + Scale.Fmt(y));
         }
 
-        /// <summary>"1250 ; 300", "1250 300" or "1250, 300" (the current culture's numbers, or invariant ones).</summary>
         void SetOriginLevel()
         {
             string t = AskText != null ? AskText(Lang.T("Z value of the origin in") + " " + Scale.Unit, Scale.OriginY.ToString("R", CultureInfo.CurrentCulture)) : null;
@@ -1760,6 +1759,7 @@ namespace SnapMeasure
             if (Message != null) Message(Lang.T("Level is now Z") + " " + Scale.Fmt(z));
         }
 
+        /// <summary>"1250 ; 300", "1250 300" or "1250, 300" (the current culture's numbers, or invariant ones).</summary>
         public static bool ParseXY(string t, out double x, out double y)
         {
             x = y = 0;

@@ -1,4 +1,4 @@
-#if SELFTEST
+﻿#if SELFTEST
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -50,6 +50,36 @@ namespace SnapMeasure
             File.WriteAllText(pj, File.ReadAllText(pj).Replace("kind=\"Text\"", "kind=\"FromTheFuture\""));
             using (EditorForm f = (EditorForm)EditorForm.FromProject(pj))
                 check("Unreadable shape is noticed", f.Lost + "|" + (f.ProjectPath == null), "1|True");
+
+            // 1.6: Ctrl+S after a change of format: somebody else's picture stays, this editor's own is written over
+            {
+                string qd = Path.Combine(dir, "quick");
+                if (Directory.Exists(qd)) Directory.Delete(qd, true);
+                Directory.CreateDirectory(qd);
+                string[] keys = { "SaveFolder", "FilePattern", "ImageFormat", "SaveProjectToo", "AskName" };
+                string[] was = Array.ConvertAll(keys, k => Settings.Get(k, k == "SaveProjectToo" ? "1" : ""));
+                Settings.Set("SaveFolder", qd); Settings.Set("FilePattern", "plan"); Settings.Set("ImageFormat", "png"); Settings.Set("SaveProjectToo", "0"); Settings.Set("AskName", "0");
+                File.WriteAllText(Path.Combine(qd, "plan.jpg"), "old");
+                using (EditorForm f = new EditorForm(Canvas.BlankImage(60, 40, Color.White), "t"))
+                    foreach (string format in new string[] { "png", "png", "bmp", "png", "jpg", "jpg" }) { Settings.Set("ImageFormat", format); f.QuickSave(); }
+                string[] files = Array.ConvertAll(Directory.GetFiles(qd), Path.GetFileName);
+                Array.Sort(files, StringComparer.Ordinal);
+                check("Ctrl+S in another format keeps a picture it did not save", string.Join(",", files) + "|" + (new FileInfo(Path.Combine(qd, "plan.jpg")).Length == 3), "plan (2).jpg,plan.bmp,plan.jpg,plan.png|True");
+                for (int i = 0; i < keys.Length; i++) Settings.Set(keys[i], was[i]);
+            }
+
+            // 1.6: SnapMeasure running as administrator: its lock refuses us, which means "already running", not an error
+            {
+                var only = new System.Security.AccessControl.MutexSecurity();
+                only.AddAccessRule(new System.Security.AccessControl.MutexAccessRule(new System.Security.Principal.SecurityIdentifier("S-1-5-18"),
+                    System.Security.AccessControl.MutexRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+                string name = "SnapMeasure.SelfTest." + Guid.NewGuid().ToString("N");
+                bool made, first, free;
+                using (Mutex admin = new Mutex(true, name, out made, only))
+                using (Mutex m = Program.OnlyOne(name, out first))
+                using (Program.OnlyOne(name + "b", out free))
+                    check("An administrator's SnapMeasure counts as already running", (m == null) + "|" + first + "|" + free, "True|False|True");
+            }
 
             // 4: crop or rotate alone is unsaved work; a fresh capture is not
             using (EditorForm f = new EditorForm(Canvas.BlankImage(60, 40, Color.White), "t"))

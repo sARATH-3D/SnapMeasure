@@ -309,9 +309,9 @@ namespace SnapMeasure
 
         /// <summary>Coordinates of p from the origin o, Y up (like CAD).</summary>
         public string Coord(PointF p, PointF o) { return "X " + Fmt(CoordX(p, o)) + "   Y " + Fmt(CoordY(p, o)) + (Unit == "px" ? " px" : " " + Unit); }
-        /// <summary>Real X / Y of p: from the origin o (Y up, like CAD), plus the origin's own coordinates.</summary>
         /// <summary>Elevation: only the height from the origin (the origin's second number is its own level).</summary>
         public string Level(PointF p, PointF o) { return "Z " + Fmt(CoordY(p, o)) + (Unit == "px" ? " px" : " " + Unit); }
+        /// <summary>Real X / Y of p: from the origin o (Y up, like CAD), plus the origin's own coordinates.</summary>
         public double CoordX(PointF p, PointF o) { return (p.X - o.X) * Upp + OriginX; }
         public double CoordY(PointF p, PointF o) { return (o.Y - p.Y) * Upp + OriginY; }
         public string Area(double px2) { return Fmt(px2 * Upp * Upp) + " " + Unit + "²"; }

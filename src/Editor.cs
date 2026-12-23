@@ -3800,6 +3800,8 @@ namespace SnapMeasure
                 }
                 // saving the same editor again overwrites its own files instead of piling up copies
                 string b = quickBase != null && Path.GetDirectoryName(quickBase) == dir ? quickBase : Output.UniqueBase(dir, name, ext, proj);
+                // the format was changed since: a picture of that name this editor did not save is somebody else's
+                if (File.Exists(Output.LongPath(b + "." + ext)) && !quickFiles.Contains(b + "." + ext)) b = Output.UniqueBase(dir, Path.GetFileName(b), ext, proj);
                 // the project first: a picture that is refused must not cost the work. Its name is kept, so the
                 // next try writes over it
                 if (proj)
@@ -3808,7 +3810,7 @@ namespace SnapMeasure
                     SaveTo(b + ".snapm"); quickBase = b;
                 }
                 SaveTo(b + "." + ext, !proj);            // with a project too, only that one is a "recent file"
-                quickBase = b;
+                quickBase = b; quickFiles.Add(b + "." + ext);
                 bool pathCopied = Output.CopyPath && App.TrySetClipboardText(b + "." + ext);
                 Text = "SnapMeasure – " + Path.GetFileName(b + "." + ext);
                 Flash("Saved " + Path.GetFileName(b) + "." + ext + (proj ? " + .snapm" : "") + " in " + dir + (pathCopied ? "  (path copied)" : ""));
@@ -3849,6 +3851,7 @@ namespace SnapMeasure
         }
 
         string quickBase;
+        readonly HashSet<string> quickFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);      // the pictures Ctrl+S wrote here
         string projectPath;      // the .snapm this editor was opened from (Ctrl+S saves over it)
         readonly DateTime captureTime = DateTime.Now;
         string captureTitle;

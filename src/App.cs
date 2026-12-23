@@ -83,7 +83,7 @@ namespace SnapMeasure
             App.QuietStart = atStartup;
 
             bool first;
-            using (Mutex m = new Mutex(true, "SnapMeasure.SingleInstance.v1", out first))
+            using (Mutex m = OnlyOne("SnapMeasure.SingleInstance.v1", out first))
             {
                 if (!first)
                 {
@@ -103,6 +103,14 @@ namespace SnapMeasure
                 foreach (string a in args) App.OpenFile(a);
                 Application.Run(tray);
             }
+        }
+
+        /// <summary>The lock that says SnapMeasure is running. A copy started as administrator may refuse us its lock (null):
+        /// it is running then, too.</summary>
+        internal static Mutex OnlyOne(string name, out bool first)
+        {
+            try { return new Mutex(true, name, out first); }
+            catch (UnauthorizedAccessException) { first = false; return null; }
         }
 
         /// <summary>Multicore JIT: Windows remembers which code the app needed last time and compiles it on a
