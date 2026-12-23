@@ -2626,7 +2626,7 @@ namespace SnapMeasure
             else if (cv.Sel.Count > 0)
             {
                 // quick changes in a row are one undo step, unless an undo or another edit came in between
-                if ((DateTime.Now - lastStyleUndo).TotalMilliseconds > 800 || cv.LastStep != styleStep) { cv.PushUndo(cv.Snapshot()); styleStep = cv.LastStep; }
+                if ((DateTime.Now - lastStyleUndo).TotalMilliseconds > 800 || cv.LastStep != styleStep || cv.CanRedo) { cv.PushUndo(cv.Snapshot()); styleStep = cv.LastStep; }
                 lastStyleUndo = DateTime.Now;
                 List<Shape> targets = new List<Shape>(cv.Sel);
                 // markers: a style change applies to every marker of the same series (numbers or letters);

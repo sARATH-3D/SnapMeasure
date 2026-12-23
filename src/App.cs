@@ -72,6 +72,7 @@ namespace SnapMeasure
             Settings.Load();
             Recent.MoveOld(Path.GetDirectoryName(Settings.FilePath));
             Theme.Init();
+            Theme.FollowWindows();
             try { StartJitProfile(); } catch { }
             App.TidyPaintCopies();
 

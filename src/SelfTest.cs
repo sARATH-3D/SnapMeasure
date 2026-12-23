@@ -368,6 +368,16 @@ namespace SnapMeasure
                         if (off > 6) wrong += form + " " + op + " " + off + "; ";       // a few points lie on the edge itself
                     }
             check("A blur with an opening covers the same part after rotate, mirror and border", wrong, "");
+            // turning only the focus (Align, green knob), from an angle it already has: its openings turn along
+            Shape was = new Shape { Kind = ShapeKind.Highlight, Mode = (int)HighlightMode.Blur, Angle = 20 };
+            was.Pts.AddRange(new[] { new PointF(40, 40), new PointF(180, 140) });
+            was.Holes = new List<List<PointF>> { new List<PointF> { new PointF(85, 80), new PointF(110, 80), new PointF(110, 105) } };
+            PointF mid = ShapeOps.Center(was), pivot = new PointF(40, 40);
+            Shape knob = was.Clone(), aligned = was.Clone();
+            ShapeOps.DragHandle(knob, was, new Handle(PointF.Empty, HKind.Rotate, 0), new PointF(mid.X + 100, mid.Y), false);
+            Canvas.Turn(aligned, pivot, 30);
+            Func<Shape, PointF, float, bool> along = (s, at, deg) => { for (int i = 0; i < 3; i++) if (Geo.Dist(s.Holes[0][i], Geo.Rot(was.Holes[0][i], at, deg)) > 0.01f) return false; return true; };
+            check("Openings turn with a focus (knob, Align)", along(knob, mid, 70) + "," + along(aligned, pivot, 30) + "," + knob.Angle.ToString("0") + "," + aligned.Angle.ToString("0"), "True,True,90,50");
             using (EditorForm f = new EditorForm(Canvas.BlankImage(200, 150, Color.White), "steps"))
             {
                 Canvas cv = f.CanvasControl;
@@ -391,6 +401,9 @@ namespace SnapMeasure
                 style.Invoke(f, new object[] { (Action<Shape>)(x => x.Width = 9) });
                 cv.Undo();
                 check("Style: quick changes are one step, but not across an undo", got + "|" + cv.Shapes[0].Width, "1|2|2");
+                Action<float> width = w => { cv.Selected = cv.Shapes[0]; style.Invoke(f, new object[] { (Action<Shape>)(x => x.Width = w) }); };
+                width(5); cv.Nudge(3, 0); cv.Undo(); width(9); cv.Redo();
+                check("Style: a change after an undone move clears Redo", cv.Shapes[0].Width.ToString(), "9");
             }
         }
 
@@ -2650,6 +2663,27 @@ namespace SnapMeasure
                 pv.BeginAlign(rail, new PointF(500, 100)); t7 += "," + pv.Aligning;       // locked
                 pv.BeginAlign(crate, new PointF(500, 100)); pv.CurrentTool = Tool.Line; t7 += "," + pv.Aligning + "," + (pv.UndoCount - steps); pv.CurrentTool = Tool.Select;
                 check("1.6 align parallel and touching", System.Text.RegularExpressions.Regex.Replace(t7, @"\|\d+,(?=False)", "|"), "True|True,True,True,True,False|parallel 0|220|parallel 0 100|False,False,0");
+                // a blur too: right-click inside it, beside a round opening (which is no side); an oval blur has no side; a blur's edge can be followed
+                string alignedBlur = "";
+                foreach (HighlightForm form in new[] { HighlightForm.Rectangle, HighlightForm.Rounded, HighlightForm.Perimeter, HighlightForm.Ellipse })
+                {
+                    pv.Shapes = new List<Shape> { rail }; pv.Sel.Clear();
+                    Shape blur = new Shape { Kind = ShapeKind.Highlight, Mode = (int)HighlightMode.Blur, Form = (int)form, Strength = 2 };
+                    blur.Pts.AddRange(form == HighlightForm.Perimeter ? new[] { new PointF(100, 100), new PointF(300, 100), new PointF(300, 250), new PointF(100, 250) } : new[] { new PointF(100, 100), new PointF(300, 250) });
+                    blur.Holes = new List<List<PointF>> { new List<PointF>() };
+                    for (int i = 0; i < 48; i++) blur.Holes[0].Add(Geo.Rot(new PointF(240, 175), new PointF(200, 175), i * 7.5f));
+                    pv.Shapes.Add(blur);
+                    pv.BeginAlign(blur, new PointF(243, 178)); alignedBlur += pv.Aligning;
+                    if (!pv.Aligning) continue;
+                    pv.AlignClick(new PointF(510, 235), false);
+                    PointF mid = form == HighlightForm.Perimeter ? Geo.Centroid(blur.Pts) : ShapeOps.Center(blur);
+                    double deg = form == HighlightForm.Perimeter ? Math.Atan2(blur.Pts[1].Y - blur.Pts[0].Y, blur.Pts[1].X - blur.Pts[0].X) * 180 / Math.PI : blur.Angle;
+                    alignedBlur += deg.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + (Geo.Dist(Geo.Centroid(blur.Holes[0]), mid) < 0.5f) + "|";
+                }
+                Shape chase = Mk(pv, Tool.Line, 30, 300, 80, 330);
+                pv.BeginAlign(chase, new PointF(55, 315)); pv.AlignClick(new PointF(200, 100), false); alignedBlur += "," + pv.Aligning;     // the oval's top is a curve
+                pv.Shapes[1].Form = (int)HighlightForm.Rectangle; pv.AlignClick(new PointF(200, 100), false); alignedBlur += "," + pv.Aligning + Math.Round(chase.Pts[1].Y - chase.Pts[0].Y);
+                check("1.6 align a blur, and to a blur", alignedBlur, "True-7.3True|True-7.3True|True-7.3True|False,True,False0");
                 // a line at the picture's edge: the shape may stick out, but its side stays on the line
                 bool lockWas = pv.LockInside; pv.LockInside = true;
                 float edgeX = pv.Image.Width - 5;
@@ -3924,6 +3958,39 @@ namespace SnapMeasure
                 // protractor at 315°: inside 45°, other side 315° (it showed 45° for both)
                 double inside = ProtractorOverlay.Inside(315);
                 check("Protractor other side past 180°", inside.ToString("0.0", CultureInfo.InvariantCulture) + "|" + (360 - inside).ToString("0.0", CultureInfo.InvariantCulture), "45.0|315.0");
+
+                // the on-screen ruler: nothing it draws falls outside its window (upright or short, the readout is wider); the length commands mean screen pixels
+                System.Reflection.BindingFlags inside2 = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                string ruled = "";
+                using (RulerOverlay ro = new RulerOverlay(new Point(500, 400)))
+                {
+                    typeof(LayeredOverlay).GetField("k", inside2).SetValue(ro, 1.5f);
+                    typeof(RulerOverlay).GetField("thick", inside2).SetValue(ro, 96f);
+                    typeof(RulerOverlay).GetField("pivot", inside2).SetValue(ro, new PointF(400, 500));
+                    Action<string, object> call = (n, v) => typeof(RulerOverlay).GetMethod(n, inside2).Invoke(ro, new[] { v });
+                    foreach (int turn in new[] { 0, -90, -37 })
+                        foreach (float px in new[] { 300f, 120f })
+                        {
+                            typeof(RulerOverlay).GetField("ang", inside2).SetValue(ro, (double)turn);
+                            typeof(RulerOverlay).GetField("len", inside2).SetValue(ro, px);
+                            typeof(RulerOverlay).GetField("mark", inside2).SetValue(ro, px / 2);
+                            Rectangle win = (Rectangle)typeof(RulerOverlay).GetMethod("ComputeBounds", inside2).Invoke(ro, null);
+                            using (Bitmap rb = new Bitmap(1000, 700, PixelFormat.Format32bppArgb))
+                            {
+                                using (Graphics rg = Graphics.FromImage(rb)) { rg.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit; call("Render", rg); rg.SetClip(win); rg.Clear(Color.Transparent); }
+                                int outside = 0;
+                                for (int y = 0; y < 700; y += 2) for (int x = 0; x < 1000; x++) if (rb.GetPixel(x, y).A > 0) outside++;
+                                ruled += outside + ",";
+                            }
+                        }
+                    typeof(RulerOverlay).GetMethod("SetLen", inside2).Invoke(ro, new object[] { 600f });
+                    ruled += typeof(RulerOverlay).GetField("len", inside2).GetValue(ro);
+                }
+                check("On-screen ruler: all of it inside its window, length in screen pixels", ruled, "0,0,0,0,0,0,600");
+                // two monitors, the main one 353 px below the top of the other: the size label stays on the monitor of the area
+                Rectangle second = new Rectangle(1440, 353, 2560, 1440);
+                check("Capture size label stays on its monitor", RegionSelector.LabelAt(new Rectangle(1440, 353, 2560, 1400), 200, second, 1f) + "|" + RegionSelector.LabelAt(new Rectangle(3950, 600, 40, 40), 200, second, 1f).Location,
+                      "{X=1440,Y=357,Width=200,Height=26}|{X=3800,Y=572}");
 
                 // the Korean table loads and translates, keys in brackets kept; English stays as written
                 string was = SnapMeasure.Settings.Get("Language", "en");

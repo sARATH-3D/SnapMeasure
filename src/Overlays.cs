@@ -129,10 +129,15 @@ namespace SnapMeasure
 
         protected static Font F(float px, bool bold) { return Renderer.GetFont(px, bold); }
 
-        protected static void Pill(Graphics g, string t, PointF c, Font f, Color back, Color fore)
+        protected static RectangleF PillRect(Graphics g, string t, PointF c, Font f)
         {
             SizeF sz = g.MeasureString(t, f);
-            RectangleF r = new RectangleF(c.X - sz.Width / 2f - 6, c.Y - sz.Height / 2f - 2, sz.Width + 12, sz.Height + 4);
+            return new RectangleF(c.X - sz.Width / 2f - 6, c.Y - sz.Height / 2f - 2, sz.Width + 12, sz.Height + 4);
+        }
+
+        protected static void Pill(Graphics g, string t, PointF c, Font f, Color back, Color fore)
+        {
+            RectangleF r = PillRect(g, t, c, f);
             using (GraphicsPath gp = new GraphicsPath())
             {
                 float d = r.Height;
@@ -270,7 +275,7 @@ namespace SnapMeasure
         protected override void MoveBy(float dx, float dy) { pivot = new PointF(pivot.X + dx, pivot.Y + dy); }
 
         void SetAngle(double a) { ang = a; Redraw(); }
-        void SetLen(float px) { len = px * k; mark = Math.Min(mark, len); Redraw(); }
+        void SetLen(float px) { len = px; mark = Math.Min(mark, len); Redraw(); }
 
         PointF MarkPt { get { return At(mark, 0); } }
         bool OnMark(PointF m)
@@ -328,8 +333,14 @@ namespace SnapMeasure
             float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
             foreach (PointF p in c) { x0 = Math.Min(x0, p.X); y0 = Math.Min(y0, p.Y); x1 = Math.Max(x1, p.X); y1 = Math.Max(y1, p.Y); }
             int m = (int)(14 * k);
-            return Rectangle.FromLTRB((int)Math.Floor(x0) - m, (int)Math.Floor(y0) - m, (int)Math.Ceiling(x1) + m, (int)Math.Ceiling(y1) + m);
+            // the readout always lies level: on an upright or short ruler it is wider than the ruler
+            RectangleF t = RectangleF.Inflate(PillRect(Renderer.MeasureG, Readout, ReadoutAt, F(12f * k, true)), 4, 4);
+            return Rectangle.Union(Rectangle.FromLTRB((int)Math.Floor(x0) - m, (int)Math.Floor(y0) - m, (int)Math.Ceiling(x1) + m, (int)Math.Ceiling(y1) + m), Rectangle.Ceiling(t));
         }
+
+        /// <summary>Angle, red-marker distance and ruler length, in the middle of the ruler.</summary>
+        string Readout { get { return "∠ " + ShownAngle.ToString("0.0", Cc) + "°    ▼ " + Len(mark) + "    L " + Len(len); } }
+        PointF ReadoutAt { get { return At(len / 2f, thick * 0.74f); } }
 
         protected override void Render(Graphics g)
         {
@@ -385,9 +396,7 @@ namespace SnapMeasure
             }
             g.Restore(st);
 
-            // readout in the middle: angle, red-marker distance, ruler length
-            string t = "∠ " + ShownAngle.ToString("0.0", Cc) + "°    ▼ " + Len(mark) + "    L " + Len(len);
-            Pill(g, t, At(len / 2f, thick * 0.74f), F(12f * k, true), Color.FromArgb(225, 35, 35, 35), Color.White);
+            Pill(g, Readout, ReadoutAt, F(12f * k, true), Color.FromArgb(225, 35, 35, 35), Color.White);
 
             // pivot (red) and rotate knob (green)
             PointF pv = At(0, 0);

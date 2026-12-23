@@ -80,6 +80,12 @@ namespace SnapMeasure
             Init();
         }
 
+        /// <summary>"Same as Windows": Windows changed between light and dark while the program runs.</summary>
+        public static void FollowWindows()
+        {
+            Microsoft.Win32.SystemEvents.UserPreferenceChanged += (s, e) => { if (Mode == "Auto" && WindowsIsDark() != Dark) Reset(); };
+        }
+
         /// <summary>Menus, tool bars and status bars of the whole program draw with the dark renderer (or the normal one).</summary>
         public static void Init()
         {

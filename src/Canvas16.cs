@@ -301,7 +301,7 @@ namespace SnapMeasure
                 {
                     p.Flatten(null, flat);
                     List<PointF> r = new List<PointF>(p.PathPoints);
-                    if (r.Count > 3 && Geo.Dist(r[0], r[r.Count - 1]) < 0.01f) r.RemoveAt(r.Count - 1);
+                    if (r.Count > 3 && Geo.Dist(r[0], r[r.Count - 1]) < 0.1f) r.RemoveAt(r.Count - 1);
                     return r;
                 }
             }
@@ -601,18 +601,35 @@ namespace SnapMeasure
 
         static bool CanAlign(Shape s)
         {
-            return s != null && !s.Locked && !IsFillShape(s) && (s.Kind == ShapeKind.Line || s.Kind == ShapeKind.Arrow || s.Kind == ShapeKind.Rect ||
-                   (s.IsPoly && s.Kind != ShapeKind.Highlight)) && Segments(s).Count > 0;
+            float any = float.MaxValue;
+            return s != null && !s.Locked && !IsFillShape(s) && (s.Kind == ShapeKind.Line || s.Kind == ShapeKind.Arrow || s.Kind == ShapeKind.Rect || s.Kind == ShapeKind.Highlight || s.IsPoly) &&
+                   s.Pts.Count > 0 && NearestSide(s, s.Pts[0], ref any) != null;
+        }
+
+        /// <summary>Whether e is one of the short pieces of a curve: it runs on smoothly at both ends and is no longer than the pieces beside it.</summary>
+        static bool OnCurve(List<PointF[]> all, PointF[] e)
+        {
+            PointF[] a = all.Find(x => x[1] == e[0]), b = all.Find(x => x[0] == e[1]);
+            if (a == null || b == null || Geo.Dist(e[0], e[1]) > 3f * Math.Max(Geo.Dist(a[0], a[1]), Geo.Dist(b[0], b[1]))) return false;
+            foreach (PointF[] n in new[] { a, b })
+            {
+                double ux = e[1].X - e[0].X, uy = e[1].Y - e[0].Y, vx = n[1].X - n[0].X, vy = n[1].Y - n[0].Y;
+                if (Math.Abs(Math.Atan2(ux * vy - uy * vx, ux * vx + uy * vy)) > 25 * Math.PI / 180) return false;
+            }
+            return true;
         }
 
         /// <summary>The straight side of s nearest to p (not shorter than a pixel), or null.</summary>
         static PointF[] NearestSide(Shape s, PointF p, ref float reach)
         {
             PointF[] best = null;
-            foreach (PointF[] e in Segments(s))
+            List<PointF[]> all = Segments(s);
+            List<PointF> o = s.Kind == ShapeKind.Highlight ? ClosedOutline(s) : null;      // a focus gives no snap lines, but it has sides
+            for (int i = 0; o != null && i < o.Count; i++) all.Add(new[] { o[i], o[(i + 1) % o.Count] });
+            foreach (PointF[] e in all)
             {
                 float d = Geo.SegDist(p, e[0], e[1]);
-                if (d > reach || Geo.Dist(e[0], e[1]) < 1f) continue;
+                if (d > reach || Geo.Dist(e[0], e[1]) < 1f || ((o != null || s.Holes != null) && OnCurve(all, e))) continue;
                 reach = d; best = e;
             }
             return best;
@@ -670,12 +687,10 @@ namespace SnapMeasure
             FireDoc(); FireSel(); Invalidate();
         }
 
-        static void Turn(Shape s, PointF pivot, float deg)
+        internal static void Turn(Shape s, PointF pivot, float deg)
         {
-            if (!s.Rotatable) { s.MapPoints(p => Geo.Rot(p, pivot, deg)); return; }
-            PointF c = ShapeOps.Center(s), n = Geo.Rot(c, pivot, deg);      // a box keeps its corners and has an angle of its own
-            s.Offset(n.X - c.X, n.Y - c.Y);
-            s.Angle = Geo.NormAngle(s.Angle + deg);
+            if (s.Rotatable) ShapeOps.Transform(s, p => Geo.Rot(p, pivot, deg), deg, false);      // a box keeps its corners and has an angle of its own
+            else s.MapPoints(p => Geo.Rot(p, pivot, deg));
         }
 
         void DrawAlign(Graphics g)

@@ -3134,14 +3134,10 @@ namespace SnapMeasure
                         float ang = (float)(Math.Atan2(p.Y - c.Y, p.X - c.X) * 180.0 / Math.PI) + 90f;
                         if (shift) ang = (float)(Math.Round(ang / 15.0) * 15.0);
                         ang = Geo.NormAngle(ang);
-                        if (orig.Rotatable) s.Angle = ang;
-                        else
-                        {
-                            for (int i = 0; i < s.Pts.Count; i++) s.Pts[i] = Geo.Rot(orig.Pts[i], c, ang);
-                            if (orig.Holes != null && s.Holes != null)
-                                for (int h2 = 0; h2 < orig.Holes.Count && h2 < s.Holes.Count; h2++)
-                                    for (int i = 0; i < orig.Holes[h2].Count && i < s.Holes[h2].Count; i++) s.Holes[h2][i] = Geo.Rot(orig.Holes[h2][i], c, ang);
-                        }
+                        float by = ang;
+                        if (orig.Rotatable) { s.Angle = ang; by = ang - orig.Angle; }
+                        else for (int i = 0; i < s.Pts.Count; i++) s.Pts[i] = Geo.Rot(orig.Pts[i], c, ang);
+                        if (orig.Holes != null) s.Holes = orig.Holes.ConvertAll(o => o.ConvertAll(q => Geo.Rot(q, c, by)));      // the openings turn along
                         break;
                     }
                 case HKind.Box:

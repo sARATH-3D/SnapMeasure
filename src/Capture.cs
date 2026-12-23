@@ -130,14 +130,29 @@ namespace SnapMeasure
             return b;
         }
 
-        /// <summary>Freeze all screens, let the user drag a region or click a window. Returns null on cancel.</summary>
-        public static Bitmap SelectRegion(out Rectangle screenRect)
+        /// <summary>The monitor under p, in the coordinates of an overlay that spans vs (all monitors: those of different sizes leave parts no screen shows).</summary>
+        internal static Rectangle MonitorIn(Rectangle vs, Point p)
         {
-            string title;
-            return SelectRegion(out screenRect, out title);
+            Rectangle all = new Rectangle(0, 0, vs.Width, vs.Height), s = all;
+            try { s = Screen.FromPoint(new Point(p.X + vs.X, p.Y + vs.Y)).Bounds; s.Offset(-vs.X, -vs.Y); s.Intersect(all); }
+            catch (Exception) { }
+            return s.Width > 0 && s.Height > 0 ? s : all;
         }
 
-        /// <summary>As above; 'title' = the app / window that was captured (like Greenshot), for the file name.</summary>
+        /// <summary>A box of w × h beside the pointer, on its other side where there is no room, always fully on that monitor.</summary>
+        internal static Rectangle BesidePointer(Rectangle vs, Point p, int w, int h, int gap)
+        {
+            Rectangle area = MonitorIn(vs, p);
+            int x = p.X + gap, y = p.Y + gap;
+            if (x + w > area.Right) x = p.X - gap - w;
+            if (y + h > area.Bottom) y = p.Y - gap - h;
+            x = Math.Max(area.X, Math.Min(x, Math.Max(area.X, area.Right - w)));
+            y = Math.Max(area.Y, Math.Min(y, Math.Max(area.Y, area.Bottom - h)));
+            return new Rectangle(x, y, w, h);
+        }
+
+        /// <summary>Freeze all screens, let the user drag a region or click a window. Returns null on cancel.
+        /// 'title' = the app / window that was captured (like Greenshot), for the file name.</summary>
         public static Bitmap SelectRegion(out Rectangle screenRect, out string title)
         {
             screenRect = Rectangle.Empty;
@@ -280,25 +295,7 @@ namespace SnapMeasure
 
         Rectangle MagRect()
         {
-            int z = Zoom, w = 15 * z, h = 15 * z + (int)(40 * k), gap = (int)(24 * k);
-            // the overlay spans every monitor; keep the magnifier on the monitor under the pointer
-            // (monitors of different sizes leave parts of the overlay that no screen shows)
-            Rectangle area = new Rectangle(0, 0, ClientSize.Width, ClientSize.Height);
-            try
-            {
-                Rectangle s = Screen.FromPoint(new Point(cur.X + vs.X, cur.Y + vs.Y)).Bounds;
-                s.Offset(-vs.X, -vs.Y);
-                s.Intersect(area);
-                if (s.Width > 0 && s.Height > 0) area = s;
-            }
-            catch (Exception) { }
-            int x = cur.X + gap, y = cur.Y + gap;
-            if (x + w > area.Right) x = cur.X - gap - w;
-            if (y + h > area.Bottom) y = cur.Y - gap - h;
-            // keep it fully on that screen (e.g. a tiny screen or the cursor in a corner)
-            x = Math.Max(area.X, Math.Min(x, Math.Max(area.X, area.Right - w)));
-            y = Math.Max(area.Y, Math.Min(y, Math.Max(area.Y, area.Bottom - h)));
-            return new Rectangle(x, y, w, h);
+            return ScreenCapture.BesidePointer(vs, cur, 15 * Zoom, 15 * Zoom + (int)(40 * k), (int)(24 * k));
         }
 
         string LabelText(Rectangle r) { return r.Width + " × " + r.Height + " px" + (dragging ? "" : "   (" + clickHint + ")"); }
@@ -307,18 +304,15 @@ namespace SnapMeasure
         /// kept on the monitor the area starts on.</summary>
         Rectangle LabelRect(Rectangle r)
         {
-            int hh = (int)(26 * k), y = r.Y - hh - (int)(2 * k);
-            if (y < 0) y = r.Y + (int)(4 * k);
-            int w = TextRenderer.MeasureText(LabelText(r), font).Width + 12;
-            int x = r.X;
-            try
-            {
-                Rectangle s = Screen.FromPoint(new Point(r.X + vs.X, r.Y + vs.Y)).Bounds;
-                s.Offset(-vs.X, -vs.Y);
-                x = Math.Max(s.Left, Math.Min(x, s.Right - w));
-            }
-            catch (Exception) { }
-            return new Rectangle(x, y, w, hh);
+            return LabelAt(r, TextRenderer.MeasureText(LabelText(r), font).Width + 12, ScreenCapture.MonitorIn(vs, r.Location), k);
+        }
+
+        /// <summary>Above the area, or inside it when it starts at the top of its monitor (which may lie below the top of the overlay).</summary>
+        internal static Rectangle LabelAt(Rectangle r, int w, Rectangle monitor, float k)
+        {
+            int h = (int)(26 * k), y = r.Y - h - (int)(2 * k);
+            if (y < monitor.Top) y = r.Y + (int)(4 * k);
+            return new Rectangle(Math.Max(monitor.Left, Math.Min(r.X, monitor.Right - w)), y, w, h);
         }
 
         void Dirty()
@@ -539,22 +533,7 @@ namespace SnapMeasure
 
         Rectangle PanelRect()
         {
-            int z = Zoom, w = Math.Max(Cells * z, (int)(230 * k)), h = Cells * z + (int)(104 * k), gap = (int)(26 * k);
-            Rectangle area = new Rectangle(0, 0, ClientSize.Width, ClientSize.Height);
-            try
-            {
-                Rectangle s = Screen.FromPoint(new Point(cur.X + vs.X, cur.Y + vs.Y)).Bounds;
-                s.Offset(-vs.X, -vs.Y);
-                s.Intersect(area);
-                if (s.Width > 0 && s.Height > 0) area = s;
-            }
-            catch (Exception) { }
-            int x = cur.X + gap, y = cur.Y + gap;
-            if (x + w > area.Right) x = cur.X - gap - w;
-            if (y + h > area.Bottom) y = cur.Y - gap - h;
-            x = Math.Max(area.X, Math.Min(x, Math.Max(area.X, area.Right - w)));
-            y = Math.Max(area.Y, Math.Min(y, Math.Max(area.Y, area.Bottom - h)));
-            return new Rectangle(x, y, w, h);
+            return ScreenCapture.BesidePointer(vs, cur, Math.Max(Cells * Zoom, (int)(230 * k)), Cells * Zoom + (int)(104 * k), (int)(26 * k));
         }
 
         void Dirty()

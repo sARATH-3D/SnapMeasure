@@ -36,13 +36,15 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
 * **Chain dimensions:** with the Dimension tool, right-click → Chain dimensions. Each one starts where the last ended.
 * **Offset:** right-click an area, polygon, line, rectangle, oval, arc, circle, cloud or focus → Offset… for a parallel copy (negative = inside).
 * **Subtract:** select an area, polygon or focus and one or more closed shapes inside it → right-click → Subtract inner shapes.
-* **Align parallel:** right-click a side of a line, polyline, polygon, area or rectangle → Align parallel to…, then click a line or side of another shape. The shape turns until the two are parallel; `Shift`+click also moves it onto that line.
+* **Align parallel:** right-click a side of a line, polyline, polygon, area, rectangle or focus → Align parallel to…, then click a line or side of another shape. The shape turns until the two are parallel; `Shift`+click also moves it onto that line.
 * **Close shape:** right-click an open polyline, length or perimeter → Close shape joins its last point to the first.
 * **Right-click menu:** icons, and new letter keys taken from each command's own name (`L` lock, `S` scale, `O` offset, `D` delete …). Commands that show a Ctrl key have no letter any more. Bring to front, Send to back and their steps are now under *Arrange*.
 * **Correct perspective:** Adjust → Correct perspective…, click the 4 corners of a rectangle and type its real size. The photo is made flat and the scale is set. Rectangles and ovals follow the photo as outlines; blur and pixelate become part of the picture, so nothing hidden shows again.
-* **Fixed:** blur and other focus shapes keep covering the same part (with their openings) when the picture is rotated, mirrored or gets a border; small radius and arc measurements far from the picture's top-left corner are exact; long thin rectangles keep their height after Correct perspective;
+* **Fixed:** blur and other focus shapes keep covering the same part (with their openings) when the picture is rotated, mirrored or gets a border, and when you turn the shape itself; small radius and arc measurements far from the picture's top-left corner are exact; long thin rectangles keep their height after Correct perspective;
   an area whose outline crosses itself is marked in the list; Ctrl+S asks before it writes over a project that another window has saved;
-  a setting changed in another window is kept when the settings file is locked for a moment.
+  a setting changed in another window is kept when the settings file is locked for a moment;
+  an upright on-screen ruler shows its whole readout, and its length commands are exact on scaled screens; the size label of a capture stays visible with two screens;
+  *Same as Windows* follows when Windows changes between light and dark (windows you open after that).
 
 **What's new in 1.5.2:**
 
