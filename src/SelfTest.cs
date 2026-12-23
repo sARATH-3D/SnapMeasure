@@ -1359,6 +1359,30 @@ namespace SnapMeasure
                 fresh(); cv.CurrentTool = Tool.Line; click(100, 100); mouse("OnMouseMove", 300, 200); key(Keys.M); type("m"); click(300, 200);
                 string quick = cv.CurrentTool + "," + cv.Shapes.Count + "," + (cv.creating == null ? "none" : cv.creating.Kind + " " + Xy(cv.creating.Pts[0])); key(Keys.Escape);
                 check("M and a quick click: the click is the first corner of the area", quick, "Area,0,Area 300,200");
+                quick = "";
+                foreach (Keys own in new[] { Keys.M, Keys.P })
+                {
+                    fresh(); cv.CurrentTool = own == Keys.M ? Tool.Area : Tool.Polygon; click(100, 100); click(300, 100); click(300, 200); mouse("OnMouseMove", 100, 250);
+                    key(own); if (cv.Typed == "m") cv.MWaited(); quick += (cv.creating == null ? 0 : cv.creating.Pts.Count) + ","; click(100, 250); key(Keys.Enter); quick += cv.Shapes.Count + ":" + (cv.Shapes.Count > 0 ? cv.Shapes[0].Pts.Count : 0) + "|";
+                }
+                int areaMode = cv.Styles[Tool.Area].Mode;
+                foreach (Keys[] two in new[] { new[] { Keys.Q, Keys.M }, new[] { Keys.M, Keys.Q } })       // one tool, two modes
+                {
+                    fresh(); key(two[0]); click(100, 100); click(300, 100); click(300, 200); mouse("OnMouseMove", 100, 250);
+                    key(two[1]); if (cv.Typed == "m") cv.MWaited(); quick += cv.creating.Pts.Count + "," + cv.creating.Mode + "=" + cv.Styles[Tool.Area].Mode + "|"; key(Keys.Escape);
+                }
+                cv.Styles[Tool.Area].Mode = areaMode;
+                foreach (Keys own in new[] { Keys.B, Keys.H })       // the style bar never says Pixelate while a highlight is drawn
+                {
+                    fresh(); cv.CurrentTool = Tool.Highlight; Shape focus = cv.Styles[Tool.Highlight]; focus.Form = (int)HighlightForm.Perimeter; focus.Mode = (int)HighlightMode.Spotlight;
+                    click(100, 100); click(300, 100); click(300, 200); mouse("OnMouseMove", 100, 250);
+                    key(own); quick += cv.creating.Pts.Count + "," + cv.creating.Mode + "=" + focus.Mode + "," + cv.creating.Form + "=" + focus.Form + "|"; key(Keys.Escape);
+                }
+                cv.CurrentTool = Tool.Select; cv.CurrentTool = Tool.Highlight;
+                check("The key of the tool in use leaves the outline being drawn alone", quick, string.Format("4,1:4|4,1:4|4,2=2|4,0=0|4,{0}={0},{1}={1}|4,{0}={0},{1}={1}|", (int)HighlightMode.Spotlight, (int)HighlightForm.Perimeter));
+                fresh(); cv.CurrentTool = Tool.Line; click(100, 100); mouse("OnMouseMove", 300, 200); key(Keys.M); type("m"); key(Keys.D2); type("2"); key(Keys.P); type("p");
+                click(200, 200); quick = cv.MidOfTwo + "," + cv.Typed + "|"; click(400, 200); quick += all(); key(Keys.Escape);
+                check("m2p and a click without Enter: the click is the first of the two points", quick, "2,|100,100-300,200");
                 check("m2p can be typed; Esc keeps the drawing; M alone is still Area", got, "m2p,Line,1,0,True|Area,0|12|0,300|50,200");
 
                 // the level piece of a leader
@@ -5168,6 +5192,58 @@ namespace SnapMeasure
                 }
                 catch (Exception ex) { sw = ex.GetType().Name + ": " + ex.Message; }
                 check("Grayscale switches on and off", sw, "True|True|True|True|True");
+            }
+            using (Canvas gc = new Canvas())
+            {
+                // changed after it was made gray: switched off, it looks as if the colour picture had been changed
+                string sw = "", said = "";
+                foreach (bool crop in new[] { false, true })
+                    foreach (string op in new[] { "rotcw", "fliph", "invert", "border", "shadow", "torn", "extend", "shrink" })
+                    {
+                        Func<bool, Bitmap> run = gray =>
+                        {
+                            gc.Image = Canvas.BlankImage(60, 40, Color.Red); gc.AddedRoom = new[] { 5, 5, 5, 5 }; gc.CropRect = crop ? new Rectangle(2, 3, 50, 30) : (Rectangle?)null;
+                            using (Graphics g = Graphics.FromImage(gc.Image)) g.FillRectangle(Brushes.Blue, 5, 5, 20, 10);
+                            if (gray) gc.ImageOp("gray");
+                            for (int i = 0; i < 2; i++) if (op == "extend") gc.ExtendCanvas(3, 4, 5, 6, Color.Lime); else if (op == "shrink") gc.ShrinkCanvas(2); else gc.ImageOp(op);
+                            if (gray) { sw += gc.IsGray ? "" : op + " not gray "; gc.ImageOp("gray"); }
+                            return new Bitmap(gc.Image);
+                        };
+                        using (Bitmap want = run(false)) using (Bitmap got = run(true))
+                        {
+                            bool same = want.Size == got.Size;
+                            for (int x = 0; same && x < want.Width; x++) for (int y = 0; y < want.Height; y++) same &= want.GetPixel(x, y) == got.GetPixel(x, y);
+                            if (!same) sw += op + (crop ? " cropped" : "") + " differs ";
+                        }
+                    }
+                check("Grayscale can be switched off after the picture was changed", sw, "");
+
+                // big pictures: the step with the colour picture is dropped from Undo, the colours still come back
+                string big = "";
+                using (Canvas uc = new Canvas())
+                {
+                    uc.Image = Canvas.BlankImage(100, 100, Color.Red); uc.UndoByteLimit = 4 * 40000;
+                    uc.ImageOp("gray"); for (int i = 0; i < 8; i++) uc.ImageOp("rotcw");
+                    big += uc.IsGray + ","; uc.ImageOp("gray"); big += uc.Image.GetPixel(5, 5).G + "," + uc.IsGray + "|";
+                    uc.ImageOp("invert"); uc.Undo(); uc.Undo(); big += uc.IsGray + ","; uc.ImageOp("gray"); big += uc.Image.GetPixel(5, 5).G + "|";
+                    for (int i = 0; i < 8; i++) uc.ImageOp("invert");
+                    uc.ImageOp("gray"); big += uc.IsGray;
+                }
+                check("Grayscale can be switched off when Undo dropped the colour picture", big, "True,0,False|True,0|True");
+
+                // a border or shadow must not make a picture that a project can be saved with but not opened again
+                gc.Message = m => said += m + "|";
+                foreach (string op in new[] { "border", "shadow", "invert" })
+                {
+                    gc.CropRect = null; gc.Image = Canvas.BlankImage(ProjectFile.MaxImageSide, 4, Color.White); int steps = gc.UndoCount;
+                    bool done = gc.ImageOp(op);
+                    said += done + "," + (gc.UndoCount - steps) + "," + gc.Image.Width + " ";
+                }
+                check("Border and shadow keep to the largest picture size", said, string.Format("{0}|False,0,30000 {1}|False,0,30000 True,1,30000 ",
+                      string.Format(Lang.T("The image is too large ({0} × {1} px)."), 30008, 12), string.Format(Lang.T("The image is too large ({0} × {1} px)."), 30018, 22)));
+                gc.creating = Mk(gc, Tool.Area, 1, 1, 9, 1, 9, 3); gc.ImageOp("border");
+                check("A refused border keeps the outline being drawn", (gc.creating != null) + "", "True");
+                gc.creating = null;
             }
 
             // undo keeps the edited shape selected, so the style panel shows its restored values

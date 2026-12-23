@@ -96,4 +96,4 @@ Windows 10 version 1809 or later, Windows 11. Uses the .NET Framework 4.x that i
 
 ## Screenshots
 At least one 1366×768 or larger screenshot of the editor is needed (e.g. a takeoff on a facade drawing, like
-`Share\Demos\Demo facade E1.png`). Take them from the app; the Store does not accept mock-ups with other apps' content.
+`Share\Extras\Demos\Demo facade E1.png`). Take them from the app; the Store does not accept mock-ups with other apps' content.

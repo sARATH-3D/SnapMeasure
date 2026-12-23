@@ -293,7 +293,6 @@ namespace SnapMeasure
         void SetAngle(double a) { ang = a; Redraw(); }
         void SetLen(float px) { len = px; mark = Math.Min(mark, len); Redraw(); }
 
-        PointF MarkPt { get { return At(mark, 0); } }
         bool OnMark(PointF m)
         {
             PointF d = Dir, n = Nrm;

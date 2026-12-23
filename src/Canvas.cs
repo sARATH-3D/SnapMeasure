@@ -243,6 +243,8 @@ namespace SnapMeasure
             get { return tool; }
             set
             {
+                // the key or button of the tool in use: the outline being drawn goes on
+                if (Outlining(value)) { if (ToolChanged != null) ToolChanged(this, EventArgs.Empty); return; }
                 EndTextEdit(true);
                 EndMatch();
                 ClearMarked();
@@ -275,6 +277,9 @@ namespace SnapMeasure
                 Invalidate();
             }
         }
+
+        /// <summary>An outline is being drawn with this tool, corner by corner.</summary>
+        bool Outlining(Tool t) { return tool == t && creating != null && creating.IsPoly; }
 
         /// <summary>Focus tool defaults: rectangle, highlight box (the colours the user picked stay).</summary>
         void ResetFocusStyle()
@@ -538,15 +543,25 @@ namespace SnapMeasure
             }
         }
 
-        /// <summary>Disposes a bitmap that is no longer the current picture or part of any undo / redo step.</summary>
+        /// <summary>The picture shown and those of all steps.</summary>
+        IEnumerable<Bitmap> Pictures()
+        {
+            yield return Image;
+            if (before != null) yield return before.Image;
+            if (editBefore != null) yield return editBefore.Image;
+            foreach (DocState d in undo) yield return d.Image;
+            foreach (DocState d in redo) yield return d.Image;
+        }
+
+        /// <summary>Disposes a bitmap that is no longer the current picture, part of any undo / redo step, or the colours of a gray one of these.</summary>
         void ReleaseImage(Bitmap b)
         {
-            if (b == null || ReferenceEquals(b, Image)) return;
-            if ((before != null && ReferenceEquals(before.Image, b)) || (editBefore != null && ReferenceEquals(editBefore.Image, b))) return;
-            foreach (DocState d in undo) if (ReferenceEquals(d.Image, b)) return;
-            foreach (DocState d in redo) if (ReferenceEquals(d.Image, b)) return;
+            GrayOf g;
+            if (b == null) return;
+            foreach (Bitmap p in Pictures()) if (p != null && (ReferenceEquals(p, b) || (grays.TryGetValue(p, out g) && ReferenceEquals(g.From, b)))) return;
             Renderer.ReleaseCache(b);
             b.Dispose();
+            if (grays.TryGetValue(b, out g)) ReleaseImage(g.From);
         }
 
         protected override void Dispose(bool disposing)
@@ -568,11 +583,8 @@ namespace SnapMeasure
                 // several undo steps share one bitmap when only the shapes changed: dispose each bitmap once
                 List<Bitmap> owned = new List<Bitmap>();
                 Action<Bitmap> own = b => { if (b != null && !owned.Exists(x => ReferenceEquals(x, b))) owned.Add(b); };
-                own(Image);
-                foreach (DocState d in undo) own(d.Image);
-                foreach (DocState d in redo) own(d.Image);
-                if (before != null) own(before.Image);
-                if (editBefore != null) own(editBefore.Image);
+                GrayOf g;
+                foreach (Bitmap p in Pictures()) { own(p); if (p != null && grays.TryGetValue(p, out g)) own(g.From); }
                 // pasted pictures and render caches: undo steps share a pasted picture with the drawing, so free each once
                 List<Shape> all = new List<Shape>(Shapes);
                 foreach (DocState d in undo) all.AddRange(d.Shapes);
@@ -1156,16 +1168,21 @@ namespace SnapMeasure
             Rectangle r = CropRect.Value;
             // added room that the crop cut away is gone too
             AddedRoom = RoomAfterCrop(r);
-            Bitmap b = new Bitmap(r.Width, r.Height, PixelFormat.Format32bppArgb);
-            using (Graphics g = Graphics.FromImage(b))
-                g.DrawImage(Image, new Rectangle(0, 0, r.Width, r.Height), r, GraphicsUnit.Pixel);
-            Image = b;
+            Image = CutOut(Image, r);
             List<Shape> moved = new List<Shape>();
             foreach (Shape s in Shapes) { Shape c = s.Clone(); c.Offset(-r.X, -r.Y); c.ClearCache(); moved.Add(c); }
             Shapes = moved;
             for (int i = 0; i < HGuides.Count; i++) HGuides[i] -= r.Y;
             for (int i = 0; i < VGuides.Count; i++) VGuides[i] -= r.X;
             CropRect = null;
+        }
+
+        static Bitmap CutOut(Bitmap img, Rectangle r)
+        {
+            Bitmap b = new Bitmap(r.Width, r.Height, PixelFormat.Format32bppArgb);
+            using (Graphics g = Graphics.FromImage(b))
+                g.DrawImage(img, new Rectangle(0, 0, r.Width, r.Height), r, GraphicsUnit.Pixel);
+            return b;
         }
 
         /// <summary>The added room left on each side once cropped to 'r' – never more than the crop itself is wide or tall.</summary>
@@ -1196,22 +1213,43 @@ namespace SnapMeasure
             return -1;
         }
 
-        Bitmap grayMade, grayFrom;      // the grayscale picture just made and the colour one it came from (kept by the undo steps)
+        /// <summary>What a gray picture was made from, and what was done to it since: the colours can come back.</summary>
+        class GrayOf
+        {
+            public Bitmap From;
+            public Func<Bitmap, Bitmap> Since;      // null = nothing
+            public Bitmap Colour() { return Since == null ? From : Since(From); }
+            public GrayOf Then(Func<Bitmap, Bitmap> next)
+            {
+                Func<Bitmap, Bitmap> first = Since;
+                return new GrayOf { From = From, Since = first == null ? next : b => { using (Bitmap t = first(b)) return next(t); } };
+            }
+        }
+        // an entry goes with its gray picture
+        readonly System.Runtime.CompilerServices.ConditionalWeakTable<Bitmap, GrayOf> grays = new System.Runtime.CompilerServices.ConditionalWeakTable<Bitmap, GrayOf>();
+
+        /// <summary>fx done to the picture; 'was' is the picture before the crop was made permanent.</summary>
+        Bitmap Changed(Bitmap was, Rectangle? crop, Func<Bitmap, Bitmap> fx)
+        {
+            Bitmap nb = fx(Image);
+            GrayOf g;
+            if (!grays.TryGetValue(was, out g)) return nb;
+            if (!ReferenceEquals(was, Image)) g = g.Then(b => CutOut(b, crop.Value));
+            grays.Add(nb, g.Then(fx));
+            return nb;
+        }
+
         /// <summary>True while the picture is the grayscale one made by Adjust → Grayscale; the same command then switches it off.</summary>
         public bool IsGray
         {
             get
             {
                 List<Shape> pics = SelectedPictures();
-                return pics.Count > 0 ? pics.TrueForAll(IsGrayPicture) : grayMade != null && ReferenceEquals(Image, grayMade);
+                GrayOf g;
+                return pics.Count > 0 ? pics.TrueForAll(IsGrayPicture) : Image != null && grays.TryGetValue(Image, out g);
             }
         }
-        bool Holds(Bitmap b)
-        {
-            foreach (DocState d in undo) if (ReferenceEquals(d.Image, b)) return true;
-            foreach (DocState d in redo) if (ReferenceEquals(d.Image, b)) return true;
-            return false;
-        }
+        const int BorderWidth = 4;
 
         /// <summary>Whole-image operations: effects, rotate and mirror. Annotations follow the image. With only pasted pictures
         /// selected it changes those instead. False = nothing was changed.</summary>
@@ -1219,41 +1257,46 @@ namespace SnapMeasure
         {
             if (Image == null) return false;
             EndTextEdit(true);
-            creating = null;
             List<Shape> pics = SelectedPictures();
-            if (pics.Count > 0) return PictureOp(pics, op);
+            if (pics.Count > 0) { creating = null; return PictureOp(pics, op); }
+            int more = op == "border" ? 2 * BorderWidth : op == "shadow" ? Effects.ShadowOffset + Effects.ShadowBlur : 0;
+            Size seen = CropRect.HasValue ? CropRect.Value.Size : Image.Size;
+            // a project with a bigger picture could be saved but not opened again
+            if (more > 0) try { ProjectFile.CheckImageSize(seen.Width + more, seen.Height + more); } catch (System.IO.InvalidDataException ex) { if (Message != null) Message(ex.Message); return false; }
+            creating = null;
             PushUndo(Snapshot());
             // edge effects work on what you see: make the crop permanent first (same undo step)
             Bitmap preBake = Image;
+            Rectangle? crop = CropRect;
             if (op == "border" || op == "shadow" || op == "torn") BakeCrop();
             Bitmap baked = ReferenceEquals(preBake, Image) ? null : Image;   // temporary cropped copy, replaced below
             int W = Image.Width, H = Image.Height;
-            Bitmap nb;
+            Bitmap nb = null;
+            Func<Bitmap, Bitmap> fx = Effects.Turn(op);
             Func<PointF, PointF> map = null;
             float ad = 0;
             bool flip = false;
             switch (op)
             {
                 case "border":
-                    {
-                        const int bw = 4;
-                        nb = Effects.Border(Image, bw, Color.FromArgb(70, 70, 70));
-                        map = p => new PointF(p.X + bw, p.Y + bw);
-                        break;
-                    }
-                case "shadow": nb = Effects.DropShadow(Image); break;
-                case "torn": nb = Effects.TornEdge(Image); break;
-                case "gray":
-                    if (IsGray && grayFrom != null && Holds(grayFrom)) { nb = grayFrom; }     // a switch: the colour picture comes back (the pair stays, so undo of this step is gray again)
-                    else { grayFrom = Image; nb = Effects.Grayscale(Image); grayMade = nb; }
+                    fx = b => Effects.Border(b, BorderWidth, Color.FromArgb(70, 70, 70));
+                    map = p => new PointF(p.X + BorderWidth, p.Y + BorderWidth);
                     break;
-                case "invert": nb = Effects.Invert(Image); break;
-                case "rotcw": nb = Effects.RotateFlip(Image, RotateFlipType.Rotate90FlipNone); map = p => new PointF(H - p.Y, p.X); ad = 90; break;
-                case "rotccw": nb = Effects.RotateFlip(Image, RotateFlipType.Rotate270FlipNone); map = p => new PointF(p.Y, W - p.X); ad = -90; break;
-                case "fliph": nb = Effects.RotateFlip(Image, RotateFlipType.RotateNoneFlipX); map = p => new PointF(W - p.X, p.Y); flip = true; break;
-                case "flipv": nb = Effects.RotateFlip(Image, RotateFlipType.RotateNoneFlipY); map = p => new PointF(p.X, H - p.Y); flip = true; break;
+                case "shadow": fx = Effects.DropShadow; break;
+                case "torn": fx = b => Effects.TornEdge(b); break;
+                case "gray":
+                    GrayOf made;
+                    if (IsGray && grays.TryGetValue(Image, out made)) nb = made.Colour();     // a switch: the colour picture comes back (undo of this step is gray again)
+                    else { nb = Effects.Grayscale(Image); grays.Add(nb, new GrayOf { From = Image }); }
+                    break;
+                case "invert": break;
+                case "rotcw": map = p => new PointF(H - p.Y, p.X); ad = 90; break;
+                case "rotccw": map = p => new PointF(p.Y, W - p.X); ad = -90; break;
+                case "fliph": map = p => new PointF(W - p.X, p.Y); flip = true; break;
+                case "flipv": map = p => new PointF(p.X, H - p.Y); flip = true; break;
                 default: undo.RemoveAt(undo.Count - 1); return false;
             }
+            if (fx != null) nb = Changed(preBake, crop, fx);
             List<Shape> ns = new List<Shape>();
             foreach (Shape s in Shapes)
             {
@@ -1270,8 +1313,8 @@ namespace SnapMeasure
             }
             if (op == "border")
             {
-                for (int i = 0; i < HGuides.Count; i++) HGuides[i] += 4;
-                for (int i = 0; i < VGuides.Count; i++) VGuides[i] += 4;
+                for (int i = 0; i < HGuides.Count; i++) HGuides[i] += BorderWidth;
+                for (int i = 0; i < VGuides.Count; i++) VGuides[i] += BorderWidth;
             }
             else if (map != null) { HGuides.Clear(); VGuides.Clear(); }
             Image = nb;
@@ -1302,16 +1345,20 @@ namespace SnapMeasure
             creating = null;
             PushUndo(Snapshot());
             Bitmap preBake = Image;
+            Rectangle? crop = CropRect;
             BakeCrop();
             Bitmap baked = ReferenceEquals(preBake, Image) ? null : Image;
-            int W = Image.Width + left + right, H = Image.Height + top + bottom;
-            Bitmap nb = new Bitmap(W, H, PixelFormat.Format32bppArgb);
-            using (Graphics g = Graphics.FromImage(nb))
+            Bitmap nb = Changed(preBake, crop, img =>
             {
-                g.Clear(back);
-                g.CompositingMode = CompositingMode.SourceCopy;
-                g.DrawImage(Image, new Rectangle(left, top, Image.Width, Image.Height), 0, 0, Image.Width, Image.Height, GraphicsUnit.Pixel);
-            }
+                Bitmap big = new Bitmap(img.Width + left + right, img.Height + top + bottom, PixelFormat.Format32bppArgb);
+                using (Graphics g = Graphics.FromImage(big))
+                {
+                    g.Clear(back);
+                    g.CompositingMode = CompositingMode.SourceCopy;
+                    g.DrawImage(img, new Rectangle(left, top, img.Width, img.Height), 0, 0, img.Width, img.Height, GraphicsUnit.Pixel);
+                }
+                return big;
+            });
             List<Shape> ns = new List<Shape>();
             foreach (Shape s in Shapes)
             {
@@ -1353,14 +1400,19 @@ namespace SnapMeasure
             creating = null;
             PushUndo(Snapshot());
             Bitmap preBake = Image;
+            Rectangle? crop = CropRect;
             BakeCrop();
             Bitmap baked = ReferenceEquals(preBake, Image) ? null : Image;
-            Bitmap nb = new Bitmap(Image.Width - l - r, Image.Height - t - b, PixelFormat.Format32bppArgb);
-            using (Graphics g = Graphics.FromImage(nb))
+            Bitmap nb = Changed(preBake, crop, img =>
             {
-                g.CompositingMode = CompositingMode.SourceCopy;
-                g.DrawImage(Image, new Rectangle(0, 0, nb.Width, nb.Height), l, t, nb.Width, nb.Height, GraphicsUnit.Pixel);
-            }
+                Bitmap small = new Bitmap(img.Width - l - r, img.Height - t - b, PixelFormat.Format32bppArgb);
+                using (Graphics g = Graphics.FromImage(small))
+                {
+                    g.CompositingMode = CompositingMode.SourceCopy;
+                    g.DrawImage(img, new Rectangle(0, 0, small.Width, small.Height), l, t, small.Width, small.Height, GraphicsUnit.Pixel);
+                }
+                return small;
+            });
             List<Shape> ns = new List<Shape>();
             foreach (Shape s in Shapes)
             {
@@ -2963,6 +3015,7 @@ namespace SnapMeasure
                 }
                 return;
             }
+            if (e.Button == MouseButtons.Left && Typed == "m2p") BeginM2P();      // clicked without Enter
             if (m2p > 0) { M2PClick(e, ip); return; }
             if (e.Button == MouseButtons.Right && shift && TakesPoint) { skipUp = true; ShowSnapMenu(e.Location); return; }
             if (e.Button == MouseButtons.Right)
@@ -3898,7 +3951,7 @@ namespace SnapMeasure
                 case Keys.T: CurrentTool = e.Shift ? Tool.Ocr : Tool.Text; break;
                 case Keys.W: Styles[Tool.Perimeter].Mode = 1; CurrentTool = Tool.Perimeter; break;   // open path length
                 case Keys.I: CurrentTool = Tool.Coord; break;
-                case Keys.Q: Styles[Tool.Area].Mode = 2; CurrentTool = Tool.Area; break;   // closed perimeter = area tool showing the perimeter only
+                case Keys.Q: if (!Outlining(Tool.Area)) Styles[Tool.Area].Mode = 2; CurrentTool = Tool.Area; break;   // closed perimeter = area tool showing the perimeter only
                 case Keys.X: CurrentTool = Tool.Cutout; break;
                 case Keys.U: CurrentTool = Tool.Cloud; break;
                 case Keys.Z: if (e.Shift) CurrentTool = Tool.Stamp; else StartZoomBox(); break;   // 1.4.2: Z = zoom to area, Shift+Z = stamp
@@ -3907,11 +3960,12 @@ namespace SnapMeasure
                 case Keys.D: CurrentTool = e.Shift ? Tool.Dist : Tool.Dimension; break;      // Shift+D = quick distance
                 case Keys.M:
                     if (e.Shift) { CurrentTool = Tool.Symbol; break; }      // 1.4.2: Shift+M = symbol marker
-                    if (Styles[Tool.Area].Mode == 2) Styles[Tool.Area].Mode = 0; CurrentTool = Tool.Area; break;
+                    if (Styles[Tool.Area].Mode == 2 && !Outlining(Tool.Area)) Styles[Tool.Area].Mode = 0; CurrentTool = Tool.Area; break;
                 case Keys.G: CurrentTool = Tool.Angle; break;
                 case Keys.K: CurrentTool = Tool.Calibrate; break;
                 case Keys.N: CurrentTool = e.Shift ? Tool.Letter : Tool.Counter; break;
                 case Keys.B:
+                    if (Outlining(Tool.Highlight)) break;
                     // pixelate = a Focus mode: pick the tool (rectangle), then switch it to pixelate
                     CurrentTool = Tool.Highlight;
                     Styles[Tool.Highlight].Mode = (int)HighlightMode.Pixelate;
@@ -3921,6 +3975,7 @@ namespace SnapMeasure
                 case Keys.H:
                     // H = Focus, always back to a rectangular highlight box; Shift+H = highlighter pen
                     if (e.Shift) { CurrentTool = Tool.Marker; break; }
+                    if (Outlining(Tool.Highlight)) break;
                     if (CurrentTool == Tool.Highlight) { ResetFocusStyle(); if (ToolChanged != null) ToolChanged(this, EventArgs.Empty); }
                     else CurrentTool = Tool.Highlight;
                     break;

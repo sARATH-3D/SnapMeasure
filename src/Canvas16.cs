@@ -407,9 +407,7 @@ namespace SnapMeasure
             return s.TrueForAll(x => x.Kind == ShapeKind.Image && x.Img != null && x.Pts.Count >= 2) ? s : new List<Shape>();
         }
 
-        // gray picture → the colour one it came from; an entry goes with its gray picture
-        readonly System.Runtime.CompilerServices.ConditionalWeakTable<Bitmap, Bitmap> colourOf = new System.Runtime.CompilerServices.ConditionalWeakTable<Bitmap, Bitmap>();
-        bool IsGrayPicture(Shape s) { Bitmap colour; return colourOf.TryGetValue(s.Img, out colour); }
+        bool IsGrayPicture(Shape s) { GrayOf g; return grays.TryGetValue(s.Img, out g); }
         internal static bool HasBorder(Shape s) { return s.Width > 0 && s.StrokeOpacity > 0; }
 
         /// <summary>One Adjust command on pasted pictures. Border, shadow and grayscale are switches: once all have it, it goes.</summary>
@@ -419,36 +417,22 @@ namespace SnapMeasure
             if (pics.Count == 0) { if (Message != null) Message("Locked – it cannot be moved, resized or deleted"); return false; }
             bool gray = pics.TrueForAll(IsGrayPicture), border = pics.TrueForAll(HasBorder), shadow = pics.TrueForAll(x => x.Shadow);
             // always a new bitmap: undo steps and copies still show the old one. All made first: too big = nothing has changed
-            Func<Shape, Bitmap, Bitmap> change = (s, img) =>
+            Func<Shape, Func<Bitmap, Bitmap>> change = s =>
             {
-                switch (op)
-                {
-                    case "rotcw": return Effects.RotateFlip(img, RotateFlipType.Rotate90FlipNone);
-                    case "rotccw": return Effects.RotateFlip(img, RotateFlipType.Rotate270FlipNone);
-                    case "fliph": return Effects.RotateFlip(img, RotateFlipType.RotateNoneFlipX);
-                    case "flipv": return Effects.RotateFlip(img, RotateFlipType.RotateNoneFlipY);
-                    case "invert": return Effects.Invert(img);
-                    // a big photo shown small gets bigger teeth, so they can be seen
-                    case "torn": using (Bitmap b = Effects.To32(img)) return Effects.TornEdge(b, Math.Max(1f, b.Width / Math.Max(1f, Math.Abs(s.Pts[1].X - s.Pts[0].X))));
-                    default: return img;
-                }
+                if (op != "torn") return Effects.Turn(op);
+                float shown = Math.Max(1f, Math.Abs(s.Pts[1].X - s.Pts[0].X));
+                // a big photo shown small gets bigger teeth, so they can be seen
+                return b => { using (Bitmap c = Effects.To32(b)) return Effects.TornEdge(c, Math.Max(1f, c.Width / shown)); };
             };
             List<Bitmap> made = pics.ConvertAll(s =>
             {
-                Bitmap colour, nb;
-                bool isGray = colourOf.TryGetValue(s.Img, out colour);
-                if (op == "gray")
-                {
-                    if (isGray) return gray ? colour : s.Img;
-                    nb = Effects.Grayscale(s.Img); colour = s.Img;
-                }
-                else
-                {
-                    nb = change(s, s.Img);
-                    if (!isGray || nb == s.Img) return nb;
-                    colour = change(s, colour);        // the colour picture changes along, so Grayscale can still be switched off
-                }
-                colourOf.Add(nb, colour);
+                GrayOf was;
+                bool isGray = grays.TryGetValue(s.Img, out was);
+                if (op == "gray" && isGray) return gray ? was.Colour() : s.Img;
+                Func<Bitmap, Bitmap> fx = op == "gray" ? Effects.Grayscale : change(s);
+                if (fx == null) return s.Img;
+                Bitmap nb = fx(s.Img);
+                if (op == "gray") grays.Add(nb, new GrayOf { From = s.Img }); else if (isGray) grays.Add(nb, was.Then(fx));
                 return nb;
             });
             PushUndo(Snapshot());

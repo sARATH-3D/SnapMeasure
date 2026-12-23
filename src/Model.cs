@@ -3709,6 +3709,20 @@ namespace SnapMeasure
             return b;
         }
 
+        /// <summary>Rotate, mirror and invert, the same for the whole picture and a pasted one; null for any other command.</summary>
+        public static Func<Bitmap, Bitmap> Turn(string op)
+        {
+            switch (op)
+            {
+                case "rotcw": return b => RotateFlip(b, RotateFlipType.Rotate90FlipNone);
+                case "rotccw": return b => RotateFlip(b, RotateFlipType.Rotate270FlipNone);
+                case "fliph": return b => RotateFlip(b, RotateFlipType.RotateNoneFlipX);
+                case "flipv": return b => RotateFlip(b, RotateFlipType.RotateNoneFlipY);
+                case "invert": return Invert;
+                default: return null;
+            }
+        }
+
         public static Bitmap RotateFlip(Bitmap img, RotateFlipType t)
         {
             Bitmap b = To32(img);
