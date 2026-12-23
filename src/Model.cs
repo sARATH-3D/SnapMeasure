@@ -181,10 +181,12 @@ namespace SnapMeasure
                     for (int i = 0; i < h.Count; i++) h[i] = new PointF(h[i].X + dx, h[i].Y + dy);
         }
 
-        /// <summary>Applies a point mapping to the outline and any cut-outs.</summary>
+        /// <summary>Applies a point mapping to the outline, any cut-outs and a label that was moved from the middle.</summary>
         public void MapPoints(Func<PointF, PointF> map)
         {
+            PointF label = map(ShapeOps.LabelPlace(this));
             for (int i = 0; i < Pts.Count; i++) Pts[i] = map(Pts[i]);
+            ShapeOps.PutLabel(this, label);
             if (Holes != null)
                 foreach (List<PointF> h in Holes)
                     for (int i = 0; i < h.Count; i++) h[i] = map(h[i]);
@@ -3155,7 +3157,22 @@ namespace SnapMeasure
             return Geo.Centroid(s.Pts);
         }
 
-        /// <summary>Apply a handle drag. orig = the shape as it was when the drag started.</summary>
+        /// <summary>Where the label sits, wherever it was moved to.</summary>
+        internal static PointF LabelPlace(Shape s)
+        {
+            if (s.LabelOffset.IsEmpty) return PointF.Empty;
+            PointF mid = LabelAnchor(s);
+            return new PointF(mid.X + s.LabelOffset.X, mid.Y + s.LabelOffset.Y);
+        }
+
+        /// <summary>Puts a label that was moved from the middle at p; one that was not stays in the middle.</summary>
+        internal static void PutLabel(Shape s, PointF p)
+        {
+            if (s.LabelOffset.IsEmpty) return;
+            PointF mid = LabelAnchor(s);
+            s.LabelOffset = new PointF(p.X - mid.X, p.Y - mid.Y);
+        }
+
         /// <summary>Corner of a box: 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left.</summary>
         public static PointF ScaleCorner(RectangleF b, int i)
         {
@@ -3168,6 +3185,7 @@ namespace SnapMeasure
         {
             Func<PointF, PointF> map = q => new PointF(a.X + (q.X - a.X) * sx, a.Y + (q.Y - a.Y) * sy);
             for (int i = 0; i < s.Pts.Count && i < src.Pts.Count; i++) s.Pts[i] = map(src.Pts[i]);
+            PutLabel(s, map(LabelPlace(src)));
             s.Landing = src.Landing * sx;
             if (s.Holes != null && src.Holes != null)
                 for (int k = 0; k < s.Holes.Count && k < src.Holes.Count; k++)

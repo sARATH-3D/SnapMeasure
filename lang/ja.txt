@@ -96,8 +96,6 @@ Line: press at the start point.	直線: 始点でボタンを押します。
 Arrow	矢印
 Arrow (A) – right-click it for more line ends	矢印 (A) – 右クリックで他の線端を選択
 Arrow: press at the start point.	矢印: 始点でボタンを押します。
-Arrow (filled)	矢印（塗りつぶし）
-Arrow (hollow)	矢印（中抜き）
 Freehand	フリーハンド
 Freehand, with arrowheads if you like (F)	フリーハンド（矢じりも付けられます） (F)
 Freehand: press and draw.	フリーハンド: 押したまま描きます。
@@ -224,7 +222,6 @@ Line end at the start point (also on the right-click menu)	始点の線端（右
 Line end at the end point (also on the right-click menu)	終点の線端（右クリックメニューにもあります）
 None	なし
 Dot	点
-Tick	目盛
 Slash	斜線
 Diamond	ひし形
 Square	四角
@@ -1180,3 +1177,6 @@ Locked shapes cannot be moved – unlock them first	ロックされた図形は�
 Center	中心
 double-click to edit. Yellow knobs: the tip, and the length of the level line.	ダブルクリックで編集。黄色の点: 矢印の先端と水平線の長さ。
 Not copied – the copy would lie exactly on top of the same shape	コピーしませんでした。同じ図形の真上に重なります
+{0} area(s) reach too far outside the rectangle: only their fill is kept, without a measurement.	長方形から離れすぎた面積 {0} 個は、塗りだけを残し、測定値はなくなりました。
+Not copied – the copy would lie outside the locked picture	コピーしませんでした。コピーがロックされた画像の外に出ます
+A hidden picture lies under a blur or pixelate – show it first (Ctrl+Shift+H)	非表示の画像がぼかしまたはモザイクの下にあります。先に表示してください (Ctrl+Shift+H)

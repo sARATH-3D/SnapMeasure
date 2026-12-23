@@ -1,6 +1,6 @@
 # Microsoft Store listing – SnapMeasure (Español)
 
-Spanish Store listing text. The app is in English, Korean, Japanese and Spanish (from 1.5.0: upload this with 1.5.0, not before), and the description says so.
+Spanish Store listing text. The app is in English, Korean, Japanese, Spanish and Simplified Chinese (from 1.5.0: upload this with 1.5.0, not before), and the description says so.
 Partner Center → SnapMeasure → *Start update* → Store listings → *Manage additional languages* → tick
 **Spanish (es)** (Español, neutral Latin-American wording so it also reads naturally in Spain). No new package needed.
 Use the same trailer, hero art and screenshots as the English listing.
@@ -27,7 +27,7 @@ También incluye reconocimiento de texto (OCR) para copiar texto de cualquier im
 
 Sin cuenta, sin telemetría, sin anuncios. Tus imágenes se quedan en tu PC.
 
-Idiomas de la aplicación: español, inglés, coreano y japonés (para cambiarlo: Settings → General → Language). Los números, las unidades y la copia a Excel funcionan igual en cualquier configuración regional.
+Idiomas de la aplicación: español, inglés, coreano, japonés y chino simplificado (para cambiarlo: Settings → General → Language). Los números, las unidades y la copia a Excel funcionan igual en cualquier configuración regional.
 
 ## Search terms (up to 7, max 30 characters each)
 cuantificación de obra · medir PDF · medición de planos · cómputo métrico · calcular área · escala de plano · captura de pantalla

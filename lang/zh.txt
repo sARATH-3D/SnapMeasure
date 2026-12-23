@@ -96,8 +96,6 @@ Line: press at the start point.	直线：在起点按下。
 Arrow	箭头
 Arrow (A) – right-click it for more line ends	箭头 (A) – 右键单击可选择更多线端样式
 Arrow: press at the start point.	箭头：在起点按下。
-Arrow (filled)	箭头（实心）
-Arrow (hollow)	箭头（空心）
 Freehand	手绘
 Freehand, with arrowheads if you like (F)	手绘，可加箭头 (F)
 Freehand: press and draw.	手绘：按住并绘制。
@@ -224,7 +222,6 @@ Line end at the start point (also on the right-click menu)	起点线端样式（
 Line end at the end point (also on the right-click menu)	终点线端样式（右键菜单中也有）
 None	无
 Dot	圆点
-Tick	短横
 Slash	斜线
 Diamond	菱形
 Square	方形
@@ -1176,3 +1173,6 @@ Locked shapes cannot be moved – unlock them first	锁定的形状无法移动�
 Center	中心
 double-click to edit. Yellow knobs: the tip, and the length of the level line.	双击编辑。黄色控点：箭头尖端和水平线的长度。
 Not copied – the copy would lie exactly on top of the same shape	未复制：副本会与相同的形状完全重叠
+{0} area(s) reach too far outside the rectangle: only their fill is kept, without a measurement.	{0} 个面积超出矩形过远：仅保留填充，不含测量值。
+Not copied – the copy would lie outside the locked picture	未复制 – 副本会超出已锁定的图片
+A hidden picture lies under a blur or pixelate – show it first (Ctrl+Shift+H)	模糊或马赛克下方有隐藏的图片 – 请先将其显示 (Ctrl+Shift+H)

@@ -14,9 +14,9 @@ namespace SnapMeasure
         /// <summary>Scales the selected shapes by a factor about the middle of the group (locked shapes stay).</summary>
         public void ScaleSelection(float f)
         {
-            List<Shape> list = Sel.FindAll(x => !x.Locked && x.Pts.Count >= 2);
-            if (list.Count == 0 || f <= 0f || f == 1f) return;      // 100 %: no empty undo step
-            PointF c = Geo.Center(GroupBounds(list));
+            List<Shape> list = Sel.FindAll(x => !x.Locked && x.Pts.Count > 0), sized = list.FindAll(x => x.Pts.Count >= 2);
+            if (sized.Count == 0 || f <= 0f || f == 1f) return;      // 100 %: no empty undo step
+            PointF c = Geo.Center(GroupBounds(sized));               // markers and other single points only move along
             PushUndo(Snapshot());
             foreach (Shape s in list) ShapeOps.ScaleFrom(s, s.Clone(), c, f, f);
             KeepInside(list);
@@ -44,7 +44,7 @@ namespace SnapMeasure
 
         public void BeginPerspective()
         {
-            if (Image == null) return;
+            if (Image == null || HiddenUnderBlur()) return;
             EndTextEdit(true);
             EndAlign();
             EndMatch();                        // the brush and zoom to area would take the clicks
@@ -180,10 +180,30 @@ namespace SnapMeasure
                    s.Mode == (int)HighlightMode.PixelateOutside || s.Mode == (int)HighlightMode.BlurOutside));
         }
 
+        /// <summary>True, and said so, when a blur or pixelate lies over a hidden pasted picture: drawn into the photo the picture would show
+        /// again, and left out it would lose its blur when enlarged.</summary>
+        bool HiddenUnderBlur()
+        {
+            for (int i = 0; i < Shapes.Count; i++)
+            {
+                Shape p = Shapes[i];
+                if (!p.Hidden || p.Kind != ShapeKind.Image) continue;
+                for (int j = 0; j < Shapes.Count; j++)
+                {
+                    Shape s = Shapes[j];
+                    if (!HidesPicture(s) || !(Renderer.IsGlobalFocus(s) || (j > i && ShapeOps.Bounds(s).IntersectsWith(ShapeOps.Bounds(p))))) continue;
+                    if (Message != null) Message("A hidden picture lies under a blur or pixelate – show it first (Ctrl+Shift+H)");
+                    return true;
+                }
+            }
+            return false;
+        }
+
         internal void PerspectiveApply(PointF[] q, double rw, double rh, string unit)
         {
             double[] m = QuadMatrix(q);
             if (m == null || Image == null) { if (Message != null) Message(WrongCorners); return; }
+            if (HiddenUnderBlur()) return;      // hidden while the corners were picked
             float top = Geo.Dist(q[0], q[1]), bot = Geo.Dist(q[3], q[2]);
             // both sides grow or shrink together: there is one scale for width and height. A short side under 100 px is
             // enlarged, or rounding it to whole pixels would change what it measures
@@ -197,7 +217,7 @@ namespace SnapMeasure
             int last = Shapes.FindLastIndex(HidesPicture);
             // an outside blur or pixelate also hides the pictures pasted on top of it
             if (Shapes.Exists(s => HidesPicture(s) && Renderer.IsGlobalFocus(s))) last = Math.Max(last, Shapes.FindLastIndex(s => s.Kind == ShapeKind.Image));
-            List<Shape> bake = Shapes.GetRange(0, last + 1).FindAll(s => HidesPicture(s) || s.Kind == ShapeKind.Image)
+            List<Shape> bake = Shapes.GetRange(0, last + 1).FindAll(s => HidesPicture(s) || (s.Kind == ShapeKind.Image && !s.Hidden))
                 .ConvertAll(s => { Shape c = s.Clone(); if (HidesPicture(s)) c.StrokeOpacity = 0; return c; });       // the border stays on the shape
             List<Shape> ns = new List<Shape>();
             Bitmap src = null, nb;
@@ -215,12 +235,13 @@ namespace SnapMeasure
                 Cursor.Current = Cursors.Default;
             }
             Flattener flat = new Flattener(Inv3(m), q, ow, oh);
-            int lost = 0;
+            int lost = 0, bare = 0;
             for (int i = 0; i < Shapes.Count; i++)
             {
-                if (i <= last && Shapes[i].Kind == ShapeKind.Image) continue;      // in the picture now
+                if (i <= last && Shapes[i].Kind == ShapeKind.Image && !Shapes[i].Hidden) continue;      // in the picture now
                 Shape c = flat.Correct(Shapes[i]);
                 if (c != null) ns.Add(c); else lost++;
+                if (c != null && c.Kind != ShapeKind.Area && Shapes[i].Kind == ShapeKind.Area) bare++;
             }
             PushUndo(Snapshot());
             CropRect = null;
@@ -234,7 +255,10 @@ namespace SnapMeasure
             Fit(); FireDoc(); FireSel();
             if (Message == null) return;
             string done = "Perspective corrected – the scale is set from the size you typed (Ctrl+Z undoes it)";
-            Message(lost == 0 ? done : Lang.T(done) + " " + string.Format(Lang.T("{0} shape(s) too far outside the rectangle were removed."), lost));
+            string more = "";
+            if (lost > 0) more += " " + string.Format(Lang.T("{0} shape(s) too far outside the rectangle were removed."), lost);
+            if (bare > 0) more += " " + string.Format(Lang.T("{0} area(s) reach too far outside the rectangle: only their fill is kept, without a measurement."), bare);
+            Message(more.Length == 0 ? done : Lang.T(done) + more);
         }
 
         /// <summary>Moves shapes along with a perspective correction. What covered a part of the picture still covers it.</summary>
@@ -320,6 +344,7 @@ namespace SnapMeasure
             public Shape Correct(Shape s)
             {
                 Shape c = s.Clone();
+                if (W(ShapeOps.LabelPlace(s)) < near) c.LabelOffset = PointF.Empty;      // a label past the horizon goes back to the middle
                 if (s.Kind == ShapeKind.Rect || s.Kind == ShapeKind.Ellipse || (s.Kind == ShapeKind.Highlight && !s.IsFocusPoly))
                 {
                     // a box seen at an angle has slanted sides on the flat picture: it becomes an outline of its own
@@ -328,6 +353,12 @@ namespace SnapMeasure
                     c.Angle = 0f;
                     if (s.Kind == ShapeKind.Highlight) c.Form = (int)HighlightForm.Perimeter;
                     else { c.Kind = ShapeKind.Polygon; c.Mode = c.Form = c.HeadStart = c.HeadEnd = 0; }
+                }
+                // a filled area may hide something: past the horizon it cannot be measured, but its fill stays
+                Predicate<PointF> beyond = p => W(p) < near;
+                if (s.Kind == ShapeKind.Area && s.FillOpacity > 0 && (s.Pts.Exists(beyond) || (s.Holes != null && s.Holes.Exists(h => h.Exists(beyond)))))
+                {
+                    c.Kind = ShapeKind.Polygon; c.Mode = c.Form = c.HeadStart = c.HeadEnd = 0;
                 }
                 if (c.Kind == ShapeKind.Polygon || c.IsFocusPoly || c.Kind == ShapeKind.Line || c.Kind == ShapeKind.Arrow || c.Kind == ShapeKind.Freehand)
                 {
@@ -668,7 +699,8 @@ namespace SnapMeasure
             int lost;
             Shape c = OffsetCopy(s, closed, v / Scale.Upp, out lost);
             if (c == null) { if (Message != null) Message(closed && v < 0 ? "Too far inside – the shape would vanish" : "This shape cannot be offset"); return; }
-            AddShape(c);
+            if (NotShown(c)) { if (Message != null) Message("Not copied – the copy would lie outside the locked picture"); return; }
+            AddShape(c, true);
             if (lost > 0 && Message != null) Message(string.Format(Lang.T("{0} opening(s) do not fit the copy and were left out"), lost));
         }
 
@@ -934,12 +966,13 @@ namespace SnapMeasure
                     if (edge != null && Geo.InPolygon(new PointF(mid.X + nx, mid.Y + ny), edge)) { nx = -nx; ny = -ny; }
                     Shape d = NewShape(Tool.Dimension, a);
                     float off = Math.Max(24f * Dpi / Zoom, d.FontSize * 1.6f);
-                    if (LockInside && !KeepArea.Contains(new PointF(a.X + nx * off, a.Y + ny * off))) off = -off;
                     d.Pts.Add(b);
                     d.DimDir = d.DimDir == 3 ? 0 : Geo.DimDirFor(d.DimDir, a, b, a);
-                    if (d.DimDir == 1) d.Pts.Add(new PointF(a.X, ny * off <= 0 ? Math.Min(a.Y, b.Y) - Math.Abs(off) : Math.Max(a.Y, b.Y) + Math.Abs(off)));
-                    else if (d.DimDir == 2) d.Pts.Add(new PointF(nx * off <= 0 ? Math.Min(a.X, b.X) - Math.Abs(off) : Math.Max(a.X, b.X) + Math.Abs(off), a.Y));
-                    else d.Pts.Add(new PointF(a.X + nx * off, a.Y + ny * off));
+                    Func<float, PointF> line = o => d.DimDir == 1 ? new PointF(a.X, ny * o <= 0 ? Math.Min(a.Y, b.Y) - Math.Abs(o) : Math.Max(a.Y, b.Y) + Math.Abs(o))
+                                                  : d.DimDir == 2 ? new PointF(nx * o <= 0 ? Math.Min(a.X, b.X) - Math.Abs(o) : Math.Max(a.X, b.X) + Math.Abs(o), a.Y)
+                                                  : new PointF(a.X + nx * o, a.Y + ny * o);
+                    if (LockInside && !KeepArea.Contains(line(off))) off = -off;      // no room on that side
+                    d.Pts.Add(Keep(line(off)));
                     return d;
                 }
             }

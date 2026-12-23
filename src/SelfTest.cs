@@ -3701,6 +3701,26 @@ namespace SnapMeasure
 
             // 1.6: scale, lock, offset, subtract
             {
+                Shape plan = Mk(cv, Tool.Rect, 100, 100, 200, 200), tag = Mk(cv, Tool.Counter, 100, 100);
+                cv.Sel.Clear(); cv.Sel.Add(plan); cv.Sel.Add(tag);
+                cv.ScaleSelection(2f);
+                check("1.6 scale: a marker stays on its corner", Xy(plan.Pts[0]) + "|" + Xy(tag.Pts[0]), "50,50|50,50");
+                cv.Undo(); cv.Shapes.RemoveAll(x => x.Kind == ShapeKind.Rect || x.Kind == ShapeKind.Counter);
+                string moved = "";
+                foreach (string op1 in new[] { "rotcw", "fliph", "scale", "align", "perspective", "past" })
+                    using (Canvas lc = new Canvas { Image = Canvas.BlankImage(600, 400, Color.White) })
+                    {
+                        bool past = op1 == "past";      // the label lies beyond the horizon of the photo
+                        Shape la = Mk(lc, Tool.Area, 100, 300, 400, 300, 400, 340, 100, 340);
+                        la.LabelOffset = past ? new PointF(0, -250) : new PointF(120, 10);
+                        if (op1 == "scale") { lc.Sel.Clear(); lc.Sel.Add(la); lc.ScaleSelection(0.5f); }
+                        else if (op1 == "align") Canvas.Turn(la, new PointF(250, 320), 90);
+                        else if (past) lc.PerspectiveApply(new[] { new PointF(250, 200), new PointF(350, 200), new PointF(600, 400), new PointF(0, 400) }, 600, 400, "mm");
+                        else if (op1 == "perspective") lc.PerspectiveApply(new[] { new PointF(0, 0), new PointF(600, 0), new PointF(600, 400), new PointF(0, 400) }, 600, 800, "mm");
+                        else { lc.Sel.Clear(); lc.ImageOp(op1); }
+                        moved += Xy(lc.Shapes[0].LabelOffset) + " ";
+                    }
+                check("A moved label goes along when its shape is turned, mirrored, scaled or flattened", moved, "-10,120 -120,10 60,5 -10,120 120,20 0,0 ");
                 Shape sq = Mk(cv, Tool.Area, 100, 100, 200, 100, 200, 200, 100, 200);
                 cv.Sel.Clear(); cv.Sel.Add(sq);
                 cv.ScaleSelection(2f);
@@ -3815,6 +3835,17 @@ namespace SnapMeasure
                 check("1.6 translation encoding", tr, "True,True,True,True,");
             }
 
+            // the wait after M ends with the canvas
+            {
+                Canvas gone = new Canvas { Image = Canvas.BlankImage(400, 300, Color.White), CurrentTool = Tool.Line };
+                System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                System.Windows.Forms.Timer wait = new System.Windows.Forms.Timer { Interval = 60000, Enabled = true };
+                typeof(Canvas).GetField("mTimer", own).SetValue(gone, wait);
+                gone.Dispose();
+                check("1.6 the wait after M ends when the editor closes", wait.Enabled.ToString(), "False");
+                wait.Dispose();
+            }
+
             // 1.6 audit fixes: what hid the picture still hides it after a perspective correction; openings, locks, units, hidden shapes
             using (Canvas pv = new Canvas())
             {
@@ -3871,6 +3902,23 @@ namespace SnapMeasure
                 }
                 check("1.6 perspective: an outside blur keeps hiding a picture pasted on top of it", leak, "False,False,False|False,False,False|True,True,True|");
 
+                // a hidden pasted picture stays a hidden picture; under a blur nothing is done, and it says so
+                leak = "";
+                foreach (int x in new[] { 300, 160 })
+                {
+                    pv.Image = Canvas.BlankImage(400, 300, Color.White);
+                    Shape pic = new Shape { Kind = ShapeKind.Image, FillOpacity = 100, Hidden = true, Img = Canvas.BlankImage(40, 40, Color.Red), Pts = { new PointF(x, 60), new PointF(x + 40, 100) } };
+                    Shape blur = Mk(pv, Tool.Highlight, 150, 50, 210, 110); blur.Mode = (int)HighlightMode.Blur; blur.StrokeOpacity = 0;
+                    pv.Shapes = new List<Shape> { pic, blur };
+                    pv.BeginPerspective(); leak += pv.PickingCorners + ",";
+                    pv.PerspectiveApply(new[] { new PointF(100, 20), new PointF(380, 20), new PointF(380, 200), new PointF(100, 200) }, 280, 180, "mm");
+                    leak += pv.Flattened + "," + pv.Shapes.Exists(s => s.Kind == ShapeKind.Image && s.Hidden) + ",";
+                    Color at = ((Bitmap)pv.Image).GetPixel(x == 300 ? 220 : 180, 60);
+                    leak += at.G + "|";
+                    pv.Flattened = false;
+                }
+                check("1.6 perspective: a hidden pasted picture is not drawn into the photo", leak, "True,True,True,255|False,False,True,255|");
+
                 // a line that crosses the horizon is cut, a measurement up there goes, the origin's numbers follow the unit, one undo brings all back
                 PointF[] steep = { new PointF(180, 150), new PointF(220, 150), new PointF(390, 290), new PointF(10, 290) };
                 string said = "";
@@ -3896,6 +3944,16 @@ namespace SnapMeasure
                     check("1.6 perspective: a thin strip keeps both sizes", strips, "6000x100 10000x50 100x6000 ");
                 }
                 check("1.6 perspective at the horizon, origin unit, undo", hz + "|" + pv.Shapes.Count + "|" + pv.Scale.OriginX + pv.Scale.Unit + "|" + pv.CropRect.HasValue, "1|True|1.25m|True|2|1250mm|True");
+
+                // a filled area over the horizon goes on covering; one without a fill is only a measurement and goes
+                pv.Shapes = new List<Shape>(); pv.CropRect = null;
+                Shape plate = Mk(pv, Tool.Area, 150, 160, 250, 160, 250, 280, 20, 5), bare = Mk(pv, Tool.Area, 150, 160, 250, 160, 250, 280, 20, 5);
+                plate.Fill = Color.Black; plate.FillOpacity = 100; bare.FillOpacity = 0;
+                pv.PerspectiveApply(steep, 0.9, 0.9, "m");
+                string kept = pv.Shapes.Count + "" + pv.Shapes[0].Kind;
+                using (Bitmap fb = pv.Flatten(null)) kept += "," + fb.GetPixel(pv.Image.Width / 2, pv.Image.Height / 2).R;
+                check("1.6 perspective: a filled area over the horizon keeps covering", kept + "," + said.Contains("1 shape(s)") + said.Contains("1 area(s)"), "1Polygon,0,TrueTrue");
+                pv.Undo();
 
                 pv.Shapes = new List<Shape>(); pv.CropRect = null;
                 Shape outer = Mk(pv, Tool.Area, 0, 0, 100, 0, 100, 100, 0, 100), inner = Mk(pv, Tool.Area, 20, 20, 80, 20, 80, 80, 20, 80);
@@ -4075,6 +4133,17 @@ namespace SnapMeasure
                 Shape border = Mk(pv, Tool.Line, edgeX, 50, edgeX, 300), hang = Mk(pv, Tool.Area, 100, 100, 200, 100, 200, 180, 100, 180);
                 pv.BeginAlign(hang, new PointF(100, 140)); pv.AlignClick(new PointF(edgeX, 280), true);
                 check("1.6 align touching at the picture's edge", (Math.Abs(hang.Pts[0].X - edgeX) < 0.01f) + "", "True");
+                // 1.6 review: a level dimension of a slanted line at the top edge goes below it, its two points stay on the line
+                pv.Shapes = new List<Shape>(); pv.Sel.Clear();
+                Mk(pv, Tool.Line, 50, 5, 200, 80);
+                int dirWas = pv.Styles[Tool.Dimension].DimDir; pv.Styles[Tool.Dimension].DimDir = 1;
+                Shape low = pv.DimensionFor(new PointF(125, 42.5f));
+                pv.Styles[Tool.Dimension].DimDir = dirWas;
+                check("1.6 clicked dimension: room at the edge of a locked picture", low.Pts[0].Y + "," + low.Pts[1].Y + "," + (low.Pts[2].Y > 80), "5,80,True");
+                // an exact copy that sticks out is not slid back
+                Shape outside = new Shape { Kind = ShapeKind.Rect, Width = 2, Pts = { new PointF(-20, -20), new PointF(120, 90) } };
+                typeof(Canvas).GetMethod("AddShape", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(pv, new object[] { outside, true });
+                check("1.6 offset copy at the edge of a locked picture keeps its distance", outside.Pts[0].X + "," + outside.Pts[1].X, "-20,120");
                 pv.LockInside = lockWas;
                 // real mouse events: undo and a right-click only end the picking; a left click turns the shape
                 pv.Shapes = new List<Shape>(); pv.Sel.Clear();
@@ -4634,8 +4703,8 @@ namespace SnapMeasure
             ac.HeadStart = (int)HeadStyle.DatumTriangleFilled; ac.HeadEnd = (int)HeadStyle.Open30;
             List<Shape> rtAc = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(new Shape[] { ac }));
             check("AutoCAD line ends: list + round-trip",
-                  Icons.HeadMenu.Length + "/" + Icons.HeadNames.Length + "/" + Icons.HeadIndex(10) + "/" + Icons.HeadIndex(8) + "/" + Icons.HeadName(8) + "/" + rtAc[0].HeadStart + "/" + rtAc[0].HeadEnd,
-                  "15/15/0/-1/Diamond/19/14");
+                  Icons.HeadMenu.Length + "/" + Icons.HeadNames.Length + "/" + Icons.HeadIndex(10) + "/" + Icons.HeadIndex(8) + "/" + rtAc[0].HeadStart + "/" + rtAc[0].HeadEnd,
+                  "15/15/0/-1/19/14");
             using (Bitmap sl = new Bitmap(120, 30))
             using (Graphics gs = Graphics.FromImage(sl))
             {

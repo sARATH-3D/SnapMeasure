@@ -3977,13 +3977,6 @@ namespace SnapMeasure
         };
         /// <summary>Position of a HeadStyle number in the lists, or -1 for an older end that is no longer offered.</summary>
         public static int HeadIndex(int style) { return Array.IndexOf(HeadMenu, style); }
-        /// <summary>Display name of any HeadStyle number (also the older ones).</summary>
-        public static string HeadName(int style)
-        {
-            int i = HeadIndex(style);
-            if (i >= 0) return HeadNames[i];
-            switch (style) { case 1: return "Arrow (filled)"; case 3: return "Arrow (hollow)"; case 4: return "Architectural tick"; case 5: return "Tick"; case 8: return "Diamond"; case 15: return "Dot small"; case 16: return "Dot small blank"; default: return "Line end"; }
-        }
 
         /// <summary>A short line with the given end style, for menus. atEnd = the head is on the right.</summary>
         public static Bitmap HeadPreview(int style, bool atEnd, int size) { return HeadPreviewWide(style, atEnd, size, size); }

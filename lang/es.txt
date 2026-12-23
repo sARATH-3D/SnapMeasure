@@ -96,8 +96,6 @@ Line: press at the start point.	Línea: pulsa en el punto inicial.
 Arrow	Flecha
 Arrow (A) – right-click it for more line ends	Flecha (A) – clic derecho para más extremos de línea
 Arrow: press at the start point.	Flecha: pulsa en el punto inicial.
-Arrow (filled)	Flecha (rellena)
-Arrow (hollow)	Flecha (hueca)
 Freehand	Mano alzada
 Freehand, with arrowheads if you like (F)	Mano alzada, con puntas de flecha si quieres (F)
 Freehand: press and draw.	Mano alzada: mantén pulsado y dibuja.
@@ -224,7 +222,6 @@ Line end at the start point (also on the right-click menu)	Extremo de línea en 
 Line end at the end point (also on the right-click menu)	Extremo de línea en el punto final (también en el menú del clic derecho)
 None	Ninguno
 Dot	Punto
-Tick	Marca
 Slash	Barra
 Diamond	Rombo
 Square	Cuadrado
@@ -1180,3 +1177,6 @@ Locked shapes cannot be moved – unlock them first	Las formas bloqueadas no se 
 Center	Centro
 double-click to edit. Yellow knobs: the tip, and the length of the level line.	doble clic para editar. Puntos amarillos: la punta y el largo de la línea horizontal.
 Not copied – the copy would lie exactly on top of the same shape	No se ha copiado: la copia quedaría exactamente encima de la misma forma
+{0} area(s) reach too far outside the rectangle: only their fill is kept, without a measurement.	{0} área(s) llegan demasiado lejos del rectángulo: solo se conserva su relleno, sin medida.
+Not copied – the copy would lie outside the locked picture	No copiado: la copia quedaría fuera de la imagen bloqueada
+A hidden picture lies under a blur or pixelate – show it first (Ctrl+Shift+H)	Hay una imagen oculta bajo un desenfoque o pixelado: muéstrela primero (Ctrl+Shift+H)

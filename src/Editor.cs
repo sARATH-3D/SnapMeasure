@@ -616,7 +616,7 @@ namespace SnapMeasure
             // 1.4.2: menus show names only; the shortcut is in the tooltip
             MenuItem(img, "Extend canvas…", "extend", (s, e) => ExtendCanvas()).ToolTipText =
                 Lang.T("Ctrl+Plus = 10 px more room · Ctrl+Minus = 10 px less (never cuts the picture)");
-            MenuItem(img, "Correct perspective…", "extend", (s, e) => { if (cv.Image != null) { cv.BeginPerspective(); Flash(Lang.T("Click the 4 corners of a rectangle: top-left, top-right, bottom-right, bottom-left (Esc cancels)")); } }).ToolTipText =
+            MenuItem(img, "Correct perspective…", "extend", (s, e) => { if (cv.Image != null) { cv.BeginPerspective(); if (cv.PickingCorners) Flash(Lang.T("Click the 4 corners of a rectangle: top-left, top-right, bottom-right, bottom-left (Esc cancels)")); } }).ToolTipText =
                 Lang.T("Makes a slanted photo flat, then sets the scale from the real size of a rectangle in it");
             MenuItem(img, "Find and replace…", "find", (s, e) => ShowFind(false)).ToolTipText = "Ctrl+F, Ctrl+H";
             img.DropDown.ShowItemToolTips = true;

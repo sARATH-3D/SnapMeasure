@@ -105,8 +105,6 @@ Line: press at the start point.	선: 시작점에서 누르세요.
 Arrow	화살표
 Arrow (A) – right-click it for more line ends	화살표 (A) – 마우스 오른쪽 클릭으로 다른 선 끝 모양
 Arrow: press at the start point.	화살표: 시작점에서 누르세요.
-Arrow (filled)	화살표 (채움)
-Arrow (hollow)	화살표 (속 빈)
 Freehand	자유곡선
 Freehand, with arrowheads if you like (F)	자유곡선, 원하면 화살촉 추가 (F)
 Freehand: press and draw.	자유곡선: 누른 채로 그리세요.
@@ -235,7 +233,6 @@ Line end at the start point (also on the right-click menu)	시작점의 선 끝 
 Line end at the end point (also on the right-click menu)	끝점의 선 끝 모양 (오른쪽 클릭 메뉴에도 있음)
 None	없음
 Dot	점
-Tick	틱
 Slash	사선
 Diamond	마름모
 Square	정사각형
@@ -1214,3 +1211,6 @@ Locked shapes cannot be moved – unlock them first	잠긴 도형은 이동할 �
 Center	중심
 double-click to edit. Yellow knobs: the tip, and the length of the level line.	더블클릭하여 편집. 노란 점: 화살표 끝과 수평선 길이.
 Not copied – the copy would lie exactly on top of the same shape	복사하지 않았습니다. 같은 도형 바로 위에 겹치게 됩니다
+{0} area(s) reach too far outside the rectangle: only their fill is kept, without a measurement.	사각형에서 너무 멀리 뻗은 면적 {0}개는 채우기만 남고 측정값은 없어졌습니다.
+Not copied – the copy would lie outside the locked picture	복사하지 않음 – 복사본이 잠긴 그림 밖에 놓입니다
+A hidden picture lies under a blur or pixelate – show it first (Ctrl+Shift+H)	숨긴 그림이 흐림 또는 모자이크 아래에 있습니다. 먼저 표시하세요 (Ctrl+Shift+H)

@@ -288,15 +288,8 @@ namespace SnapMeasure
             return r;
         }
 
-        static float RowDiff(float[] a, float[] b)
-        {
-            float s = 0;
-            for (int i = 0; i < a.Length; i++) s += Math.Abs(a[i] - b[i]);
-            return s / a.Length;
-        }
-
         /// <summary>
-        /// Like RowDiff, but only over the strips listed in 'use' (null = all), and blind to the whole row being a
+        /// The average difference of two rows over the strips listed in 'use' (null = all), blind to the whole row being a
         /// little brighter or darker: see-through windows (Notepad's Mica, say) tint their background by the
         /// wallpaper and by focus, and that tint stays on the screen while the content scrolls.
         /// </summary>

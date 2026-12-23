@@ -572,6 +572,7 @@ namespace SnapMeasure
                 if (pic != null) { pic.Dispose(); pic = null; }
                 if (picTimer != null) { picTimer.Dispose(); picTimer = null; }
                 if (restTimer != null) { restTimer.Dispose(); restTimer = null; }
+                if (mTimer != null) mTimer.Dispose();
                 if (editBox != null)
                 {
                     Font ef = editBox.Font;
@@ -660,12 +661,13 @@ namespace SnapMeasure
 
         public void NotifyDocChanged() { FireDoc(); Invalidate(); }
 
-        void AddShape(Shape s)
+        /// <summary>exact: it was worked out from another shape and stays at its place, also where it sticks out of a locked picture.</summary>
+        void AddShape(Shape s, bool exact = false)
         {
             ClearMarked();
             PushUndo(Snapshot());
             Shapes.Add(s);
-            KeepInside(new List<Shape> { s });
+            if (!exact) KeepInside(new List<Shape> { s });
             Selected = s;
             FireDoc(); FireSel(); Invalidate();
         }
@@ -3761,7 +3763,7 @@ namespace SnapMeasure
                         if (PlacingDim || (TwoPointTool && TypedRefused())) break;
                         creating = null;
                         if (c.Pts.Count >= 2 && Geo.Dist(c.Pts[0], c.Pts[1]) >= 3f / Zoom) FinishTwoPoint(c);
-                        else if (tool == Tool.Dimension && dimOf != null) { AddShape(dimOf); dimOf = null; dimPicked = true; }     // 1.6: a click on a line or circle
+                        else if (tool == Tool.Dimension && dimOf != null) { AddShape(dimOf, true); dimOf = null; dimPicked = true; }     // 1.6: a click on a line or circle
                         else if (TwoPointTool) creating = c;      // 1.4.4: a click, not a drag: the next click ends the line
                         else if (tool == Tool.Rect || tool == Tool.Ellipse) { creating = clickBox = c; boxStart = c.Pts[0]; }   // 1.5.0: the same for a rectangle or oval
                         break;
