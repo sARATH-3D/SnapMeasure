@@ -201,20 +201,26 @@ namespace SnapMeasure
 
         public static void Apply(Form f, Bitmap b, Point at)
         {
-            IntPtr screen = GetDC(IntPtr.Zero), mem = CreateCompatibleDC(screen), hb = IntPtr.Zero, old = IntPtr.Zero;
+            IntPtr hb = b.GetHbitmap(Color.FromArgb(0));
+            try { Apply(f, hb, b.Size, at, 255); } finally { Free(hb); }
+        }
+
+        public static void Free(IntPtr picture) { DeleteObject(picture); }
+
+        public static void Apply(Form f, IntPtr hb, Size s, Point at, byte alpha)
+        {
+            IntPtr screen = GetDC(IntPtr.Zero), mem = CreateCompatibleDC(screen), old = SelectObject(mem, hb);
             try
             {
-                hb = b.GetHbitmap(Color.FromArgb(0));
-                old = SelectObject(mem, hb);
                 PT dst = new PT { X = at.X, Y = at.Y }, src = new PT();
-                SZ size = new SZ { W = b.Width, H = b.Height };
-                BLEND bl = new BLEND { Op = 0, Flags = 0, Alpha = 255, Format = 1 };   // AC_SRC_OVER, AC_SRC_ALPHA
+                SZ size = new SZ { W = s.Width, H = s.Height };
+                BLEND bl = new BLEND { Op = 0, Flags = 0, Alpha = alpha, Format = 1 };   // AC_SRC_OVER, AC_SRC_ALPHA
                 UpdateLayeredWindow(f.Handle, screen, ref dst, ref size, mem, ref src, 0, ref bl, 2);   // ULW_ALPHA
             }
             finally
             {
                 ReleaseDC(IntPtr.Zero, screen);
-                if (hb != IntPtr.Zero) { SelectObject(mem, old); DeleteObject(hb); }
+                SelectObject(mem, old);
                 DeleteDC(mem);
             }
         }

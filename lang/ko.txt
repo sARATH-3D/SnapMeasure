@@ -1022,64 +1022,171 @@ Do you know?	알고 계셨나요?
 Today: {0}	오늘: {0}
 Next: {0} ({1})	다음: {0} ({1})
 New Year	새해 첫날
-The first day of the calendar used in most countries. Many people welcome it with fireworks, music and good wishes.	대부분의 나라에서 쓰는 달력의 첫날입니다. 많은 사람들이 불꽃놀이와 음악, 덕담으로 새해를 맞이합니다.
 Lunar New Year	설날 (음력 새해)
-The new year of the lunar calendar, celebrated in China, Korea, Vietnam, Singapore and many other places. Families meet, share a big meal and give children money for good luck.	음력으로 새해 첫날이며 중국, 한국, 베트남, 싱가포르 등 여러 곳에서 기념합니다. 가족이 모여 푸짐한 음식을 나누고 아이들에게 복을 비는 용돈을 줍니다.
 Holi	홀리
-The festival of colours, celebrated in India and Nepal. It welcomes spring: people throw coloured powder and water at each other. The day can differ by region.	인도와 네팔에서 즐기는 색의 축제입니다. 봄을 맞이하며 서로 색 가루와 물을 뿌립니다. 지역에 따라 날짜가 다를 수 있습니다.
 Nowruz	노루즈
-The new year on the first day of spring, celebrated in Iran, Afghanistan, Central Asia and by Kurdish people. Families grow green sprouts and set a festive table.	봄의 첫날에 맞는 새해로 이란, 아프가니스탄, 중앙아시아와 쿠르드 사람들이 기념합니다. 가족이 푸른 새싹을 기르고 명절 상을 차립니다.
 Eid al-Fitr	이드 알피트르
-Muslims around the world celebrate the end of Ramadan, the month of fasting, with prayers, sweets and visits. It follows the moon, so the day can differ by country.	전 세계 무슬림이 금식의 달 라마단이 끝난 것을 기도와 달콤한 음식, 친지 방문으로 축하합니다. 달의 주기를 따르므로 나라마다 날짜가 다를 수 있습니다.
 Easter	부활절
-Christians around the world celebrate that Jesus rose from the dead. Painted eggs stand for new life. Orthodox churches often celebrate on another date.	전 세계 기독교인이 예수의 부활을 기념합니다. 색칠한 달걀은 새 생명을 뜻합니다. 정교회는 다른 날짜에 기념하는 경우가 많습니다.
 Songkran	송끄란
-The Thai new year. People pour water over Buddha statues and the hands of older people as a blessing, and splash each other in the streets.	태국의 새해입니다. 축복의 뜻으로 불상과 어른들의 손에 물을 붓고, 거리에서 서로 물을 뿌립니다.
 Vesak	베삭 (부처님 오신 날)
-Buddhists remember the birth, the enlightenment and the death of the Buddha, in Sri Lanka, Thailand, Malaysia, Indonesia and many other countries. The day differs by country.	스리랑카, 태국, 말레이시아, 인도네시아 등 여러 나라의 불교 신자들이 부처님의 탄생과 깨달음, 열반을 기립니다. 날짜는 나라마다 다릅니다.
 Eid al-Adha	이드 알아드하
-The festival of sacrifice, celebrated by Muslims around the world at the time of the pilgrimage to Mecca. People share meat with family, neighbours and the poor. The day can differ by country.	전 세계 무슬림이 메카 순례 시기에 기념하는 희생제입니다. 가족, 이웃, 가난한 사람들과 고기를 나눕니다. 나라마다 날짜가 다를 수 있습니다.
 Mid-Autumn Festival / Chuseok	추석 / 중추절
-A festival under the full moon of autumn. In China and Vietnam people eat mooncakes and light lanterns; in Korea families meet for Chuseok and honour their ancestors.	가을 보름달 아래의 명절입니다. 중국과 베트남에서는 월병을 먹고 등불을 밝히며, 한국에서는 추석에 가족이 모여 조상을 기립니다.
 Diwali	디왈리
-The festival of lights, celebrated by Hindus, Sikhs and Jains in India, Nepal and many other countries. Small oil lamps stand for the victory of light over darkness.	인도와 네팔 등 여러 나라의 힌두교도, 시크교도, 자이나교도가 기념하는 빛의 축제입니다. 작은 기름 등불은 어둠을 이긴 빛을 뜻합니다.
 Day of the Dead	망자의 날
-In Mexico, families remember loved ones who have died. They build altars with photos, food and candles, and orange marigolds show the way.	멕시코에서 세상을 떠난 가족을 기억하는 날입니다. 사진과 음식, 촛불로 제단을 꾸미고 주황색 금잔화로 길을 밝힙니다.
 Hanukkah	하누카
-The Jewish festival of lights begins in the evening and lasts eight days. Each evening one more candle is lit, in memory of the Temple in Jerusalem.	유대인의 빛의 축제로, 저녁에 시작해 8일 동안 이어집니다. 예루살렘 성전을 기억하며 매일 저녁 촛불을 하나씩 더 켭니다.
 Christmas	크리스마스
-Christians around the world celebrate the birth of Jesus, and many other people celebrate too, with a tree, gifts and a meal together. Some Orthodox churches celebrate on 7 January.	전 세계 기독교인이 예수의 탄생을 기념하고, 다른 많은 사람들도 트리와 선물, 함께하는 식사로 즐깁니다. 일부 정교회는 1월 7일에 기념합니다.
 Three Kings Day	주현절 (동방 박사의 날)
-It remembers the wise men who visited the baby Jesus. In Spain and much of Latin America children get gifts on this day, and people share a ring-shaped cake.	아기 예수를 찾아온 동방 박사들을 기억하는 날입니다. 스페인과 라틴 아메리카의 많은 곳에서 아이들이 선물을 받고, 고리 모양 케이크를 나누어 먹습니다.
 Pongal	퐁갈
-The harvest festival of Tamil people in South India, Sri Lanka and Malaysia. New rice is boiled with milk until it flows over the pot, to thank the sun.	남인도, 스리랑카, 말레이시아 타밀 사람들의 추수 축제입니다. 태양에 감사하며 햅쌀을 우유와 함께 냄비가 넘칠 때까지 끓입니다.
 Timkat	팀카트
-Ethiopian and Eritrean Orthodox Christians remember the baptism of Jesus with processions, songs and the blessing of water.	에티오피아와 에리트레아의 정교회 신자들이 행렬과 노래, 물의 축복으로 예수의 세례를 기념합니다.
 Carnival	카니발
-Parades, music and costumes on the last day before Lent, the weeks leading to Easter. It is well known in Brazil, Italy, Germany and the Caribbean.	부활절 전 몇 주간인 사순절이 시작되기 전날에 퍼레이드와 음악, 화려한 의상으로 즐기는 축제입니다. 브라질, 이탈리아, 독일, 카리브해 지역이 잘 알려져 있습니다.
 St Patrick's Day	성 패트릭의 날
-The day of Ireland's patron saint. People in Ireland, the USA and many other countries wear green, and there are parades with Irish music.	아일랜드 수호성인의 날입니다. 아일랜드, 미국 등 여러 나라 사람들이 초록색 옷을 입고, 아일랜드 음악과 함께 행진합니다.
 Dragon Boat Festival	단오절 (용선 축제)
-Teams race long boats with a dragon's head, and people eat sticky rice wrapped in leaves. It is celebrated in China, Hong Kong and Taiwan.	용머리를 단 긴 배로 경주하고 잎에 싼 찹쌀밥을 먹습니다. 중국, 홍콩, 대만에서 기념합니다.
 Midsummer	하지 축제
-Sweden and Finland celebrate the longest days of the year. Swedes wear flower crowns and dance around a pole of leaves and flowers; Finns light big fires by the water.	스웨덴과 핀란드에서 일 년 중 낮이 가장 긴 때를 축하합니다. 스웨덴 사람들은 화관을 쓰고 잎과 꽃으로 꾸민 기둥 둘레에서 춤추고, 핀란드 사람들은 물가에 큰 불을 피웁니다.
 Inti Raymi	인티 라이미
-The festival of the sun, from the time of the Incas. In Cusco, Peru, it is shown every year with music, dance and colourful clothes.	잉카 시대부터 전해 오는 태양의 축제입니다. 페루 쿠스코에서 해마다 음악과 춤, 화려한 옷으로 재현합니다.
 Matariki	마타리키
-The Māori new year in New Zealand begins when the Matariki stars (the Pleiades) return to the morning sky. People remember those who died and look forward to the year.	뉴질랜드 마오리의 새해는 마타리키 별(플레이아데스)이 새벽하늘에 다시 나타날 때 시작됩니다. 세상을 떠난 이들을 기억하고 다가올 한 해를 기원합니다.
 Tanabata	다나바타 (칠석)
-The star festival of Japan. People write wishes on strips of coloured paper and hang them on bamboo. Some towns celebrate in August.	일본의 별 축제입니다. 색종이 조각에 소원을 적어 대나무에 매답니다. 8월에 여는 도시도 있습니다.
 Obon	오봉
-Families in Japan welcome the spirits of their ancestors for a few days, with lanterns, visits to graves and Bon dances. Some regions celebrate in July.	일본의 가족들이 며칠 동안 조상의 영혼을 맞이하며 등불을 켜고 성묘하고 봉오도리 춤을 춥니다. 7월에 지내는 지역도 있습니다.
 Onam	오남
-The harvest festival of Kerala in India. People lay carpets of flowers, share a meal on banana leaves and welcome the good King Mahabali of the old story.	인도 케랄라의 추수 축제입니다. 꽃으로 바닥을 장식하고 바나나 잎에 차린 음식을 나누며, 옛이야기의 어진 왕 마하발리를 맞이합니다.
 Ethiopian New Year	에티오피아 새해
-Enkutatash, the new year in Ethiopia, comes at the end of the rainy season. Children sing and give yellow flowers.	에티오피아의 새해 엔쿠타타시는 우기가 끝날 무렵에 찾아옵니다. 아이들이 노래하며 노란 꽃을 선물합니다.
 Durga Puja / Navratri	두르가 푸자 / 나브라트리
-Hindus in India, Bangladesh and Nepal honour the goddess Durga, who defeated a demon. There are decorated statues, music and dance.	인도, 방글라데시, 네팔의 힌두교도가 악마를 물리친 여신 두르가를 기립니다. 장식한 신상과 음악, 춤이 함께합니다.
 Halloween	핼러윈
-The evening before All Saints' Day. In the USA, Canada, Ireland and the UK children in costumes ask for sweets, and pumpkins become lanterns.	모든 성인 대축일 전날 저녁입니다. 미국, 캐나다, 아일랜드, 영국에서 분장한 아이들이 사탕을 받으러 다니고 호박으로 등을 만듭니다.
 Thanksgiving	추수감사절
-In the USA families meet for a big meal and give thanks for the good things of the year. Canada celebrates it in October.	미국에서 가족이 모여 푸짐한 식사를 하며 한 해의 좋은 일에 감사하는 날입니다. 캐나다는 10월에 기념합니다.
 Previous festival	이전 축제
 Next festival	다음 축제
+Valentine's Day	밸런타인데이
+Passover	유월절
+Vaisakhi	바이사키
+Earth Day	지구의 날
+Rosh Hashanah	로쉬 하샤나 (유대교 새해)
+Oktoberfest	옥토버페스트
+Around the world	전 세계
+Spain & Latin America	스페인 · 라틴 아메리카
+South India, Sri Lanka & Malaysia	인도 남부 · 스리랑카 · 말레이시아
+Ethiopia & Eritrea	에티오피아 · 에리트레아
+East & Southeast Asia	동아시아 · 동남아시아
+Brazil, Europe & the Caribbean	브라질 · 유럽 · 카리브해
+India & Nepal	인도 · 네팔
+Ireland & worldwide	아일랜드와 전 세계
+Iran, Central Asia & Kurdish regions	이란 · 중앙아시아 · 쿠르드 지역
+Thailand	태국
+India, UK & Canada	인도 · 영국 · 캐나다
+South & Southeast Asia	남아시아 · 동남아시아
+China, Hong Kong & Taiwan	중국 · 홍콩 · 대만
+Sweden & Finland	스웨덴 · 핀란드
+Peru	페루
+New Zealand	뉴질랜드
+Japan	일본
+Kerala, India	인도 케랄라주
+Ethiopia	에티오피아
+Germany & worldwide	독일과 전 세계
+China, Korea & Vietnam	중국 · 한국 · 베트남
+India, Bangladesh & Nepal	인도 · 방글라데시 · 네팔
+USA, Canada, UK & Ireland	미국 · 캐나다 · 영국 · 아일랜드
+Mexico	멕시코
+India, Nepal & worldwide	인도 · 네팔과 전 세계
+USA & Canada	미국 · 캐나다
+Marks the first day of the calendar year. People welcome midnight with fireworks, music, and good wishes.	달력의 첫날을 기념하는 날입니다. 사람들은 불꽃놀이와 음악, 덕담으로 자정을 맞이합니다.
+Remembers the three wise men who visited the baby Jesus. Children receive gifts, and families share a ring-shaped festive cake.	아기 예수를 찾아온 세 동방 박사를 기리는 날입니다. 아이들은 선물을 받고, 가족은 고리 모양의 명절 케이크를 나눠 먹습니다.
+A Tamil harvest festival giving thanks to the sun and nature. Families boil freshly harvested rice with milk until it overflows the pot.	태양과 자연에 감사하는 타밀족의 추수 축제입니다. 가족들은 갓 수확한 쌀을 우유와 함께 냄비가 넘칠 때까지 끓입니다.
+Celebrates the baptism of Jesus. Crowds gather in white robes for colourful processions, songs, and the blessing of water.	예수의 세례를 기념하는 축제입니다. 흰옷을 입은 사람들이 모여 화려한 행렬과 노래, 물의 축복식을 함께합니다.
+Welcomes the new year on the lunar calendar. Families gather for a feast, watch dragon dances, and give children lucky money.	음력 새해를 맞이하는 명절입니다. 가족이 모여 푸짐한 음식을 나누고, 용춤을 구경하며, 아이들에게 세뱃돈을 줍니다.
+A day to celebrate love, kindness, and friendship. People share handwritten cards, flowers, and sweet treats with people they care about.	사랑과 다정함, 우정을 나누는 날입니다. 소중한 사람들과 손으로 쓴 카드와 꽃, 달콤한 간식을 주고받습니다.
+A lively festival held right before the quiet weeks leading to Easter. Streets fill with music, dancing, parades, and colourful costumes.	부활절을 앞둔 조용한 몇 주가 시작되기 직전에 열리는 활기찬 축제입니다. 거리는 음악과 춤, 행진, 화려한 의상으로 가득합니다.
+The festival of colours that welcomes spring. People celebrate in the streets by throwing bright coloured powder and water.	봄을 맞이하는 색의 축제입니다. 사람들은 거리에서 선명한 색 가루와 물을 뿌리며 즐깁니다.
+Honours Ireland's patron saint and Irish heritage. People wear green and gather for parades filled with traditional Irish music.	아일랜드의 수호성인과 아일랜드 문화를 기리는 날입니다. 사람들은 초록색 옷을 입고 아일랜드 전통 음악이 가득한 행진에 모입니다.
+Marks the new year on the first day of spring. Families grow fresh green sprouts and set a festive table together.	봄의 첫날에 맞이하는 새해입니다. 가족들은 푸른 새싹을 기르고 함께 명절 상을 차립니다.
+Celebrates the end of Ramadan, the month of fasting. Muslims gather for morning prayers, share sweets, and visit family and friends.	금식의 달 라마단이 끝난 것을 축하합니다. 무슬림들은 아침 예배에 모이고, 달콤한 음식을 나누며, 가족과 친구를 찾아갑니다.
+A Christian festival celebrating the resurrection of Jesus and new life. People gather with family, share a special meal, and paint eggs.	예수의 부활과 새 생명을 기념하는 기독교 축제입니다. 사람들은 가족과 모여 특별한 식사를 하고 달걀에 색을 칠합니다.
+A Jewish spring festival celebrating freedom and family history. Loved ones gather for a special evening meal, tell stories, and share flatbread.	자유와 가족의 역사를 기념하는 유대교의 봄 축제입니다. 사랑하는 사람들이 특별한 저녁 식사에 모여 이야기를 나누고 납작한 빵을 함께 먹습니다.
+Marks the traditional Thai new year. People pour water over elders' hands as a blessing and splash each other in the streets.	태국의 전통 새해입니다. 사람들은 축복의 뜻으로 어른들의 손에 물을 붓고, 거리에서 서로 물을 뿌리며 즐깁니다.
+The Sikh New Year and spring harvest celebration. Communities come together for colourful parades, music, and free shared meals.	시크교의 새해이자 봄 수확을 축하하는 날입니다. 이웃들이 함께 모여 화려한 행진과 음악, 무료로 나누는 식사를 즐깁니다.
+A global day dedicated to caring for nature and our planet. People plant trees, clean up parks, and celebrate the outdoors.	자연과 지구를 돌보는 데 마음을 모으는 세계적인 날입니다. 사람들은 나무를 심고, 공원을 청소하며, 자연을 즐깁니다.
+Honours the birth, life, and teachings of the Buddha. People light lanterns, visit temples, and share food with those in need.	부처의 탄생과 생애, 가르침을 기리는 날입니다. 사람들은 등불을 밝히고, 사원을 찾으며, 어려운 이웃과 음식을 나눕니다.
+A traditional summer festival held on the water. Teams race long dragon-headed boats, and people eat sticky rice wrapped in leaves.	물 위에서 펼쳐지는 전통 여름 축제입니다. 용머리를 단 긴 배로 팀을 이뤄 경주하고, 잎에 싼 찹쌀밥을 먹습니다.
+The festival of sacrifice, celebrating generosity and sharing. Families gather for prayers and share meals with neighbours and the poor.	너그러움과 나눔을 기리는 희생제입니다. 가족들은 함께 모여 기도하고 이웃과 어려운 사람들에게 음식을 나눠 줍니다.
+Celebrates the longest, brightest days of the year. People wear flower crowns, dance around flower-covered poles, and light lakeside bonfires.	일 년 중 가장 길고 밝은 날을 축하합니다. 사람들은 화관을 쓰고, 꽃으로 꾸민 기둥 둘레에서 춤추며, 호숫가에 모닥불을 피웁니다.
+The ancient Inca festival of the sun held in Cusco. Performers fill the city with traditional music, dances, and colourful Andean dress.	쿠스코에서 열리는 고대 잉카의 태양 축제입니다. 공연자들이 전통 음악과 춤, 화려한 안데스 의상으로 도시를 가득 채웁니다.
+The Māori new year, marked by the return of the Matariki stars. Communities gather to remember the past, share food, and look ahead.	마타리키 별이 다시 나타날 때 맞이하는 마오리족의 새해입니다. 사람들이 함께 모여 지난날을 기억하고, 음식을 나누며, 앞날을 바라봅니다.
+Japan's summer star festival. People write their wishes on strips of coloured paper and hang them on bamboo branches.	일본의 여름 별 축제입니다. 사람들은 색종이 조각에 소원을 적어 대나무 가지에 매답니다.
+A summer holiday welcoming back the spirits of ancestors. Families visit graves, light lanterns, and join traditional Bon dances.	조상의 영혼을 다시 맞이하는 여름 명절입니다. 가족들은 성묘를 하고, 등불을 밝히며, 전통 봉오도리 춤을 춥니다.
+Kerala's annual harvest festival welcoming the legendary King Mahabali. Homes display floral carpets, and families share a grand feast on banana leaves.	전설 속 마하발리 왕을 맞이하는 케랄라의 연례 추수 축제입니다. 집집마다 꽃 카펫을 꾸미고, 가족들은 바나나 잎에 차린 푸짐한 음식을 나눕니다.
+Marks the new year as the rainy season ends and flowers bloom. Children sing songs and hand out bright yellow daisies.	우기가 끝나고 꽃이 피는 때에 맞이하는 새해입니다. 아이들은 노래를 부르며 샛노란 데이지꽃을 나눠 줍니다.
+The Jewish New Year, a time for fresh starts and reflection. Families gather for festive meals and dip apples in honey for a sweet year ahead.	새로운 시작과 성찰의 시간인 유대교의 새해입니다. 가족들은 명절 식사에 모여, 달콤한 한 해를 바라며 사과를 꿀에 찍어 먹습니다.
+Bavaria's famous autumn folk festival in Munich. Visitors enjoy traditional brass music, parades, pretzels, and colourful folk dress.	뮌헨에서 열리는 바이에른의 유명한 가을 민속 축제입니다. 방문객들은 전통 관악 연주와 행진, 프레첼, 화려한 민속 의상을 즐깁니다.
+A harvest celebration under the autumn full moon. Families reunite to honour their ancestors, light lanterns, and share mooncakes or sweet rice cakes.	가을 보름달 아래에서 수확을 축하하는 명절입니다. 가족이 다시 모여 조상을 기리고, 등불을 밝히며, 월병이나 송편을 나눠 먹습니다.
+Honours the goddess Durga and the triumph of good over evil. Cities come alive with decorated shrines, music, and traditional dance.	여신 두르가와 악을 이긴 선의 승리를 기립니다. 도시는 장식한 제단과 음악, 전통 춤으로 활기가 넘칩니다.
+A playful autumn celebration at the end of October. People carve glowing pumpkin lanterns, and children in costumes collect sweets.	10월 말에 즐기는 유쾌한 가을 축제입니다. 사람들은 호박을 파서 빛나는 등을 만들고, 분장한 아이들은 사탕을 받으러 다닙니다.
+A warm day to remember loved ones who have passed away. Families build altars with photos, candles, favourite foods, and orange marigolds.	세상을 떠난 사랑하는 사람들을 따뜻하게 기억하는 날입니다. 가족들은 사진과 촛불, 고인이 좋아하던 음식, 주황색 금잔화로 제단을 꾸밉니다.
+The festival of lights, celebrating goodness over darkness. Homes glow with small oil lamps, and families share sweets and fireworks.	어둠을 이기는 선함을 기리는 빛의 축제입니다. 집집마다 작은 기름등이 빛나고, 가족들은 달콤한 음식과 불꽃놀이를 함께 즐깁니다.
+A harvest holiday focused on gratitude and family. Loved ones gather around the table to share a traditional meal together.	감사와 가족을 생각하는 추수 명절입니다. 사랑하는 사람들이 식탁에 둘러앉아 전통 음식을 함께 나눕니다.
+The eight-day Jewish festival of lights. Each evening, families light one more candle and share warm fried treats.	여드레 동안 이어지는 유대교의 빛의 축제입니다. 저녁마다 가족들은 촛불을 하나씩 더 켜고 따뜻한 튀김 간식을 나눠 먹습니다.
+Celebrates the birth of Jesus and the winter holiday season. Families decorate trees, share a festive meal, and exchange gifts.	예수의 탄생과 겨울 명절을 축하합니다. 가족들은 트리를 장식하고, 명절 음식을 나누며, 선물을 주고받습니다.
+Happy New Year!	새해 복 많이 받으세요!
+Happy Three Kings Day!	즐거운 주현절 보내세요!
+Happy Pongal!	즐거운 퐁갈 보내세요!
+Happy Timkat!	즐거운 팀카트 보내세요!
+Happy Lunar New Year!	즐거운 설날 보내세요!
+Happy Valentine's Day!	행복한 밸런타인데이 보내세요!
+Happy Carnival!	신나는 카니발 보내세요!
+Happy Holi!	즐거운 홀리 보내세요!
+Happy St Patrick's Day!	즐거운 성 패트릭의 날 보내세요!
+Happy Nowruz!	즐거운 노루즈 보내세요!
+Eid Mubarak!	이드 무바라크!
+Happy Easter!	기쁜 부활절 보내세요!
+Happy Passover!	뜻깊은 유월절 보내세요!
+Happy Songkran!	즐거운 송끄란 보내세요!
+Happy Vaisakhi!	즐거운 바이사키 보내세요!
+Happy Earth Day!	뜻깊은 지구의 날 보내세요!
+Happy Vesak!	뜻깊은 베삭 보내세요!
+Happy Dragon Boat Festival!	즐거운 단오절 보내세요!
+Happy Midsummer!	즐거운 하지 축제 보내세요!
+Happy Inti Raymi!	즐거운 인티 라이미 보내세요!
+Happy Matariki!	뜻깊은 마타리키 보내세요!
+Happy Tanabata!	소원이 이루어지는 다나바타 되세요!
+Peaceful Obon!	평온한 오봉 보내세요!
+Happy Onam!	즐거운 오남 보내세요!
+Happy Enkutatash!	즐거운 엔쿠타타시 보내세요!
+Shana Tova!	샤나 토바!
+Happy Oktoberfest!	즐거운 옥토버페스트 보내세요!
+Happy Mid-Autumn & Chuseok!	풍성한 한가위 보내세요!
+Happy Durga Puja & Navratri!	즐거운 두르가 푸자와 나브라트리 보내세요!
+Happy Halloween!	해피 핼러윈!
+Happy Día de Muertos!	뜻깊은 망자의 날 보내세요!
+Happy Diwali!	즐거운 디왈리 보내세요!
+Happy Thanksgiving!	행복한 추수감사절 보내세요!
+Happy Hanukkah!	즐거운 하누카 보내세요!
+Merry Christmas!	메리 크리스마스!
+# ---- 1.6: messages that were still English ----
+Texts copied: {0}	복사한 텍스트: {0}
+Shapes copied: {0} – Ctrl+V pastes them here or in another editor	복사한 도형: {0} – Ctrl+V로 여기나 다른 편집기에 붙여넣습니다
+Text copied ({0} characters):	텍스트 복사됨({0}자):
+Text recognition failed:	텍스트 인식 실패:
+No text found there	그곳에서 텍스트를 찾지 못했습니다
+There is no text on the picture yet	그림에 아직 텍스트가 없습니다
+Copied to clipboard	클립보드에 복사됨
+(path copied)	(경로 복사됨)
+Can't open {0} as a picture	{0}을(를) 그림으로 열 수 없습니다
+Pick a tool or select a shape first	먼저 도구를 고르거나 도형을 선택하세요
+Match properties: first select the shape whose look you want to copy.	속성 일치: 먼저 모양을 복사할 도형을 선택하세요.
+Measurements, counts and labels copied – paste into Excel	측정값, 개수, 라벨 복사됨 – Excel에 붙여넣으세요
+Locked: work stays inside the picture; anything outside is hidden until you unlock	잠김: 작업이 그림 안에 머뭅니다. 바깥에 있는 것은 잠금을 풀 때까지 숨겨집니다
+Unlocked: shapes may go outside the picture	잠금 해제: 도형이 그림 밖으로 나갈 수 있습니다
+No fill	채우기 없음
+Red	빨강
+Orange	주황
+Yellow	노랑
+Green	초록
+Blue	파랑
+Purple	보라
+Grey	회색
+Countdown reached 1 – the start number was raised to {0}	카운트다운이 1에 도달했습니다 – 시작 번호를 {0}(으)로 올렸습니다
+Cut-out subtracted: net area	제외 영역을 뺐습니다: 순면적
+Offset	간격 띄우기
+Correct perspective	원근 보정
+Name for this scale (e.g. Project X – 1:20)	이 축척의 이름(예: 프로젝트 X – 1:20)
+Open PDF page	PDF 페이지 열기
+Pages: {0}	페이지 수: {0}
+Page	페이지
+Sharpness	선명도
+100 dpi (fast)	100 dpi(빠름)
+300 dpi (sharp)	300 dpi(선명)

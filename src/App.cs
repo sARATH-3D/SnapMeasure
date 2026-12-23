@@ -2347,6 +2347,19 @@ namespace SnapMeasure
             };
         }
 
+        /// <summary>Windows breaks Korean and Japanese lines in the middle of a word: broken here instead, at a space (Korean) or after a comma or full stop (Japanese).</summary>
+        static string WholeWords(string t, Font f, int width)
+        {
+            if (!Lang.Korean && Lang.Code != "ja") return t;
+            string all = "", line = "";
+            foreach (string part in System.Text.RegularExpressions.Regex.Split(t, Lang.Korean ? "(?<= )" : "(?<=[、。])"))
+            {
+                if (line.Length > 0 && TextRenderer.MeasureText((line + part).TrimEnd(), f).Width > width) { all += line.TrimEnd() + "\n"; line = ""; }
+                line += part;
+            }
+            return all + line;
+        }
+
         /// <summary>The festive icon's switch, and what today's festival (or the next one) is; &lt; and &gt; step through all of them.</summary>
         static Action FestivalsTab(Form f, TabPage page, float k, Func<float, int> S, ToolTip tip)
         {
@@ -2364,17 +2377,30 @@ namespace SnapMeasure
             Label know = new Label(); know.Text = "Do you know?"; know.AutoSize = true; know.Font = Native.UiFont(Lang.UiFamily, 13f, k, FontStyle.Bold); know.Location = new Point(S(12), S(108));
             Label head = new Label(); head.Name = "head"; head.AutoSize = true; head.MaximumSize = new Size(S(505), 0); head.Location = new Point(S(13), S(142)); head.Font = new Font(f.Font, FontStyle.Bold);
             head.UseMnemonic = false;
-            Label text = new Label(); text.Name = "know"; text.AutoSize = true; text.MaximumSize = new Size(S(420), 0); text.Location = new Point(S(98), S(170)); text.UseMnemonic = false;
-            PictureBox pic = new PictureBox(); pic.Name = "pic"; pic.SizeMode = PictureBoxSizeMode.Zoom; pic.SetBounds(S(16), S(172), S(68), S(68));
+            Label region = new Label(); region.Name = "region"; region.AutoSize = true; region.Location = new Point(S(98), S(168)); region.ForeColor = Color.FromArgb(100, 100, 100); region.UseMnemonic = false;
+            Label text = new Label(); text.Name = "know"; text.AutoSize = true; text.MaximumSize = new Size(S(420), 0); text.Location = new Point(S(98), S(190)); text.UseMnemonic = false;
+            Label greeting = new Label(); greeting.Name = "greeting"; greeting.AutoSize = true; greeting.Left = text.Left; greeting.Font = head.Font; greeting.ForeColor = Theme.Link; greeting.UseMnemonic = false;
+            FestivalPicture pic = new FestivalPicture(); pic.Name = "pic"; pic.SetBounds(S(8), S(162), S(84), S(84));
+            // three clicks: the festival over the whole screen for a few seconds (FestiveScene.cs)
+            Form scene = null;
+            pic.Third = () =>
+            {
+                if (scene != null) scene.Close();
+                scene = new Festivals.Scene(round[at].Value, Screen.FromControl(f).WorkingArea);
+                scene.Show(f);
+            };
             Action show = () =>
             {
+                pic.Restart();
                 Festival x = round[at].Value;
                 DateTime d = round[at].Key;
                 string name = Lang.T(x.Name);
                 head.Text = d <= day ? string.Format(Lang.T("Today: {0}"), name) : d == next ? string.Format(Lang.T("Next: {0} ({1})"), name, Festivals.DateText(d))
                     : d == DateTime.MaxValue ? name : name + " (" + Festivals.DateText(d) + ")";
-                text.Text = Lang.T(x.Text);
-                Image old = pic.Image; pic.Image = AppIcon.Festive(pic.Width, x.Icon); if (old != null) old.Dispose();
+                region.Text = Lang.T(x.Region);
+                text.Text = WholeWords(Lang.T(x.Text), text.Font, text.MaximumSize.Width);
+                greeting.Text = Lang.T(x.Greeting); greeting.Top = text.Bottom + region.Top - head.Bottom; greeting.Visible = d <= day;
+                Image old = pic.Image; pic.Image = AppIcon.Festive(pic.PictureSize, x.Icon); if (old != null) old.Dispose();
             };
             Button prev = new Button { Name = "prev", Text = "<", FlatStyle = FlatStyle.System }, more = new Button { Name = "next", Text = ">", FlatStyle = FlatStyle.System };
             prev.SetBounds(S(454), S(106), S(32), S(26)); more.SetBounds(S(490), S(106), S(32), S(26));
@@ -2383,7 +2409,7 @@ namespace SnapMeasure
             prev.Click += (s, e) => { at = (at + round.Count - 1) % round.Count; show(); };
             more.Click += (s, e) => { at = (at + 1) % round.Count; show(); };
             f.FormClosed += (s, e) => { Image im = pic.Image; pic.Image = null; if (im != null) im.Dispose(); };
-            page.Controls.AddRange(new Control[] { know, prev, more, head, text, pic });
+            page.Controls.AddRange(new Control[] { know, prev, more, head, region, text, greeting, pic });
             f.Load += (s, e) => show();
             return () => SnapMeasure.Settings.Set("FestiveIcon", on.Checked ? "1" : "0");
         }
@@ -2945,7 +2971,7 @@ namespace SnapMeasure
             {
                 if (owner == null) f.StartPosition = FormStartPosition.CenterScreen;
                 Label l1 = new Label(); l1.AutoSize = true; l1.UseMnemonic = false;
-                l1.Text = System.IO.Path.GetFileName(file) + "  –  " + pages + " page" + (pages == 1 ? "" : "s");
+                l1.Text = System.IO.Path.GetFileName(file) + "  –  " + string.Format(Lang.T("Pages: {0}"), pages);
                 l1.MaximumSize = new Size(S(356), 0);
                 l1.Location = new Point(S(12), S(12));
                 Label l2 = new Label(); l2.AutoSize = true; l2.Text = "Page"; l2.Location = new Point(S(12), S(48));
@@ -4035,7 +4061,7 @@ namespace SnapMeasure
         }
 
         /// <summary>Rounded square from (o,o) with side 'side' and corner diameter 'd' (64 × 64 logo grid).</summary>
-        static GraphicsPath Squircle(float o, float side, float d)
+        internal static GraphicsPath Squircle(float o, float side, float d)
         {
             GraphicsPath p = new GraphicsPath();
             float e = o + side;

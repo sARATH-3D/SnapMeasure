@@ -9,12 +9,13 @@ namespace SnapMeasure
     internal enum Ornament
     {
         None, Lantern, Powder, Sprouts, Crescent, Egg, Water, Lotus, MoonLamp, FullMoon, OilLamp, Marigold, Candles, Hat,
-        Firework, Crown, RicePot, Umbrella, Mask, Shamrock, RiceDumpling, Maypole, Sun, Stars, PaperStrips, FloatingLamp, FlowerCarpet, YellowFlower, Trident, Pumpkin, Turkey
+        Firework, Crown, RicePot, Umbrella, Mask, Shamrock, RiceDumpling, Maypole, Sun, Stars, PaperStrips, FloatingLamp, FlowerCarpet, YellowFlower, Trident, Pumpkin, Turkey,
+        Heart, Goblet, Wheat, Leaf, Apple, Pennant
     }
 
     internal sealed class Festival
     {
-        public string Name, Text;
+        public string Name, Text, Region, Greeting;
         public Ornament Icon;
         public int Days;                        // how long the icon shows (1–3)
         public Func<DateTime, bool> Starts;     // is this its first day?
@@ -22,7 +23,7 @@ namespace SnapMeasure
 
     /// <summary>Festivals from around the world: on their day the app's own icon gets a small decoration, and Settings → Festivals
     /// says what is celebrated and where. All worked out on this PC; captures, files and the exe's own icon never change.</summary>
-    internal static class Festivals
+    internal static partial class Festivals
     {
         /// <summary>The PC's date (the self-test sets its own).</summary>
         public static Func<DateTime> Today = () => DateTime.Today;
@@ -31,72 +32,83 @@ namespace SnapMeasure
 
         public static readonly Festival[] All =
         {
-            F("New Year", Ornament.Firework, 1, d => Is(d, 1, 1),
-                "The first day of the calendar used in most countries. Many people welcome it with fireworks, music and good wishes."),
-            F("Lunar New Year", Ornament.Lantern, 2, d => Lunar(d, 1, 1),
-                "The new year of the lunar calendar, celebrated in China, Korea, Vietnam, Singapore and many other places. Families meet, share a big meal and give children money for good luck."),
-            F("Holi", Ornament.Powder, 1, d => InTable(d, "2027-03-22 2028-03-11 2029-03-01 2030-03-20"),
-                "The festival of colours, celebrated in India and Nepal. It welcomes spring: people throw coloured powder and water at each other. The day can differ by region."),
-            F("Nowruz", Ornament.Sprouts, 1, d => NowruzDay(d),
-                "The new year on the first day of spring, celebrated in Iran, Afghanistan, Central Asia and by Kurdish people. Families grow green sprouts and set a festive table."),
-            F("Eid al-Fitr", Ornament.Crescent, 2, d => Hijri(d, 10, 1),
-                "Muslims around the world celebrate the end of Ramadan, the month of fasting, with prayers, sweets and visits. It follows the moon, so the day can differ by country."),
-            F("Easter", Ornament.Egg, 1, d => d == EasterDay(d.Year),
-                "Christians around the world celebrate that Jesus rose from the dead. Painted eggs stand for new life. Orthodox churches often celebrate on another date."),
-            F("Songkran", Ornament.Water, 3, d => Is(d, 4, 13),
-                "The Thai new year. People pour water over Buddha statues and the hands of older people as a blessing, and splash each other in the streets."),
-            F("Vesak", Ornament.Lotus, 1, d => InTable(d, "2027-05-20 2028-05-08 2029-05-27 2030-05-17"),
-                "Buddhists remember the birth, the enlightenment and the death of the Buddha, in Sri Lanka, Thailand, Malaysia, Indonesia and many other countries. The day differs by country."),
-            F("Eid al-Adha", Ornament.MoonLamp, 2, d => Hijri(d, 12, 10),
-                "The festival of sacrifice, celebrated by Muslims around the world at the time of the pilgrimage to Mecca. People share meat with family, neighbours and the poor. The day can differ by country."),
-            F("Mid-Autumn Festival / Chuseok", Ornament.FullMoon, 1, d => Lunar(d, 8, 15),
-                "A festival under the full moon of autumn. In China and Vietnam people eat mooncakes and light lanterns; in Korea families meet for Chuseok and honour their ancestors."),
-            F("Diwali", Ornament.OilLamp, 1, d => InTable(d, "2027-10-29 2028-10-17 2029-11-05 2030-10-26"),
-                "The festival of lights, celebrated by Hindus, Sikhs and Jains in India, Nepal and many other countries. Small oil lamps stand for the victory of light over darkness."),
-            F("Day of the Dead", Ornament.Marigold, 2, d => Is(d, 11, 1),
-                "In Mexico, families remember loved ones who have died. They build altars with photos, food and candles, and orange marigolds show the way."),
-            F("Hanukkah", Ornament.Candles, 2, d => Hebrew(d, 3, 24),
-                "The Jewish festival of lights begins in the evening and lasts eight days. Each evening one more candle is lit, in memory of the Temple in Jerusalem."),
-            F("Christmas", Ornament.Hat, 1, d => Is(d, 12, 25),
-                "Christians around the world celebrate the birth of Jesus, and many other people celebrate too, with a tree, gifts and a meal together. Some Orthodox churches celebrate on 7 January."),
-
-            F("Three Kings Day", Ornament.Crown, 1, d => Is(d, 1, 6),
-                "It remembers the wise men who visited the baby Jesus. In Spain and much of Latin America children get gifts on this day, and people share a ring-shaped cake."),
-            F("Pongal", Ornament.RicePot, 1, d => InTable(d, "2027-01-15 2028-01-15 2029-01-14 2030-01-14"),
-                "The harvest festival of Tamil people in South India, Sri Lanka and Malaysia. New rice is boiled with milk until it flows over the pot, to thank the sun."),
-            F("Timkat", Ornament.Umbrella, 1, d => Is(d, 1, DateTime.IsLeapYear(d.Year) ? 20 : 19),
-                "Ethiopian and Eritrean Orthodox Christians remember the baptism of Jesus with processions, songs and the blessing of water."),
-            F("Carnival", Ornament.Mask, 1, d => d == EasterDay(d.Year).AddDays(-47),
-                "Parades, music and costumes on the last day before Lent, the weeks leading to Easter. It is well known in Brazil, Italy, Germany and the Caribbean."),
-            F("St Patrick's Day", Ornament.Shamrock, 1, d => Is(d, 3, 17),
-                "The day of Ireland's patron saint. People in Ireland, the USA and many other countries wear green, and there are parades with Irish music."),
-            F("Dragon Boat Festival", Ornament.RiceDumpling, 1, d => Lunar(d, 5, 5),
-                "Teams race long boats with a dragon's head, and people eat sticky rice wrapped in leaves. It is celebrated in China, Hong Kong and Taiwan."),
-            F("Midsummer", Ornament.Maypole, 2, d => d.Month == 6 && d.Day >= 19 && d.Day <= 25 && d.DayOfWeek == DayOfWeek.Friday,
-                "Sweden and Finland celebrate the longest days of the year. Swedes wear flower crowns and dance around a pole of leaves and flowers; Finns light big fires by the water."),
-            F("Inti Raymi", Ornament.Sun, 1, d => Is(d, 6, 24),
-                "The festival of the sun, from the time of the Incas. In Cusco, Peru, it is shown every year with music, dance and colourful clothes."),
-            F("Matariki", Ornament.Stars, 1, d => InTable(d, "2027-06-25 2028-07-14 2029-07-06 2030-06-21 2031-07-11 2032-07-02 2033-06-24 2034-07-07 2035-06-29"),
-                "The Māori new year in New Zealand begins when the Matariki stars (the Pleiades) return to the morning sky. People remember those who died and look forward to the year."),
-            F("Tanabata", Ornament.PaperStrips, 1, d => Is(d, 7, 7),
-                "The star festival of Japan. People write wishes on strips of coloured paper and hang them on bamboo. Some towns celebrate in August."),
-            F("Obon", Ornament.FloatingLamp, 3, d => Is(d, 8, 13),
-                "Families in Japan welcome the spirits of their ancestors for a few days, with lanterns, visits to graves and Bon dances. Some regions celebrate in July."),
-            F("Onam", Ornament.FlowerCarpet, 1, d => InTable(d, "2027-09-12 2028-09-01 2029-08-22 2030-09-09"),
-                "The harvest festival of Kerala in India. People lay carpets of flowers, share a meal on banana leaves and welcome the good King Mahabali of the old story."),
-            F("Ethiopian New Year", Ornament.YellowFlower, 1, d => Is(d, 9, DateTime.IsLeapYear(d.Year + 1) ? 12 : 11),
-                "Enkutatash, the new year in Ethiopia, comes at the end of the rainy season. Children sing and give yellow flowers."),
-            F("Durga Puja / Navratri", Ornament.Trident, 3, d => InTable(d, "2027-10-07 2028-09-26 2029-10-14 2030-10-04"),
-                "Hindus in India, Bangladesh and Nepal honour the goddess Durga, who defeated a demon. There are decorated statues, music and dance."),
-            F("Halloween", Ornament.Pumpkin, 1, d => Is(d, 10, 31),
-                "The evening before All Saints' Day. In the USA, Canada, Ireland and the UK children in costumes ask for sweets, and pumpkins become lanterns."),
-            F("Thanksgiving", Ornament.Turkey, 1, d => d.Month == 11 && d.DayOfWeek == DayOfWeek.Thursday && d.Day >= 22 && d.Day <= 28,
-                "In the USA families meet for a big meal and give thanks for the good things of the year. Canada celebrates it in October."),
+            F("New Year", Ornament.Firework, 1, d => Is(d, 1, 1), "Around the world", "Happy New Year!",
+                "Marks the first day of the calendar year. People welcome midnight with fireworks, music, and good wishes."),
+            F("Three Kings Day", Ornament.Crown, 1, d => Is(d, 1, 6), "Spain & Latin America", "Happy Three Kings Day!",
+                "Remembers the three wise men who visited the baby Jesus. Children receive gifts, and families share a ring-shaped festive cake."),
+            F("Pongal", Ornament.RicePot, 1, d => InTable(d, "2027-01-15 2028-01-15 2029-01-14 2030-01-14"), "South India, Sri Lanka & Malaysia", "Happy Pongal!",
+                "A Tamil harvest festival giving thanks to the sun and nature. Families boil freshly harvested rice with milk until it overflows the pot."),
+            F("Timkat", Ornament.Umbrella, 1, d => Is(d, 1, DateTime.IsLeapYear(d.Year) ? 20 : 19), "Ethiopia & Eritrea", "Happy Timkat!",
+                "Celebrates the baptism of Jesus. Crowds gather in white robes for colourful processions, songs, and the blessing of water."),
+            F("Lunar New Year", Ornament.Lantern, 2, d => Lunar(d, 1, 1), "East & Southeast Asia", "Happy Lunar New Year!",
+                "Welcomes the new year on the lunar calendar. Families gather for a feast, watch dragon dances, and give children lucky money."),
+            F("Valentine's Day", Ornament.Heart, 1, d => Is(d, 2, 14), "Around the world", "Happy Valentine's Day!",
+                "A day to celebrate love, kindness, and friendship. People share handwritten cards, flowers, and sweet treats with people they care about."),
+            F("Carnival", Ornament.Mask, 1, d => d == EasterDay(d.Year).AddDays(-47), "Brazil, Europe & the Caribbean", "Happy Carnival!",
+                "A lively festival held right before the quiet weeks leading to Easter. Streets fill with music, dancing, parades, and colourful costumes."),
+            F("Holi", Ornament.Powder, 1, d => InTable(d, "2027-03-22 2028-03-11 2029-03-01 2030-03-20"), "India & Nepal", "Happy Holi!",
+                "The festival of colours that welcomes spring. People celebrate in the streets by throwing bright coloured powder and water."),
+            F("St Patrick's Day", Ornament.Shamrock, 1, d => Is(d, 3, 17), "Ireland & worldwide", "Happy St Patrick's Day!",
+                "Honours Ireland's patron saint and Irish heritage. People wear green and gather for parades filled with traditional Irish music."),
+            F("Nowruz", Ornament.Sprouts, 1, d => NowruzDay(d), "Iran, Central Asia & Kurdish regions", "Happy Nowruz!",
+                "Marks the new year on the first day of spring. Families grow fresh green sprouts and set a festive table together."),
+            F("Eid al-Fitr", Ornament.Crescent, 2, d => Hijri(d, 10, 1), "Around the world", "Eid Mubarak!",
+                "Celebrates the end of Ramadan, the month of fasting. Muslims gather for morning prayers, share sweets, and visit family and friends."),
+            F("Easter", Ornament.Egg, 1, d => d == EasterDay(d.Year), "Around the world", "Happy Easter!",
+                "A Christian festival celebrating the resurrection of Jesus and new life. People gather with family, share a special meal, and paint eggs."),
+            F("Passover", Ornament.Goblet, 2, d => Nisan(d, 15), "Around the world", "Happy Passover!",
+                "A Jewish spring festival celebrating freedom and family history. Loved ones gather for a special evening meal, tell stories, and share flatbread."),
+            F("Songkran", Ornament.Water, 3, d => Is(d, 4, 13), "Thailand", "Happy Songkran!",
+                "Marks the traditional Thai new year. People pour water over elders' hands as a blessing and splash each other in the streets."),
+            F("Vaisakhi", Ornament.Wheat, 1, d => Is(d, 4, 14), "India, UK & Canada", "Happy Vaisakhi!",
+                "The Sikh New Year and spring harvest celebration. Communities come together for colourful parades, music, and free shared meals."),
+            F("Earth Day", Ornament.Leaf, 1, d => Is(d, 4, 22), "Around the world", "Happy Earth Day!",
+                "A global day dedicated to caring for nature and our planet. People plant trees, clean up parks, and celebrate the outdoors."),
+            F("Vesak", Ornament.Lotus, 1, d => InTable(d, "2027-05-20 2028-05-08 2029-05-27 2030-05-17"), "South & Southeast Asia", "Happy Vesak!",
+                "Honours the birth, life, and teachings of the Buddha. People light lanterns, visit temples, and share food with those in need."),
+            F("Dragon Boat Festival", Ornament.RiceDumpling, 1, d => Lunar(d, 5, 5), "China, Hong Kong & Taiwan", "Happy Dragon Boat Festival!",
+                "A traditional summer festival held on the water. Teams race long dragon-headed boats, and people eat sticky rice wrapped in leaves."),
+            F("Eid al-Adha", Ornament.MoonLamp, 2, d => Hijri(d, 12, 10), "Around the world", "Eid Mubarak!",
+                "The festival of sacrifice, celebrating generosity and sharing. Families gather for prayers and share meals with neighbours and the poor."),
+            F("Midsummer", Ornament.Maypole, 2, d => d.Month == 6 && d.Day >= 19 && d.Day <= 25 && d.DayOfWeek == DayOfWeek.Friday, "Sweden & Finland", "Happy Midsummer!",
+                "Celebrates the longest, brightest days of the year. People wear flower crowns, dance around flower-covered poles, and light lakeside bonfires."),
+            F("Inti Raymi", Ornament.Sun, 1, d => Is(d, 6, 24), "Peru", "Happy Inti Raymi!",
+                "The ancient Inca festival of the sun held in Cusco. Performers fill the city with traditional music, dances, and colourful Andean dress."),
+            F("Matariki", Ornament.Stars, 1, d => InTable(d, "2027-06-25 2028-07-14 2029-07-06 2030-06-21 2031-07-11 2032-07-02 2033-06-24 2034-07-07 2035-06-29"), "New Zealand", "Happy Matariki!",
+                "The Māori new year, marked by the return of the Matariki stars. Communities gather to remember the past, share food, and look ahead."),
+            F("Tanabata", Ornament.PaperStrips, 1, d => Is(d, 7, 7), "Japan", "Happy Tanabata!",
+                "Japan's summer star festival. People write their wishes on strips of coloured paper and hang them on bamboo branches."),
+            F("Obon", Ornament.FloatingLamp, 3, d => Is(d, 8, 13), "Japan", "Peaceful Obon!",
+                "A summer holiday welcoming back the spirits of ancestors. Families visit graves, light lanterns, and join traditional Bon dances."),
+            F("Onam", Ornament.FlowerCarpet, 1, d => InTable(d, "2027-09-12 2028-09-01 2029-08-22 2030-09-09"), "Kerala, India", "Happy Onam!",
+                "Kerala's annual harvest festival welcoming the legendary King Mahabali. Homes display floral carpets, and families share a grand feast on banana leaves."),
+            F("Ethiopian New Year", Ornament.YellowFlower, 1, d => Is(d, 9, DateTime.IsLeapYear(d.Year + 1) ? 12 : 11), "Ethiopia", "Happy Enkutatash!",
+                "Marks the new year as the rainy season ends and flowers bloom. Children sing songs and hand out bright yellow daisies."),
+            F("Rosh Hashanah", Ornament.Apple, 2, d => Hebrew(d, 1, 1), "Around the world", "Shana Tova!",
+                "The Jewish New Year, a time for fresh starts and reflection. Families gather for festive meals and dip apples in honey for a sweet year ahead."),
+            F("Oktoberfest", Ornament.Pennant, 2, d => d.Month == 9 && d.Day >= 16 && d.Day <= 22 && d.DayOfWeek == DayOfWeek.Saturday, "Germany & worldwide", "Happy Oktoberfest!",
+                "Bavaria's famous autumn folk festival in Munich. Visitors enjoy traditional brass music, parades, pretzels, and colourful folk dress."),
+            F("Mid-Autumn Festival / Chuseok", Ornament.FullMoon, 1, d => Lunar(d, 8, 15), "China, Korea & Vietnam", "Happy Mid-Autumn & Chuseok!",
+                "A harvest celebration under the autumn full moon. Families reunite to honour their ancestors, light lanterns, and share mooncakes or sweet rice cakes."),
+            F("Durga Puja / Navratri", Ornament.Trident, 3, d => InTable(d, "2027-10-07 2028-09-26 2029-10-14 2030-10-04"), "India, Bangladesh & Nepal", "Happy Durga Puja & Navratri!",
+                "Honours the goddess Durga and the triumph of good over evil. Cities come alive with decorated shrines, music, and traditional dance."),
+            F("Halloween", Ornament.Pumpkin, 1, d => Is(d, 10, 31), "USA, Canada, UK & Ireland", "Happy Halloween!",
+                "A playful autumn celebration at the end of October. People carve glowing pumpkin lanterns, and children in costumes collect sweets."),
+            F("Day of the Dead", Ornament.Marigold, 2, d => Is(d, 11, 1), "Mexico", "Happy Día de Muertos!",
+                "A warm day to remember loved ones who have passed away. Families build altars with photos, candles, favourite foods, and orange marigolds."),
+            F("Diwali", Ornament.OilLamp, 1, d => InTable(d, "2027-10-29 2028-10-17 2029-11-05 2030-10-26"), "India, Nepal & worldwide", "Happy Diwali!",
+                "The festival of lights, celebrating goodness over darkness. Homes glow with small oil lamps, and families share sweets and fireworks."),
+            F("Thanksgiving", Ornament.Turkey, 1, d => d.Month == 11 && d.DayOfWeek == DayOfWeek.Thursday && d.Day >= 22 && d.Day <= 28, "USA & Canada", "Happy Thanksgiving!",
+                "A harvest holiday focused on gratitude and family. Loved ones gather around the table to share a traditional meal together."),
+            F("Hanukkah", Ornament.Candles, 2, d => Hebrew(d, 3, 24), "Around the world", "Happy Hanukkah!",
+                "The eight-day Jewish festival of lights. Each evening, families light one more candle and share warm fried treats."),
+            F("Christmas", Ornament.Hat, 1, d => Is(d, 12, 25), "Around the world", "Merry Christmas!",
+                "Celebrates the birth of Jesus and the winter holiday season. Families decorate trees, share a festive meal, and exchange gifts."),
         };
 
-        static Festival F(string name, Ornament icon, int days, Func<DateTime, bool> starts, string text)
+        static Festival F(string name, Ornament icon, int days, Func<DateTime, bool> starts, string region, string greeting, string text)
         {
-            Festival f = new Festival(); f.Name = name; f.Icon = icon; f.Days = days; f.Starts = starts; f.Text = text;
+            Festival f = new Festival(); f.Name = name; f.Icon = icon; f.Days = days; f.Starts = starts; f.Region = region; f.Greeting = greeting; f.Text = text;
             return f;
         }
 
@@ -124,6 +136,7 @@ namespace SnapMeasure
 
         static bool Hijri(DateTime d, int month, int day) { return Within(hijri, d) && hijri.GetMonth(d) == month && hijri.GetDayOfMonth(d) == day; }
         static bool Hebrew(DateTime d, int month, int day) { return Within(hebrew, d) && hebrew.GetMonth(d) == month && hebrew.GetDayOfMonth(d) == day; }
+        static bool Nisan(DateTime d, int day) { return Within(hebrew, d) && Hebrew(d, hebrew.IsLeapYear(hebrew.GetYear(d)) ? 8 : 7, day); }      // a leap year has a month more before it
         static bool NowruzDay(DateTime d) { return Within(persian, d) && persian.GetMonth(d) == 1 && persian.GetDayOfMonth(d) == 1; }
 
         /// <summary>Easter Sunday of the western churches (the usual Gregorian rule).</summary>
@@ -188,7 +201,11 @@ namespace SnapMeasure
 
         public static Ornament NowIcon { get { List<Festival> n = Now(); return n.Count == 0 ? Ornament.None : n[0].Icon; } }
 
-        // ---------------- drawings (the logo's 64 × 64 grid, bottom right; the hat sits on the top left corner) ----------------
+        // ---------------- drawings (the logo's 64 × 64 grid; the arrow leaves two corners free: what hangs, falls or shines
+        // goes to the top left, what stands on the ground to the bottom right, the hat and the crown sit on the top left corner, the mask in the middle) ----------------
+        static readonly Ornament[] Above = { Ornament.Lantern, Ornament.Powder, Ornament.Crescent, Ornament.MoonLamp, Ornament.FullMoon, Ornament.Firework,
+            Ornament.Umbrella, Ornament.Sun, Ornament.Stars, Ornament.Heart, Ornament.Leaf, Ornament.Pennant };
+        [ThreadStatic] static bool alone;       // drawn without the logo (FestiveScene.cs): no dark edge round it
         static readonly Color Gap = Color.FromArgb(0x22, 0x22, 0x1F);       // the logo's own dark, keeps the ornament clear of the brackets
 
         static PointF P(double x, double y) { return new PointF((float)x, (float)y); }
@@ -209,6 +226,7 @@ namespace SnapMeasure
 
         static void Cut(Graphics g, GraphicsPath p, float w)
         {
+            if (alone) return;
             using (Pen q = new Pen(Gap, w)) { q.LineJoin = LineJoin.Round; g.DrawPath(q, p); }
             using (SolidBrush b = new SolidBrush(Gap)) g.FillPath(b, p);
         }
@@ -262,7 +280,14 @@ namespace SnapMeasure
         {
             if (kind == Ornament.None) return;
             GraphicsState all = g.Save();
-            if (kind != Ornament.Hat) { g.TranslateTransform(4.2f, 4.2f); g.ScaleTransform(0.9f, 0.9f); }
+            if (alone) { }
+            else if (kind == Ornament.Crown) { g.TranslateTransform(21.5f, 24); g.RotateTransform(-24); g.ScaleTransform(0.74f, 0.74f); g.TranslateTransform(-45, -56); }
+            else if (kind != Ornament.Hat)
+            {
+                int up = kind == Ornament.Mask ? 12 : kind == Ornament.Water || kind == Ornament.PaperStrips ? 20 : Array.IndexOf(Above, kind) >= 0 ? 24 : 0;     // fours: whole pixels at 16 px
+                g.TranslateTransform(-up, -up);
+                g.TranslateTransform(4.2f, 4.2f); g.ScaleTransform(0.9f, 0.9f);
+            }
             switch (kind)
             {
                 case Ornament.Lantern:
@@ -501,6 +526,56 @@ namespace SnapMeasure
                     Dot(g, 0xA8683C, 45, 42, few ? 6 : 5.5);
                     if (!few) { Dot(g, 0x22221F, 43, 41, 1.1); Dot(g, 0x22221F, 47, 41, 1.1); }
                     Poly(g, 0xFFD43B, 0, few ? 41 : 43, 43, few ? 49 : 47, 43, 45, few ? 50 : 47);
+                    break;
+                case Ornament.Heart:
+                    g.TranslateTransform(7, 7); g.ScaleTransform(0.83f, 0.83f);
+                    Shape(g, 0xE5322D, 5, 45, 62, 36, 55, 27, 48, 27, 38, 27, 30, 33, 26, 38, 26, 42, 26, 44, 29, 45, 31, 46, 29, 48, 26, 52, 26, 57, 26, 63, 30, 63, 38, 63, 48, 54, 55, 45, 62);
+                    if (!few) Turned(g, 35, 34, -40, () => Oval(g, 0xFF9A96, -4, -2.4, 8, 4.8));
+                    break;
+                case Ornament.Goblet:
+                    Shape(g, 0xFFC93C, 5, 31, 28, 31, 42, 37, 48, 45, 48, 53, 48, 59, 42, 59, 28, 59, 28, 31, 28, 31, 28);
+                    using (GraphicsPath b = new GraphicsPath()) { b.AddEllipse(34, 56, 22, 7); Cut(g, b, 4); }
+                    Box(g, 0xFFC93C, few ? 42 : 43.2, 46, few ? 6 : 3.6, 13); Oval(g, 0xFFC93C, 34, 56, 22, 7);
+                    Oval(g, 0x9B1B3A, 31, few ? 24 : 24.5, 28, few ? 9 : 7);
+                    if (!few) { Dot(g, 0xE5322D, 45, 40, 2.4); Dot(g, 0x35B6F5, 37.5, 38.5, 1.7); Dot(g, 0x35B6F5, 52.5, 38.5, 1.7); Oval(g, 0xFFE9A8, 38, 57, 14, 2); }
+                    break;
+                case Ornament.Wheat:
+                    if (!alone) Line(g, 0x22221F, few ? 9 : 7, 40, 62, 46, 42);
+                    Line(g, 0xE0A92E, few ? 4.5 : 2.6, 40, 62, 46, 42);
+                    for (int i = few ? 1 : 0; i < 4; i++)
+                        for (int way = -1; way <= 1; way += 2)
+                            Turned(g, 42 + i * 1.7, 55 - i * (few ? 7.6 : 6.6), 16 + way * 38, () => Shape(g, i % 2 == 0 ? 0xFFC93C : 0xFFD75A, 3, 0, 0, few ? -5 : -4, -3, few ? -5 : -4, -9, 0, -13, few ? 5 : 4, -9, few ? 5 : 4, -3, 0, 0));
+                    Turned(g, 48.6, 31, 16, () => Shape(g, 0xFFE27A, 3, 0, 1, -4, -2, -4, -7, 0, -11, 4, -7, 4, -2, 0, 1));
+                    break;
+                case Ornament.Leaf:
+                    if (!alone) Line(g, 0x22221F, few ? 9 : 7, 43, 62, 44, 50);
+                    Turned(g, 43, 52, 34, () => Shape(g, 0x5BD66B, 5, 0, 2, -11, -4, -10, -18, 0, -29, 10, -18, 11, -4, 0, 2));
+                    Turned(g, 43, 55, -58, () => Shape(g, 0x3FBF5A, 4, 0, 1, -7, -3, -7, -12, 0, -18, 7, -12, 7, -3, 0, 1));
+                    Line(g, 0x3FBF5A, few ? 4.5 : 3, 43, 62, 43.5, 52);
+                    if (!few) Line(g, 0x2FA84F, 1.6, 43.5, 52, 55, 34);
+                    break;
+                case Ornament.Apple:
+                    Shape(g, 0xE5322D, 5, 44, 35, 49, 30, 62, 31, 62, 44, 62, 55, 54, 63, 49, 62, 47, 61, 42, 61, 40, 62, 35, 63, 27, 55, 27, 44, 27, 31, 39, 30, 44, 35);
+                    Line(g, 0x8A5230, few ? 4.5 : 2.6, 44, 35, 46, 27);
+                    Turned(g, 46, 30, 62, () => Shape(g, 0x5BD66B, 0, 0, 0, -5, -4, -4, -9, 0, -13, 4, -9, 5, -4, 0, 0));
+                    if (!few) Oval(g, 0xFF8A80, 31, 39, 5, 8);
+                    Shape(g, 0xFFB52E, 3, 56, 41, 59, 47, 64, 50, 64, 56, 64, 61, 60, 64, 56, 64, 52, 64, 48, 61, 48, 56, 48, 50, 53, 47, 56, 41);       // the honey
+                    if (!few) Oval(g, 0xFFE9A8, 51, 54, 3, 5);
+                    break;
+                case Ornament.Pennant:
+                    using (GraphicsPath b = new GraphicsPath())
+                    {
+                        b.AddPolygon(new PointF[] { P(30, 28), P(60, 28), P(60, 51), P(45, 63), P(30, 51) });
+                        Cut(g, b, 5); Fill(g, 0xFFFFFF, b);
+                        GraphicsState z = g.Save();
+                        g.SetClip(b, CombineMode.Intersect);
+                        double lx = few ? 10 : 6, ly = few ? 14 : 8.5;       // half a diamond
+                        for (int i = -3; i <= 3; i++)
+                            for (int j = -3; j <= 3; j++)
+                                if (i % 2 == 0 && j % 2 == 0) { double x = 45 + i * lx, y = 43 + j * ly; Poly(g, 0x2A7FDB, 0, x - lx, y, x, y - ly, x + lx, y, x, y + ly); }
+                        g.Restore(z);
+                    }
+                    Line(g, 0xFFC93C, few ? 5 : 3.6, 28, 27, 62, 27);
                     break;
                 case Ornament.Hat:
                     g.TranslateTransform(19.5f, 19); g.RotateTransform(-24); g.ScaleTransform(0.86f, 0.86f);

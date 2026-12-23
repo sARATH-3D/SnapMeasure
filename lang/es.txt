@@ -988,64 +988,171 @@ Do you know?	¿Lo sabías?
 Today: {0}	Hoy: {0}
 Next: {0} ({1})	Siguiente: {0} ({1})
 New Year	Año Nuevo
-The first day of the calendar used in most countries. Many people welcome it with fireworks, music and good wishes.	El primer día del calendario que se usa en la mayoría de los países. Muchas personas lo reciben con fuegos artificiales, música y buenos deseos.
 Lunar New Year	Año Nuevo Lunar
-The new year of the lunar calendar, celebrated in China, Korea, Vietnam, Singapore and many other places. Families meet, share a big meal and give children money for good luck.	El año nuevo del calendario lunar, que se celebra en China, Corea, Vietnam, Singapur y muchos otros lugares. Las familias se reúnen, comparten una gran comida y dan dinero a los niños para la buena suerte.
 Holi	Holi
-The festival of colours, celebrated in India and Nepal. It welcomes spring: people throw coloured powder and water at each other. The day can differ by region.	La fiesta de los colores, que se celebra en la India y Nepal. Da la bienvenida a la primavera: la gente se lanza polvos de colores y agua. El día puede variar según la región.
 Nowruz	Nouruz
-The new year on the first day of spring, celebrated in Iran, Afghanistan, Central Asia and by Kurdish people. Families grow green sprouts and set a festive table.	El año nuevo en el primer día de la primavera, que se celebra en Irán, Afganistán, Asia Central y entre el pueblo kurdo. Las familias cultivan brotes verdes y preparan una mesa festiva.
 Eid al-Fitr	Eid al-Fitr
-Muslims around the world celebrate the end of Ramadan, the month of fasting, with prayers, sweets and visits. It follows the moon, so the day can differ by country.	Los musulmanes de todo el mundo celebran el final del Ramadán, el mes de ayuno, con oraciones, dulces y visitas. Sigue el ciclo lunar, así que el día puede variar según el país.
 Easter	Pascua
-Christians around the world celebrate that Jesus rose from the dead. Painted eggs stand for new life. Orthodox churches often celebrate on another date.	Los cristianos de todo el mundo celebran la resurrección de Jesús. Los huevos pintados representan la nueva vida. Las iglesias ortodoxas suelen celebrarla en otra fecha.
 Songkran	Songkran
-The Thai new year. People pour water over Buddha statues and the hands of older people as a blessing, and splash each other in the streets.	El año nuevo tailandés. La gente vierte agua sobre las estatuas de Buda y las manos de los mayores como bendición, y se salpica agua en las calles.
 Vesak	Vesak
-Buddhists remember the birth, the enlightenment and the death of the Buddha, in Sri Lanka, Thailand, Malaysia, Indonesia and many other countries. The day differs by country.	Los budistas recuerdan el nacimiento, la iluminación y la muerte de Buda en Sri Lanka, Tailandia, Malasia, Indonesia y muchos otros países. El día varía según el país.
 Eid al-Adha	Eid al-Adha
-The festival of sacrifice, celebrated by Muslims around the world at the time of the pilgrimage to Mecca. People share meat with family, neighbours and the poor. The day can differ by country.	La fiesta del sacrificio, que celebran los musulmanes de todo el mundo en la época de la peregrinación a La Meca. La gente comparte carne con la familia, los vecinos y los pobres. El día puede variar según el país.
 Mid-Autumn Festival / Chuseok	Fiesta del Medio Otoño / Chuseok
-A festival under the full moon of autumn. In China and Vietnam people eat mooncakes and light lanterns; in Korea families meet for Chuseok and honour their ancestors.	Una fiesta bajo la luna llena de otoño. En China y Vietnam se comen pasteles de luna y se encienden farolillos; en Corea las familias se reúnen por Chuseok y honran a sus antepasados.
 Diwali	Diwali
-The festival of lights, celebrated by Hindus, Sikhs and Jains in India, Nepal and many other countries. Small oil lamps stand for the victory of light over darkness.	La fiesta de las luces, que celebran hindúes, sijes y jainistas en la India, Nepal y muchos otros países. Las lamparitas de aceite representan la victoria de la luz sobre la oscuridad.
 Day of the Dead	Día de Muertos
-In Mexico, families remember loved ones who have died. They build altars with photos, food and candles, and orange marigolds show the way.	En México, las familias recuerdan a sus seres queridos que han muerto. Montan altares con fotos, comida y velas, y las flores de cempasúchil muestran el camino.
 Hanukkah	Janucá
-The Jewish festival of lights begins in the evening and lasts eight days. Each evening one more candle is lit, in memory of the Temple in Jerusalem.	La fiesta judía de las luces comienza al anochecer y dura ocho días. Cada noche se enciende una vela más, en memoria del Templo de Jerusalén.
 Christmas	Navidad
-Christians around the world celebrate the birth of Jesus, and many other people celebrate too, with a tree, gifts and a meal together. Some Orthodox churches celebrate on 7 January.	Los cristianos de todo el mundo celebran el nacimiento de Jesús, y muchas otras personas también lo festejan, con un árbol, regalos y una comida juntos. Algunas iglesias ortodoxas lo celebran el 7 de enero.
 Three Kings Day	Día de Reyes
-It remembers the wise men who visited the baby Jesus. In Spain and much of Latin America children get gifts on this day, and people share a ring-shaped cake.	Recuerda a los Reyes Magos que visitaron al niño Jesús. En España y gran parte de América Latina los niños reciben regalos ese día y se comparte un roscón.
 Pongal	Pongal
-The harvest festival of Tamil people in South India, Sri Lanka and Malaysia. New rice is boiled with milk until it flows over the pot, to thank the sun.	La fiesta de la cosecha del pueblo tamil en el sur de la India, Sri Lanka y Malasia. Se hierve arroz nuevo con leche hasta que rebosa la olla, para dar gracias al sol.
 Timkat	Timkat
-Ethiopian and Eritrean Orthodox Christians remember the baptism of Jesus with processions, songs and the blessing of water.	Los cristianos ortodoxos de Etiopía y Eritrea recuerdan el bautismo de Jesús con procesiones, cantos y la bendición del agua.
 Carnival	Carnaval
-Parades, music and costumes on the last day before Lent, the weeks leading to Easter. It is well known in Brazil, Italy, Germany and the Caribbean.	Desfiles, música y disfraces el último día antes de la Cuaresma, las semanas previas a la Pascua. Es muy conocido en Brasil, Italia, Alemania y el Caribe.
 St Patrick's Day	Día de San Patricio
-The day of Ireland's patron saint. People in Ireland, the USA and many other countries wear green, and there are parades with Irish music.	El día del patrón de Irlanda. En Irlanda, Estados Unidos y muchos otros países la gente viste de verde y hay desfiles con música irlandesa.
 Dragon Boat Festival	Fiesta del Bote del Dragón
-Teams race long boats with a dragon's head, and people eat sticky rice wrapped in leaves. It is celebrated in China, Hong Kong and Taiwan.	Los equipos compiten en barcas largas con cabeza de dragón, y se come arroz glutinoso envuelto en hojas. Se celebra en China, Hong Kong y Taiwán.
 Midsummer	Fiesta del Solsticio de Verano
-Sweden and Finland celebrate the longest days of the year. Swedes wear flower crowns and dance around a pole of leaves and flowers; Finns light big fires by the water.	Suecia y Finlandia celebran los días más largos del año. Los suecos llevan coronas de flores y bailan alrededor de un poste de hojas y flores; los finlandeses encienden grandes hogueras junto al agua.
 Inti Raymi	Inti Raymi
-The festival of the sun, from the time of the Incas. In Cusco, Peru, it is shown every year with music, dance and colourful clothes.	La fiesta del sol, de la época de los incas. En Cusco, Perú, se representa cada año con música, danza y trajes de colores.
 Matariki	Matariki
-The Māori new year in New Zealand begins when the Matariki stars (the Pleiades) return to the morning sky. People remember those who died and look forward to the year.	El año nuevo maorí en Nueva Zelanda empieza cuando las estrellas Matariki (las Pléyades) vuelven al cielo de la mañana. Se recuerda a quienes murieron y se mira con ilusión al nuevo año.
 Tanabata	Tanabata
-The star festival of Japan. People write wishes on strips of coloured paper and hang them on bamboo. Some towns celebrate in August.	La fiesta de las estrellas de Japón. La gente escribe deseos en tiras de papel de colores y las cuelga en bambú. Algunas ciudades la celebran en agosto.
 Obon	Obon
-Families in Japan welcome the spirits of their ancestors for a few days, with lanterns, visits to graves and Bon dances. Some regions celebrate in July.	Las familias de Japón reciben durante unos días a los espíritus de sus antepasados, con farolillos, visitas a las tumbas y danzas Bon. Algunas regiones lo celebran en julio.
 Onam	Onam
-The harvest festival of Kerala in India. People lay carpets of flowers, share a meal on banana leaves and welcome the good King Mahabali of the old story.	La fiesta de la cosecha de Kerala, en la India. La gente hace alfombras de flores, comparte una comida sobre hojas de plátano y da la bienvenida al buen rey Mahabali de la antigua leyenda.
 Ethiopian New Year	Año Nuevo etíope
-Enkutatash, the new year in Ethiopia, comes at the end of the rainy season. Children sing and give yellow flowers.	Enkutatash, el año nuevo de Etiopía, llega al final de la estación de lluvias. Los niños cantan y regalan flores amarillas.
 Durga Puja / Navratri	Durga Puja / Navratri
-Hindus in India, Bangladesh and Nepal honour the goddess Durga, who defeated a demon. There are decorated statues, music and dance.	Los hindúes de la India, Bangladés y Nepal honran a la diosa Durga, que venció a un demonio. Hay estatuas adornadas, música y danza.
 Halloween	Halloween
-The evening before All Saints' Day. In the USA, Canada, Ireland and the UK children in costumes ask for sweets, and pumpkins become lanterns.	La víspera de Todos los Santos. En Estados Unidos, Canadá, Irlanda y el Reino Unido los niños disfrazados piden dulces y las calabazas se convierten en faroles.
 Thanksgiving	Día de Acción de Gracias
-In the USA families meet for a big meal and give thanks for the good things of the year. Canada celebrates it in October.	En Estados Unidos las familias se reúnen para una gran comida y dan gracias por lo bueno del año. Canadá lo celebra en octubre.
 Previous festival	Fiesta anterior
 Next festival	Fiesta siguiente
+Valentine's Day	Día de San Valentín
+Passover	Pésaj (Pascua judía)
+Vaisakhi	Vaisakhi
+Earth Day	Día de la Tierra
+Rosh Hashanah	Rosh Hashaná
+Oktoberfest	Oktoberfest
+Around the world	En todo el mundo
+Spain & Latin America	España y Latinoamérica
+South India, Sri Lanka & Malaysia	Sur de la India, Sri Lanka y Malasia
+Ethiopia & Eritrea	Etiopía y Eritrea
+East & Southeast Asia	Este y Sudeste Asiático
+Brazil, Europe & the Caribbean	Brasil, Europa y el Caribe
+India & Nepal	India y Nepal
+Ireland & worldwide	Irlanda y todo el mundo
+Iran, Central Asia & Kurdish regions	Irán, Asia Central y regiones kurdas
+Thailand	Tailandia
+India, UK & Canada	India, Reino Unido y Canadá
+South & Southeast Asia	Sur y Sudeste Asiático
+China, Hong Kong & Taiwan	China, Hong Kong y Taiwán
+Sweden & Finland	Suecia y Finlandia
+Peru	Perú
+New Zealand	Nueva Zelanda
+Japan	Japón
+Kerala, India	Kerala, India
+Ethiopia	Etiopía
+Germany & worldwide	Alemania y todo el mundo
+China, Korea & Vietnam	China, Corea y Vietnam
+India, Bangladesh & Nepal	India, Bangladés y Nepal
+USA, Canada, UK & Ireland	EE. UU., Canadá, Reino Unido e Irlanda
+Mexico	México
+India, Nepal & worldwide	India, Nepal y todo el mundo
+USA & Canada	EE. UU. y Canadá
+Marks the first day of the calendar year. People welcome midnight with fireworks, music, and good wishes.	Marca el primer día del año. La gente recibe la medianoche con fuegos artificiales, música y buenos deseos.
+Remembers the three wise men who visited the baby Jesus. Children receive gifts, and families share a ring-shaped festive cake.	Recuerda a los tres Reyes Magos que visitaron al niño Jesús. Los niños reciben regalos y las familias comparten un roscón.
+A Tamil harvest festival giving thanks to the sun and nature. Families boil freshly harvested rice with milk until it overflows the pot.	Fiesta tamil de la cosecha que da gracias al sol y a la naturaleza. Las familias hierven arroz recién cosechado con leche hasta que rebosa la olla.
+Celebrates the baptism of Jesus. Crowds gather in white robes for colourful processions, songs, and the blessing of water.	Celebra el bautismo de Jesús. Multitudes vestidas de blanco se reúnen para vivir coloridas procesiones, cantos y la bendición del agua.
+Welcomes the new year on the lunar calendar. Families gather for a feast, watch dragon dances, and give children lucky money.	Da la bienvenida al año nuevo del calendario lunar. Las familias se reúnen en un banquete, ven danzas del dragón y dan a los niños dinero de la suerte.
+A day to celebrate love, kindness, and friendship. People share handwritten cards, flowers, and sweet treats with people they care about.	Un día para celebrar el amor, la amabilidad y la amistad. La gente regala tarjetas escritas a mano, flores y dulces a sus seres queridos.
+A lively festival held right before the quiet weeks leading to Easter. Streets fill with music, dancing, parades, and colourful costumes.	Una fiesta animada justo antes de las tranquilas semanas previas a la Pascua. Las calles se llenan de música, bailes, desfiles y disfraces de colores.
+The festival of colours that welcomes spring. People celebrate in the streets by throwing bright coloured powder and water.	La fiesta de los colores que da la bienvenida a la primavera. La gente celebra en las calles lanzando polvos de colores vivos y agua.
+Honours Ireland's patron saint and Irish heritage. People wear green and gather for parades filled with traditional Irish music.	Honra al santo patrón de Irlanda y la herencia irlandesa. La gente viste de verde y acude a desfiles llenos de música tradicional irlandesa.
+Marks the new year on the first day of spring. Families grow fresh green sprouts and set a festive table together.	Celebra el año nuevo el primer día de la primavera. Las familias cultivan brotes verdes y preparan juntas una mesa festiva.
+Celebrates the end of Ramadan, the month of fasting. Muslims gather for morning prayers, share sweets, and visit family and friends.	Celebra el fin del Ramadán, el mes del ayuno. Los musulmanes se reúnen para la oración de la mañana, comparten dulces y visitan a familiares y amigos.
+A Christian festival celebrating the resurrection of Jesus and new life. People gather with family, share a special meal, and paint eggs.	Fiesta cristiana que celebra la resurrección de Jesús y la vida nueva. La gente se reúne en familia, comparte una comida especial y pinta huevos.
+A Jewish spring festival celebrating freedom and family history. Loved ones gather for a special evening meal, tell stories, and share flatbread.	Fiesta judía de primavera que celebra la libertad y la historia familiar. Los seres queridos se reúnen en una cena especial, cuentan historias y comparten pan sin levadura.
+Marks the traditional Thai new year. People pour water over elders' hands as a blessing and splash each other in the streets.	Celebra el año nuevo tradicional tailandés. La gente vierte agua sobre las manos de los mayores como bendición y se moja en las calles.
+The Sikh New Year and spring harvest celebration. Communities come together for colourful parades, music, and free shared meals.	El Año Nuevo sij y la celebración de la cosecha de primavera. Las comunidades se reúnen con coloridos desfiles, música y comidas gratuitas para todos.
+A global day dedicated to caring for nature and our planet. People plant trees, clean up parks, and celebrate the outdoors.	Un día mundial dedicado a cuidar la naturaleza y nuestro planeta. La gente planta árboles, limpia parques y disfruta del aire libre.
+Honours the birth, life, and teachings of the Buddha. People light lanterns, visit temples, and share food with those in need.	Honra el nacimiento, la vida y las enseñanzas de Buda. La gente enciende faroles, visita templos y comparte comida con quienes lo necesitan.
+A traditional summer festival held on the water. Teams race long dragon-headed boats, and people eat sticky rice wrapped in leaves.	Una fiesta tradicional de verano que se celebra en el agua. Los equipos compiten en largos botes con cabeza de dragón y se come arroz glutinoso envuelto en hojas.
+The festival of sacrifice, celebrating generosity and sharing. Families gather for prayers and share meals with neighbours and the poor.	La fiesta del sacrificio, que celebra la generosidad y el compartir. Las familias se reúnen para rezar y comparten la comida con los vecinos y los pobres.
+Celebrates the longest, brightest days of the year. People wear flower crowns, dance around flower-covered poles, and light lakeside bonfires.	Celebra los días más largos y luminosos del año. La gente lleva coronas de flores, baila alrededor de postes floridos y enciende hogueras junto a los lagos.
+The ancient Inca festival of the sun held in Cusco. Performers fill the city with traditional music, dances, and colourful Andean dress.	La antigua fiesta inca del sol que se celebra en Cusco. Los artistas llenan la ciudad de música tradicional, danzas y coloridos trajes andinos.
+The Māori new year, marked by the return of the Matariki stars. Communities gather to remember the past, share food, and look ahead.	El año nuevo maorí, marcado por el regreso de las estrellas de Matariki. Las comunidades se reúnen para recordar el pasado, compartir comida y mirar al futuro.
+Japan's summer star festival. People write their wishes on strips of coloured paper and hang them on bamboo branches.	La fiesta japonesa de las estrellas en verano. La gente escribe sus deseos en tiras de papel de colores y las cuelga en ramas de bambú.
+A summer holiday welcoming back the spirits of ancestors. Families visit graves, light lanterns, and join traditional Bon dances.	Una celebración de verano que da la bienvenida a los espíritus de los antepasados. Las familias visitan las tumbas, encienden faroles y participan en las danzas Bon.
+Kerala's annual harvest festival welcoming the legendary King Mahabali. Homes display floral carpets, and families share a grand feast on banana leaves.	La fiesta anual de la cosecha de Kerala, que da la bienvenida al legendario rey Mahabali. Los hogares lucen alfombras de flores y las familias comparten un gran banquete sobre hojas de plátano.
+Marks the new year as the rainy season ends and flowers bloom. Children sing songs and hand out bright yellow daisies.	Celebra el año nuevo cuando acaba la estación de lluvias y brotan las flores. Los niños cantan y reparten margaritas de un amarillo vivo.
+The Jewish New Year, a time for fresh starts and reflection. Families gather for festive meals and dip apples in honey for a sweet year ahead.	El Año Nuevo judío, un tiempo de nuevos comienzos y reflexión. Las familias comparten comidas festivas y mojan manzanas en miel para desear un año dulce.
+Bavaria's famous autumn folk festival in Munich. Visitors enjoy traditional brass music, parades, pretzels, and colourful folk dress.	La famosa fiesta popular de otoño de Baviera, en Múnich. Los visitantes disfrutan de bandas de música tradicional, desfiles, pretzels y coloridos trajes típicos.
+A harvest celebration under the autumn full moon. Families reunite to honour their ancestors, light lanterns, and share mooncakes or sweet rice cakes.	Una celebración de la cosecha bajo la luna llena de otoño. Las familias se reúnen para honrar a sus antepasados, encender faroles y compartir pasteles de luna o de arroz dulce.
+Honours the goddess Durga and the triumph of good over evil. Cities come alive with decorated shrines, music, and traditional dance.	Honra a la diosa Durga y el triunfo del bien sobre el mal. Las ciudades cobran vida con altares decorados, música y danzas tradicionales.
+A playful autumn celebration at the end of October. People carve glowing pumpkin lanterns, and children in costumes collect sweets.	Una divertida celebración de otoño a finales de octubre. La gente talla calabazas luminosas y los niños disfrazados recogen dulces.
+A warm day to remember loved ones who have passed away. Families build altars with photos, candles, favourite foods, and orange marigolds.	Un día cálido para recordar a los seres queridos que han fallecido. Las familias montan altares con fotos, velas, sus comidas favoritas y cempasúchiles naranjas.
+The festival of lights, celebrating goodness over darkness. Homes glow with small oil lamps, and families share sweets and fireworks.	La fiesta de las luces, que celebra el bien sobre la oscuridad. Los hogares brillan con lamparitas de aceite y las familias comparten dulces y fuegos artificiales.
+A harvest holiday focused on gratitude and family. Loved ones gather around the table to share a traditional meal together.	Una fiesta de la cosecha centrada en la gratitud y la familia. Los seres queridos se reúnen en torno a la mesa para compartir una comida tradicional.
+The eight-day Jewish festival of lights. Each evening, families light one more candle and share warm fried treats.	La fiesta judía de las luces, que dura ocho días. Cada noche, las familias encienden una vela más y comparten frituras dulces recién hechas.
+Celebrates the birth of Jesus and the winter holiday season. Families decorate trees, share a festive meal, and exchange gifts.	Celebra el nacimiento de Jesús y las fiestas de invierno. Las familias decoran árboles, comparten una comida festiva e intercambian regalos.
+Happy New Year!	¡Feliz Año Nuevo!
+Happy Three Kings Day!	¡Feliz Día de Reyes!
+Happy Pongal!	¡Feliz Pongal!
+Happy Timkat!	¡Feliz Timkat!
+Happy Lunar New Year!	¡Feliz Año Nuevo Lunar!
+Happy Valentine's Day!	¡Feliz San Valentín!
+Happy Carnival!	¡Feliz Carnaval!
+Happy Holi!	¡Feliz Holi!
+Happy St Patrick's Day!	¡Feliz Día de San Patricio!
+Happy Nowruz!	¡Feliz Nouruz!
+Eid Mubarak!	¡Eid Mubarak!
+Happy Easter!	¡Felices Pascuas!
+Happy Passover!	¡Feliz Pésaj!
+Happy Songkran!	¡Feliz Songkran!
+Happy Vaisakhi!	¡Feliz Vaisakhi!
+Happy Earth Day!	¡Feliz Día de la Tierra!
+Happy Vesak!	¡Feliz Vesak!
+Happy Dragon Boat Festival!	¡Feliz Fiesta del Bote del Dragón!
+Happy Midsummer!	¡Feliz solsticio de verano!
+Happy Inti Raymi!	¡Feliz Inti Raymi!
+Happy Matariki!	¡Feliz Matariki!
+Happy Tanabata!	¡Feliz Tanabata!
+Peaceful Obon!	¡Que tengas un Obon en paz!
+Happy Onam!	¡Feliz Onam!
+Happy Enkutatash!	¡Feliz Enkutatash!
+Shana Tova!	¡Shaná Tová!
+Happy Oktoberfest!	¡Feliz Oktoberfest!
+Happy Mid-Autumn & Chuseok!	¡Feliz Medio Otoño y Chuseok!
+Happy Durga Puja & Navratri!	¡Feliz Durga Puja y Navratri!
+Happy Halloween!	¡Feliz Halloween!
+Happy Día de Muertos!	¡Feliz Día de Muertos!
+Happy Diwali!	¡Feliz Diwali!
+Happy Thanksgiving!	¡Feliz Día de Acción de Gracias!
+Happy Hanukkah!	¡Feliz Janucá!
+Merry Christmas!	¡Feliz Navidad!
+# ---- 1.6: messages that were still English ----
+Texts copied: {0}	Textos copiados: {0}
+Shapes copied: {0} – Ctrl+V pastes them here or in another editor	Formas copiadas: {0}. Ctrl+V las pega aquí o en otro editor
+Text copied ({0} characters):	Texto copiado ({0} caracteres):
+Text recognition failed:	Falló el reconocimiento de texto:
+No text found there	No se encontró texto ahí
+There is no text on the picture yet	Todavía no hay texto en la imagen
+Copied to clipboard	Copiado al portapapeles
+(path copied)	(ruta copiada)
+Can't open {0} as a picture	No se puede abrir {0} como imagen
+Pick a tool or select a shape first	Primero elige una herramienta o selecciona una forma
+Match properties: first select the shape whose look you want to copy.	Igualar propiedades: primero selecciona la forma cuyo aspecto quieres copiar.
+Measurements, counts and labels copied – paste into Excel	Medidas, recuentos y etiquetas copiados: pégalos en Excel
+Locked: work stays inside the picture; anything outside is hidden until you unlock	Bloqueado: el trabajo queda dentro de la imagen; lo de fuera se oculta hasta que desbloquees
+Unlocked: shapes may go outside the picture	Desbloqueado: las formas pueden salir de la imagen
+No fill	Sin relleno
+Red	Rojo
+Orange	Naranja
+Yellow	Amarillo
+Green	Verde
+Blue	Azul
+Purple	Morado
+Grey	Gris
+Countdown reached 1 – the start number was raised to {0}	La cuenta atrás llegó a 1: el número inicial subió a {0}
+Cut-out subtracted: net area	Recorte restado: área neta
+Offset	Desfase
+Correct perspective	Corregir perspectiva
+Name for this scale (e.g. Project X – 1:20)	Nombre para esta escala (p. ej., Proyecto X – 1:20)
+Open PDF page	Abrir página de PDF
+Pages: {0}	Páginas: {0}
+Page	Página
+Sharpness	Nitidez
+100 dpi (fast)	100 ppp (rápido)
+300 dpi (sharp)	300 ppp (nítido)

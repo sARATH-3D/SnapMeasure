@@ -247,7 +247,7 @@ namespace SnapMeasure
                     if (Path.GetExtension(f).ToLowerInvariant() == ".snapm") { App.OpenFile(f); continue; }
                     Bitmap b = Canvas.LoadImageFile(f);
                     if (b != null) cv.InsertImage(b, at);
-                    else Flash("Can't open " + Path.GetFileName(f) + " as a picture");
+                    else Flash(string.Format(Lang.T("Can't open {0} as a picture"), Path.GetFileName(f)));
                 }
             };
 
@@ -1311,7 +1311,7 @@ namespace SnapMeasure
             if (stroke) ApplyStyle(x => x.Stroke = c);
             else ApplyStyle(x => { x.Fill = c; if (x.FillOpacity == 0) x.FillOpacity = 50; });
             LoadStyle();
-            Flash((stroke ? "Line colour: " : "Fill colour: ") + PaletteNames[i]);
+            Flash(Lang.T(stroke ? "Line colour: " : "Fill colour: ") + Lang.T(PaletteNames[i]));
         }
 
         /// <summary>The style bar right above the canvas, close to the work (replaces the old style panel on the right).</summary>
@@ -2112,7 +2112,7 @@ namespace SnapMeasure
                 if (!s.IsSymbolMarker && !string.IsNullOrEmpty(s.Text) && s.Text.Trim().Length > 0) parts.Add(s.Text.Replace("\r\n", "\n").Replace("\n", "\r\n"));
             if (parts.Count == 0) { Flash("There is no text on the picture yet"); return; }
             if (!App.TrySetClipboardText(string.Join("\r\n", parts.ToArray()))) { Flash(ClipboardBusy); return; }
-            Flash(parts.Count + (parts.Count == 1 ? " text copied" : " texts copied"));
+            Flash(string.Format(Lang.T("Texts copied: {0}"), parts.Count));
         }
 
         ToolStripButton bSnap, bOrtho, bDyn, bLoupe;
@@ -3549,9 +3549,9 @@ namespace SnapMeasure
                 if (t.Trim().Length == 0) { Flash("No text found there"); return; }
                 if (!App.TrySetClipboardText(t)) { Flash(ClipboardBusy); return; }
                 string one = t.Replace("\r", "").Replace("\n", " · ");
-                Flash("Text copied (" + t.Length + " characters): " + (one.Length > 80 ? one.Substring(0, 80) + "…" : one));
+                Flash(string.Format(Lang.T("Text copied ({0} characters):"), t.Length) + " " + (one.Length > 80 ? one.Substring(0, 80) + "…" : one));
             }
-            catch (Exception ex) { Flash("Text recognition failed: " + ex.Message); }
+            catch (Exception ex) { Flash(Lang.T("Text recognition failed:") + " " + ex.Message); }
         }
 
         void ScalePresetDialog()
@@ -3783,7 +3783,7 @@ namespace SnapMeasure
                     if (!MayOverwrite(projectPath)) return;
                     SaveTo(projectPath);
                     bool copied = Output.CopyPath && App.TrySetClipboardText(projectPath);
-                    Flash("Saved " + Path.GetFileName(projectPath) + (copied ? "  (path copied)" : ""));
+                    Flash(Lang.T("Saved:") + " " + Path.GetFileName(projectPath) + (copied ? "  " + Lang.T("(path copied)") : ""));
                     return;
                 }
                 string dir = Path.GetDirectoryName(Path.Combine(Settings.SaveFolder, "x"));      // "D:\Shots\" and "D:/Shots" as quickBase has them: D:\Shots
@@ -3813,7 +3813,7 @@ namespace SnapMeasure
                 quickBase = b; quickFiles.Add(b + "." + ext);
                 bool pathCopied = Output.CopyPath && App.TrySetClipboardText(b + "." + ext);
                 Text = "SnapMeasure – " + Path.GetFileName(b + "." + ext);
-                Flash("Saved " + Path.GetFileName(b) + "." + ext + (proj ? " + .snapm" : "") + " in " + dir + (pathCopied ? "  (path copied)" : ""));
+                Flash(Lang.T("Saved:") + " " + Path.GetFileName(b) + "." + ext + (proj ? " + .snapm" : "") + " – " + dir + (pathCopied ? "  " + Lang.T("(path copied)") : ""));
             }
             catch (Exception ex)
             {
@@ -3911,7 +3911,7 @@ namespace SnapMeasure
             // a picture exported from an opened project does not keep the project's changes
             if (ext == ".snapm" || (projectPath == null && lost == 0)) dirty = false;
             Text = "SnapMeasure – " + Path.GetFileName(path);
-            Flash("Saved: " + path);
+            Flash(Lang.T("Saved:") + " " + path);
         }
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
@@ -3933,7 +3933,7 @@ namespace SnapMeasure
                 case Keys.Control | Keys.C:
                     if (!inText)
                     {
-                        if (cv.Sel.Count > 0) { if (cv.CopySelection()) Flash(cv.Sel.Count + " shape(s) copied – Ctrl+V pastes them here or in another editor"); }
+                        if (cv.Sel.Count > 0) { if (cv.CopySelection()) Flash(string.Format(Lang.T("Shapes copied: {0} – Ctrl+V pastes them here or in another editor"), cv.Sel.Count)); }
                         else CopyImage();
                         return true;
                     }

@@ -458,12 +458,32 @@ namespace SnapMeasure
 
         public void PushUndo(DocState s)
         {
+            EndDrag();      // a key pressed in the middle of a drag: the drag is a step of its own, before this one
             undo.Add(s);
             List<DocState> dropped = new List<DocState>(redo);
             if (undo.Count > 300) { dropped.Add(undo[0]); undo.RemoveAt(0); }
             redo.Clear();
             TrimUndoPictures(dropped);
             foreach (DocState d in dropped) ReleaseImage(d.Image);
+        }
+
+        /// <summary>Ends a drag of shapes, a handle or the crop; true when it changed something (one undo step).</summary>
+        bool EndDrag()
+        {
+            DocState b = before;
+            bool changed = b != null && changedDuringDrag && (!dragBody || Moved(b));
+            dragH = null; dragOrig = null; dragBody = false; cropDrag = -1; changedDuringDrag = false; before = null; pendingSingle = null;
+            if (changed) PushUndo(b);
+            return changed;
+        }
+
+        /// <summary>Whether a shape lies elsewhere than in b (locked shapes, and those at the edge of a locked picture, stay).</summary>
+        bool Moved(DocState b)
+        {
+            if (Shapes.Count != b.Shapes.Count) return true;
+            for (int i = 0; i < Shapes.Count; i++)
+                for (int j = 0; j < Shapes[i].Pts.Count; j++) if (Shapes[i].Pts[j] != b.Shapes[i].Pts[j]) return true;
+            return false;
         }
 
         /// <summary>Old pictures kept for undo may take this much memory; the newest 3 steps are always kept.</summary>
@@ -568,6 +588,7 @@ namespace SnapMeasure
         public void Undo()
         {
             EndTextEdit(true);
+            EndDrag();
             if (creating != null) { creating = null; Invalidate(); return; }
             if (perspPts != null) { perspPts = null; Invalidate(); return; }
             if (alignShape != null) { EndAlign(); return; }
@@ -581,6 +602,7 @@ namespace SnapMeasure
         public void Redo()
         {
             EndTextEdit(true);
+            EndDrag();
             if (redo.Count == 0) return;
             DocState now = Snapshot(), s = redo[redo.Count - 1];
             now.ViewOnly = s.ViewOnly;
@@ -1603,7 +1625,7 @@ namespace SnapMeasure
             FireDoc(); FireSel(); Invalidate();
             if (Message != null)
                 Message(target.Kind == ShapeKind.Highlight ? "Cut out of the focus (right-click → Remove cut-outs to undo all)"
-                    : target.Kind == ShapeKind.Area ? "Cut-out subtracted: net area " + Scale.Area(Measure.NetArea(target))
+                    : target.Kind == ShapeKind.Area ? Lang.T("Cut-out subtracted: net area") + " " + Scale.Area(Measure.NetArea(target))
                                                       : "Hollow cut out of the polygon (right-click → Remove cut-outs to undo all)");
         }
 
@@ -1793,16 +1815,17 @@ namespace SnapMeasure
         {
             List<Shape> t = Sel.FindAll(x => x.HasHeads);
             if (t.Count == 0) return;
-            PushUndo(Snapshot());
-            foreach (Shape s in t) { if (start) s.HeadStart = style; else s.HeadEnd = style; }
             Shape tmpl;
             foreach (Shape s in t) if (Styles.TryGetValue(ToolFor(s), out tmpl)) { if (start) tmpl.HeadStart = style; else tmpl.HeadEnd = style; }
+            if (t.TrueForAll(x => (start ? x.HeadStart : x.HeadEnd) == style)) return;      // no empty undo step
+            PushUndo(Snapshot());
+            foreach (Shape s in t) { if (start) s.HeadStart = style; else s.HeadEnd = style; }
             FireDoc(); FireSel(); Invalidate();
         }
 
         public void SwapHeads()
         {
-            List<Shape> t = Sel.FindAll(x => x.HasHeads);
+            List<Shape> t = Sel.FindAll(x => x.HasHeads && x.HeadStart != x.HeadEnd);
             if (t.Count == 0) return;
             PushUndo(Snapshot());
             foreach (Shape s in t) { int h = s.HeadStart; s.HeadStart = s.HeadEnd; s.HeadEnd = h; }
@@ -2660,7 +2683,7 @@ namespace SnapMeasure
                             // a countdown never goes below 1: raise the start so every number stays unique
                             Scale.MarkerStart = count;
                             NotifyDocChanged();
-                            if (Message != null) Message("Countdown reached 1 – the start number was raised to " + count);
+                            if (Message != null) Message(string.Format(Lang.T("Countdown reached 1 – the start number was raised to {0}"), count));
                         }
                         else if (letters && Scale.LetterReverse && count == Math.Max(1, Scale.LetterStart) + 1 && Message != null)
                             Message("Letters ran past A – starting again at Z");
@@ -3101,8 +3124,7 @@ namespace SnapMeasure
             }
             if (cropDrag >= 0)
             {
-                if (changedDuringDrag && before != null) { PushUndo(before); FireDoc(); }
-                cropDrag = -1; before = null; changedDuringDrag = false;
+                if (EndDrag()) FireDoc();
                 Invalidate();
                 return;
             }
@@ -3268,9 +3290,9 @@ namespace SnapMeasure
             if (dragH.HasValue || dragBody)
             {
                 if (changedDuringDrag && Sel.Count > 0) KeepInside(new List<Shape>(Sel));   // lock: e.g. a shape turned over the edge
-                if (changedDuringDrag && before != null) { PushUndo(before); FireDoc(); }
-                else if (pendingSingle != null) { Selected = pendingSingle; FireSel(); }
-                dragH = null; dragOrig = null; dragBody = false; changedDuringDrag = false; before = null; pendingSingle = null;
+                Shape single = pendingSingle;
+                if (EndDrag()) FireDoc();
+                else if (single != null) { Selected = single; FireSel(); }
                 snapPt = null;
                 Invalidate();
             }
@@ -3476,9 +3498,11 @@ namespace SnapMeasure
         internal void Nudge(int dx, int dy)
         {
             if (Sel.Count == 0 || Sel.TrueForAll(x => x.Locked)) return;
-            PushUndo(Snapshot());
+            DocState was = Snapshot();
             foreach (Shape s in Sel) if (!s.Locked) s.Offset(dx, dy);
             KeepInside(new List<Shape>(Sel));
+            if (!Moved(was)) return;
+            PushUndo(was);
             FireDoc(); Invalidate();
         }
 

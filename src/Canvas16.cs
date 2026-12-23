@@ -299,6 +299,11 @@ namespace SnapMeasure
                 if (s.Kind != ShapeKind.Highlight) { h.Kind = ShapeKind.Highlight; h.Form = (int)(s.Kind == ShapeKind.Ellipse ? HighlightForm.Ellipse : HighlightForm.Rectangle); }
                 using (System.Drawing.Drawing2D.GraphicsPath p = Renderer.HighlightPath(h))
                 {
+                    if (p.PointCount == 0)      // a box without width or height gives no path: its four corners
+                    {
+                        RectangleF b = Geo.Rect(s.Pts[0], s.Pts[1]);
+                        return Turned(new List<PointF> { b.Location, new PointF(b.Right, b.Top), new PointF(b.Right, b.Bottom), new PointF(b.Left, b.Bottom) }, s.Angle, b);
+                    }
                     p.Flatten(null, flat);
                     List<PointF> r = new List<PointF>(p.PathPoints);
                     if (r.Count > 3 && Geo.Dist(r[0], r[r.Count - 1]) < 0.1f) r.RemoveAt(r.Count - 1);
