@@ -15,7 +15,7 @@ namespace SnapMeasure
         public void ScaleSelection(float f)
         {
             List<Shape> list = Sel.FindAll(x => !x.Locked && x.Pts.Count >= 2);
-            if (list.Count == 0 || f <= 0f) return;
+            if (list.Count == 0 || f <= 0f || f == 1f) return;      // 100 %: no empty undo step
             PointF c = Geo.Center(GroupBounds(list));
             PushUndo(Snapshot());
             foreach (Shape s in list) ShapeOps.ScaleFrom(s, s.Clone(), c, f, f);
@@ -47,6 +47,8 @@ namespace SnapMeasure
             if (Image == null) return;
             EndTextEdit(true);
             EndAlign();
+            EndMatch();                        // the brush and zoom to area would take the clicks
+            if (zoomBox) EndZoomBox();
             creating = null;
             perspPts = new List<PointF>();
             Invalidate();
@@ -222,6 +224,7 @@ namespace SnapMeasure
             CropRect = null;
             HGuides.Clear(); VGuides.Clear();
             Image = nb;
+            Flattened = true;
             Shapes = ns;
             AddedRoom = new int[4];
             Scale.Upp = rw / ow; Scale.SetUnit(unit);

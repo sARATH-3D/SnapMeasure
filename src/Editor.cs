@@ -1099,6 +1099,7 @@ namespace SnapMeasure
             c.Width = S(78);
             c.DropDownWidth = S(150);
             c.Items.AddRange(DashNames);
+            bool dark = Theme.Dark;       // the look this window was opened with
             c.DrawItem += (s, e) =>
             {
                 e.DrawBackground();
@@ -1108,7 +1109,7 @@ namespace SnapMeasure
                 g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
                 int x0 = e.Bounds.X + S(4), x1 = e.Bounds.X + S(inList ? 60 : 58), y = e.Bounds.Y + e.Bounds.Height / 2;
                 Shape tmp = new Shape(); tmp.Dash = e.Index;
-                Color col = (e.State & DrawItemState.Selected) != 0 ? SystemColors.HighlightText : (Theme.Dark ? Theme.Ink : Color.FromArgb(40, 40, 45));
+                Color col = (e.State & DrawItemState.Selected) != 0 ? SystemColors.HighlightText : (dark ? Theme.Ink : Color.FromArgb(40, 40, 45));
                 if (e.Index == (int)LineStyle.Cloud)
                     using (System.Drawing.Drawing2D.GraphicsPath gp = Renderer.CloudPolyPath(new PointF[] { new PointF(x0, y + S(3)), new PointF(x1, y + S(3)) }, false, 0.5f * k))
                     using (Pen p = new Pen(col, Math.Max(1f, k))) g.DrawPath(p, gp);
@@ -1124,11 +1125,11 @@ namespace SnapMeasure
         void CalloutChanged()
         {
             int i = cCallout.SelectedIndex;
-            if (loading || i < 0) return;
+            if (loading || i < 0 || AllLocked()) return;
             int m = CalloutModes[i];
             ApplyStyle(x =>
             {
-                if (x.Kind != ShapeKind.Cloud) return;
+                if (x.Kind != ShapeKind.Cloud || x.Locked) return;
                 x.Mode = m;
                 if (m != 0) x.Angle = 0f;          // a cloud with a callout stays level
                 if (m != 0 && x.Pts.Count == 2 && cv.Shapes.Contains(x))
@@ -1407,7 +1408,7 @@ namespace SnapMeasure
             cDash.SelectedIndexChanged += (s, e) => { int m = cDash.SelectedIndex; if (m >= 0) ApplyStyle(x => { if (x.HasOutlineStyle && (m != (int)LineStyle.Cloud || x.CanBeCloud)) x.Dash = m; }); };
             tip.SetToolTip(cDash, Lang.T("Line style: solid, dashed, dotted, dash-dot, long dash or cloud"));
             cForm = Combo(96, "Rectangle", "Ellipse", "Triangle", "Diamond", "Rounded", "Perimeter");
-            cForm.SelectedIndexChanged += (s, e) => { int m = cForm.SelectedIndex; if (m >= 0) ApplyStyle(x => { if (x.Kind == ShapeKind.Highlight) SetFocusForm(x, m); }); };
+            cForm.SelectedIndexChanged += (s, e) => { int m = cForm.SelectedIndex; if (m >= 0 && !loading && !AllLocked()) ApplyStyle(x => { if (x.Kind == ShapeKind.Highlight && !x.Locked) SetFocusForm(x, m); }); };
             tip.SetToolTip(cForm, Lang.T("Shape of the focus · Perimeter = click its corners like an area (double-click or right-click to finish)"));
             cCallout = Combo(130, "Revision triangle", "Text box", "No callout");     // list position: see CalloutModes
             cCallout.SelectedIndexChanged += (s, e) => CalloutChanged();
@@ -1427,9 +1428,9 @@ namespace SnapMeasure
             cClosed.AutoSize = true;
             cClosed.CheckedChanged += (s, e) =>
             {
-                if (loading) return;
+                if (loading || AllLocked()) return;
                 bool c = cClosed.Checked;
-                if (c && cv.Sel.Count > 0 && !cv.Sel.Exists(x => x.IsOpenPath && Canvas.EnclosesArea(x)))
+                if (c && cv.Sel.Count > 0 && !cv.Sel.Exists(x => !x.Locked && x.IsOpenPath && Canvas.EnclosesArea(x)))
                 {
                     loading = true; cClosed.Checked = false; loading = false;
                     Flash("A flat line cannot be closed – it needs three points that go round an area");
@@ -1438,8 +1439,8 @@ namespace SnapMeasure
                 // an open length made by the Area tool in 1.3.0: ticking Closed gives the area back
                 if (c && cv.Sel.Count > 0) cv.CloseOldAreas();
                 // perimeter: closed = perimeter, open = length · polygon: closed = polygon, open = polyline
-                if (cv.Sel.Count == 0 || cv.Sel.Exists(x => x.Kind == ShapeKind.Polygon || (x.Kind == ShapeKind.Perimeter && x.FromArea == 0)))
-                    ApplyStyle(x => { if ((x.Kind == ShapeKind.Polygon || (x.Kind == ShapeKind.Perimeter && x.FromArea == 0)) && (!c || x.Pts.Count == 0 || Canvas.EnclosesArea(x))) x.Mode = c ? 0 : 1; });      // no points: a tool's own style
+                if (cv.Sel.Count == 0 || cv.Sel.Exists(x => !x.Locked && (x.Kind == ShapeKind.Polygon || (x.Kind == ShapeKind.Perimeter && x.FromArea == 0))))
+                    ApplyStyle(x => { if (!x.Locked && (x.Kind == ShapeKind.Polygon || (x.Kind == ShapeKind.Perimeter && x.FromArea == 0)) && (!c || x.Pts.Count == 0 || Canvas.EnclosesArea(x))) x.Mode = c ? 0 : 1; });      // no points: a tool's own style
                 LoadStyle();
             };
             cFrame = new CheckBox();
@@ -1783,12 +1784,12 @@ namespace SnapMeasure
                 w = Math.Max(S(PanelMin), Math.Min(Math.Max(S(PanelMin), ClientSize.Width / 2), w));
                 if (w != outer.Width) { outer.Width = w; outer.Update(); }
             };
-            grip.MouseUp += (s, e) =>
+            grip.MouseCaptureChanged += (s, e) =>      // the button let go, or another window took the mouse
             {
-                if (!dragging) return;
+                if (!dragging || grip.Capture) return;
                 dragging = false;
                 Settings.Set("PanelWidth", ((int)Math.Round(outer.Width / k)).ToString(CultureInfo.InvariantCulture));
-                cv.Focus();
+                if (ContainsFocus) cv.Focus();
             };
             grip.DoubleClick += (s, e) => { outer.Width = S(PanelMin); Settings.Set("PanelWidth", PanelMin.ToString(CultureInfo.InvariantCulture)); };
             outer.Resize += (s, e) => LayoutPanel();
@@ -2611,6 +2612,15 @@ namespace SnapMeasure
             b.AccessibleName = "#" + c.R.ToString("X2") + c.G.ToString("X2") + c.B.ToString("X2");
         }
 
+        /// <summary>True, with a message, when everything selected is locked: for choices that change the shape itself, not only its look.</summary>
+        bool AllLocked()
+        {
+            if (cv.Sel.Count == 0 || !cv.Sel.TrueForAll(x => x.Locked)) return false;
+            LoadStyle();
+            Flash("Locked – it cannot be moved, resized or deleted");
+            return true;
+        }
+
         void ApplyStyle(Action<Shape> f)
         {
             if (loading) return;
@@ -3284,7 +3294,7 @@ namespace SnapMeasure
                 string old = h.Shape.Text ?? "";
                 if (!Typed(h.Shape) || !rx.IsMatch(old)) { note(Lang.T("Only text you typed can be replaced")); return; }
                 string changed = ReplacedText(h.Shape, rx, rep.Text, 1);
-                if (changed == null) { lb.SelectedIndex = lb.Items.IndexOf(h); step(1); note(Lang.T(SymbolKept)); return; }
+                if (changed == null || changed == old) { lb.SelectedIndex = lb.Items.IndexOf(h); step(1); note(Lang.T(changed == null ? SymbolKept : "Nothing to replace")); return; }
                 cv.PushUndo(cv.Snapshot());
                 h.Shape.Text = changed;
                 h.Shape.ClearCache();
@@ -3311,6 +3321,7 @@ namespace SnapMeasure
                     if (!Typed(x) || !rx.IsMatch(x.Text)) continue;
                     string changed = ReplacedText(x, rx, rep.Text, -1);
                     if (changed == null) { kept = true; continue; }
+                    if (changed == x.Text) continue;
                     n += rx.Matches(x.Text).Count;
                     changes.Add(new KeyValuePair<Shape, string>(x, changed));
                 }
@@ -3554,11 +3565,14 @@ namespace SnapMeasure
             catch (Exception ex) { Flash(Lang.T("Text recognition failed:") + " " + ex.Message); }
         }
 
+        /// <summary>The page's paper size per pixel, while the picture still has the pixels of that page.</summary>
+        internal double? PaperNow { get { return cv.Flattened ? null : PaperMmPerPx; } }
+
         void ScalePresetDialog()
         {
             int iw = cv.CropRect.HasValue ? cv.CropRect.Value.Width : cv.Image.Width;
             ScaleInfo after = cv.Scale.Clone();
-            if (Dialogs.ScalePreset(this, after, iw, PaperMmPerPx))
+            if (Dialogs.ScalePreset(this, after, iw, PaperNow))
             {
                 cv.PushUndo(cv.Snapshot());
                 cv.Scale = after;

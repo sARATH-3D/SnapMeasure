@@ -42,7 +42,6 @@ About SnapMeasure	SnapMeasureについて
 Copy text from the picture (OCR)	画像から文字をコピー（OCR）
 Copy text from an area – text recognition (Shift+T)	範囲内の文字をコピー – 文字認識 (Shift+T)
 Copy all text	すべての文字をコピー
-Copy all typed text	入力した文字をすべてコピー
 Copy measurements (for Excel)	測定値をコピー（Excel用）
 Undo	元に戻す
 Redo	やり直し
@@ -99,7 +98,6 @@ Arrow (A) – right-click it for more line ends	矢印 (A) – 右クリック�
 Arrow: press at the start point.	矢印: 始点でボタンを押します。
 Arrow (filled)	矢印（塗りつぶし）
 Arrow (hollow)	矢印（中抜き）
-Arrow (open)	矢印（開き）
 Freehand	フリーハンド
 Freehand, with arrowheads if you like (F)	フリーハンド（矢じりも付けられます） (F)
 Freehand: press and draw.	フリーハンド: 押したまま描きます。
@@ -268,8 +266,6 @@ All	すべて
 Start at	開始値
 First number (or letter) of this marker series	このマーカー系列の最初の番号（または英字）
 Reverse	逆順
-Reverse (Z→A)	逆順 (Z→A)
-Reverse (10→1)	逆順 (10→1)
 Count down: Z, Y, X … A for letters, 10, 9, 8 … 1 for numbers	カウントダウン: 英字は Z, Y, X … A、番号は 10, 9, 8 … 1
 Date	日付
 No date	日付なし
@@ -288,7 +284,6 @@ Floor	切り捨て
 Round every value up (ceiling) at the chosen decimals	すべての値を指定の小数桁で切り上げます
 Round every value down (floor) at the chosen decimals	すべての値を指定の小数桁で切り捨てます
 Keep this scale for new captures	この縮尺を新しいキャプチャにも使う
-Drawing scale (1:50 on A1 …) / saved scales	図面の縮尺（A1に1:50 …） / 保存した縮尺
 Scale: not set (pixels)	縮尺: 未設定（ピクセル）
 Value	値
 Label / extra	ラベル / 備考
@@ -307,23 +302,15 @@ Tool icon size	ツールアイコンの大きさ
 Small (16 px)	小 (16 px)
 Medium (20 px)	中 (20 px)
 Large (24 px)	大 (24 px)
-(new editor windows)	（新しいエディターウィンドウから）
-(smaller when the window is too short)	（ウィンドウが低いときは小さくなります）
 Editor: start with "Keep inside" locked (Ctrl+L switches it in the editor)	エディター: 「画像内に制限」をオンにして開始（エディターでは Ctrl+L で切替）
 Language	言語
-(new windows; restart for the tray menu)	（新しいウィンドウから。トレイメニューは再起動後）
 After a capture (PrtSc, Ctrl+Shift+1 …)	キャプチャ後の動作 (PrtSc、Ctrl+Shift+1 …)
-Open it in the SnapMeasure editor	SnapMeasureエディターで開く
-Only copy it to the clipboard (default)	クリップボードにコピーのみ（既定）
-Only save it to the save folder	保存フォルダーに保存のみ
-Copy it and save it (no editor)	コピーして保存（エディターは開かない）
 When the editor opens, also copy the capture to the clipboard	エディターを開くとき、キャプチャをクリップボードにもコピー
 Capture the mouse pointer	マウスポインターも含める
 Play a camera sound	カメラ音を鳴らす
 Show a notification when a capture is copied or saved	コピーや保存をしたときに通知を表示
 Show the magnifier while picking an area	範囲選択中は拡大鏡を表示
 milliseconds to wait before capturing (lets menus close)	キャプチャ前の待機時間（ミリ秒・メニューが閉じるまで）
-Editor: match the capture size (open the window just big enough for the picture at 100 %)	エディター: キャプチャの大きさに合わせる（画像が100 %で収まる大きさで開く）
 Save folder	保存フォルダー
 File name	ファイル名
 Example	例
@@ -357,7 +344,6 @@ Click = line · Right-click = fill · Esc	クリック = 線 · 右クリック 
 Line colour	線の色
 Fill colour	塗りの色
 copied	をコピーしました
-pick a tool or select a shape to use it	使うにはツールか図形を選んでください
 Actual pixels 1:1 – one screen pixel per picture pixel (Ctrl+1)	等倍 1:1 – 画像の1ピクセル = 画面の1ピクセル (Ctrl+1)
 Rulers along the top and left edge (Ctrl+R)	上端と左端の定規 (Ctrl+R)
 Actual pixels	等倍
@@ -388,8 +374,6 @@ Saved. New editors start with these styles.	保存しました。新しいエデ
 Could not save the styles.	スタイルを保存できませんでした。
 Done. New editors start with SnapMeasure's own styles.	完了しました。新しいエディターはSnapMeasure標準のスタイルで開始します。
 Open an editor first: its styles are the ones saved	先にエディターを開いてください: そのスタイルが保存されます
-{0} captures so far – thank you for using SnapMeasure!	これまでに{0}回キャプチャしました – SnapMeasureのご利用ありがとうございます！
-Thank you for using SnapMeasure!	SnapMeasureのご利用ありがとうございます！
 thanks for using SnapMeasure. Optional: buy me a coffee	SnapMeasureをご利用いただきありがとうございます。よろしければコーヒーを一杯
 Support SnapMeasure	SnapMeasureを応援
 Buy me a coffee	コーヒーをおごる
@@ -407,15 +391,12 @@ Box filled	四角（塗りつぶし）
 Datum triangle	データム三角
 Datum triangle filled	データム三角（塗りつぶし）
 Blur	ぼかし
-Blur outside	外側をぼかす
 Font	フォント
-Text alignment	文字揃え
 Opacity	不透明度
 Reset picture (real size, not rotated)	画像をリセット（実寸、回転なし）
 Reset picture	画像をリセット
 Picture opacity	画像の不透明度
 Extend canvas	キャンバスを拡張
-Add room round the picture (pixels):	画像の周りに余白を追加（ピクセル）:
 Same on all sides	四辺とも同じ
 Top	上
 Bottom	下
@@ -437,7 +418,6 @@ Size the editor window to fit the capture	エディターウィンドウをキ�
 thank you for using SnapMeasure! Optional: buy me a coffee (tray menu → Buy me a coffee)	SnapMeasureをご利用いただきありがとうございます。よろしければコーヒーを一杯（トレイメニュー → コーヒーをおごる）
 Zoom in (Ctrl+mouse wheel)	拡大 (Ctrl+マウスホイール)
 Zoom out (Ctrl+mouse wheel)	縮小 (Ctrl+マウスホイール)
-The picture can't get any smaller.	画像はこれ以上小さくできません。
 Extend canvas…	キャンバスを拡張…
 Ctrl+Plus = 10 px more room · Ctrl+Minus = 10 px less (never cuts the picture)	Ctrl+プラス = 余白を10 px増やす · Ctrl+マイナス = 10 px減らす（画像は切り取りません）
 No added room left – Ctrl+Minus stops at the picture's own edge.	追加した余白はもうありません – Ctrl+マイナスは元の画像の端で止まります。
@@ -456,12 +436,9 @@ Replace all	すべて置換
 Find and replace	検索と置換
 Case sensitive	大文字と小文字を区別
 Whole words	単語単位
-More search options	その他の検索オプション
 Ignore accents	アクセント記号を無視
 Include labels and values	ラベルと値を含める
-Include the picture's text (OCR)	画像内の文字も含める（OCR）
 Nothing found	見つかりません
-No more matches for	これ以上ありません:
 Replaced 1	1件置換しました
 Replaced	置換しました
 result	件
@@ -514,7 +491,6 @@ Captures on this PC. Never sent anywhere.	このPCでのキャプチャ数。ど
 Appearance	外観
 Light	ライト
 Dark	ダーク
-Find and replace text (Ctrl+F, Ctrl+H)	検索と置換 (Ctrl+F、Ctrl+H)
 Type to find	入力して検索
 Previous (Shift+Enter)	前へ (Shift+Enter)
 Next (Enter)	次へ (Enter)

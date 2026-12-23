@@ -29,8 +29,8 @@ holds the original picture, also under pixelated areas. They never leave your PC
   `.snapm` files in File Explorer. If you approve the preview pane in *Settings → Output*, a copy goes to
   `C:\Program Files\SnapMeasure\Explorer` as well. Both hold no pictures or measurements.
 * `%TEMP%\SnapMeasure`: a small start-up speed profile made by Windows, and the picture copies that *Open in Paint* makes
-  (`Paint-*.png`). Copies more than 2 days old are deleted the next time SnapMeasure starts or opens Paint. A copy you
-  saved in Paint is kept until you delete it; you can delete them any time.
+  (`Paint-*.png`). Copies more than 2 days old are deleted the next time SnapMeasure starts or opens Paint. SnapMeasure
+  does not delete a copy you saved in Paint, but Windows may when it cleans its temp folder. You can delete them any time.
 
 **Settings** (capture keys, save folder, file name pattern …) are kept in `SnapMeasure.ini` on your PC.
 

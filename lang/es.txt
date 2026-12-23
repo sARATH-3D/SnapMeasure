@@ -42,7 +42,6 @@ About SnapMeasure	Acerca de SnapMeasure
 Copy text from the picture (OCR)	Copiar el texto de la imagen (OCR)
 Copy text from an area – text recognition (Shift+T)	Copiar texto de una zona – reconocimiento de texto (Shift+T)
 Copy all text	Copiar todo el texto
-Copy all typed text	Copiar todo el texto escrito
 Copy measurements (for Excel)	Copiar mediciones (para Excel)
 Undo	Deshacer
 Redo	Rehacer
@@ -99,7 +98,6 @@ Arrow (A) – right-click it for more line ends	Flecha (A) – clic derecho para
 Arrow: press at the start point.	Flecha: pulsa en el punto inicial.
 Arrow (filled)	Flecha (rellena)
 Arrow (hollow)	Flecha (hueca)
-Arrow (open)	Flecha (abierta)
 Freehand	Mano alzada
 Freehand, with arrowheads if you like (F)	Mano alzada, con puntas de flecha si quieres (F)
 Freehand: press and draw.	Mano alzada: mantén pulsado y dibuja.
@@ -268,8 +266,6 @@ All	Todo
 Start at	Empezar en
 First number (or letter) of this marker series	Primer número (o letra) de esta serie de marcadores
 Reverse	Inverso
-Reverse (Z→A)	Inverso (Z→A)
-Reverse (10→1)	Inverso (10→1)
 Count down: Z, Y, X … A for letters, 10, 9, 8 … 1 for numbers	Cuenta atrás: Z, Y, X … A en letras, 10, 9, 8 … 1 en números
 Date	Fecha
 No date	Sin fecha
@@ -288,7 +284,6 @@ Floor	Abajo
 Round every value up (ceiling) at the chosen decimals	Redondear todos los valores hacia arriba con los decimales elegidos
 Round every value down (floor) at the chosen decimals	Redondear todos los valores hacia abajo con los decimales elegidos
 Keep this scale for new captures	Usar esta escala en las capturas nuevas
-Drawing scale (1:50 on A1 …) / saved scales	Escala del plano (1:50 en A1 …) / escalas guardadas
 Scale: not set (pixels)	Escala: sin definir (píxeles)
 Value	Valor
 Label / extra	Etiqueta / extra
@@ -307,23 +302,15 @@ Tool icon size	Tamaño de los iconos
 Small (16 px)	Pequeño (16 px)
 Medium (20 px)	Mediano (20 px)
 Large (24 px)	Grande (24 px)
-(new editor windows)	(ventanas nuevas)
-(smaller when the window is too short)	(menores si la ventana es baja)
 Editor: start with "Keep inside" locked (Ctrl+L switches it in the editor)	Editor: empezar con «Mantener dentro» activado (Ctrl+L lo cambia en el editor)
 Language	Idioma
-(new windows; restart for the tray menu)	(ventanas nuevas; reinicia para la bandeja)
 After a capture (PrtSc, Ctrl+Shift+1 …)	Después de capturar (PrtSc, Ctrl+Shift+1 …)
-Open it in the SnapMeasure editor	Abrirla en el editor de SnapMeasure
-Only copy it to the clipboard (default)	Solo copiarla al portapapeles (por defecto)
-Only save it to the save folder	Solo guardarla en la carpeta de guardado
-Copy it and save it (no editor)	Copiarla y guardarla (sin editor)
 When the editor opens, also copy the capture to the clipboard	Al abrir el editor, copiar también la captura al portapapeles
 Capture the mouse pointer	Capturar el puntero del ratón
 Play a camera sound	Sonido de cámara
 Show a notification when a capture is copied or saved	Mostrar un aviso al copiar o guardar una captura
 Show the magnifier while picking an area	Mostrar la lupa al elegir una zona
 milliseconds to wait before capturing (lets menus close)	milisegundos de espera antes de capturar (para que se cierren los menús)
-Editor: match the capture size (open the window just big enough for the picture at 100 %)	Editor: ajustar al tamaño de la captura (ventana justa para la imagen al 100 %)
 Save folder	Carpeta de guardado
 File name	Nombre de archivo
 Example	Ejemplo
@@ -357,7 +344,6 @@ Click = line · Right-click = fill · Esc	Clic = línea · Clic derecho = rellen
 Line colour	Color de línea
 Fill colour	Color de relleno
 copied	copiado
-pick a tool or select a shape to use it	elige una herramienta o selecciona una forma para usarlo
 Actual pixels 1:1 – one screen pixel per picture pixel (Ctrl+1)	Tamaño real 1:1 – un píxel de pantalla por píxel de imagen (Ctrl+1)
 Rulers along the top and left edge (Ctrl+R)	Reglas arriba y a la izquierda (Ctrl+R)
 Actual pixels	Tamaño real
@@ -388,8 +374,6 @@ Saved. New editors start with these styles.	Guardado. Los editores nuevos usará
 Could not save the styles.	No se pudieron guardar los estilos.
 Done. New editors start with SnapMeasure's own styles.	Hecho. Los editores nuevos usarán los estilos de SnapMeasure.
 Open an editor first: its styles are the ones saved	Abre primero un editor: se guardan sus estilos
-{0} captures so far – thank you for using SnapMeasure!	Ya van {0} capturas – ¡gracias por usar SnapMeasure!
-Thank you for using SnapMeasure!	¡Gracias por usar SnapMeasure!
 thanks for using SnapMeasure. Optional: buy me a coffee	gracias por usar SnapMeasure. Opcional: invítame a un café
 Support SnapMeasure	Apoyar SnapMeasure
 Buy me a coffee	Invítame a un café
@@ -407,15 +391,12 @@ Box filled	Caja rellena
 Datum triangle	Triángulo de referencia
 Datum triangle filled	Triángulo de referencia relleno
 Blur	Desenfoque
-Blur outside	Desenfocar fuera
 Font	Fuente
-Text alignment	Alineación del texto
 Opacity	Opacidad
 Reset picture (real size, not rotated)	Restablecer imagen (tamaño real, sin girar)
 Reset picture	Restablecer imagen
 Picture opacity	Opacidad de la imagen
 Extend canvas	Ampliar lienzo
-Add room round the picture (pixels):	Añadir espacio alrededor de la imagen (píxeles):
 Same on all sides	Igual en todos los lados
 Top	Arriba
 Bottom	Abajo
@@ -437,7 +418,6 @@ Size the editor window to fit the capture	Ajustar la ventana del editor a la cap
 thank you for using SnapMeasure! Optional: buy me a coffee (tray menu → Buy me a coffee)	¡gracias por usar SnapMeasure! Opcional: invítame a un café (menú de la bandeja → Invítame a un café)
 Zoom in (Ctrl+mouse wheel)	Acercar (Ctrl+rueda del ratón)
 Zoom out (Ctrl+mouse wheel)	Alejar (Ctrl+rueda del ratón)
-The picture can't get any smaller.	La imagen no se puede reducir más.
 Extend canvas…	Ampliar lienzo…
 Ctrl+Plus = 10 px more room · Ctrl+Minus = 10 px less (never cuts the picture)	Ctrl+Plus = 10 px más de espacio · Ctrl+Minus = 10 px menos (nunca corta la imagen)
 No added room left – Ctrl+Minus stops at the picture's own edge.	No queda espacio añadido – Ctrl+Minus se detiene en el borde de la imagen.
@@ -456,12 +436,9 @@ Replace all	Reemplazar todo
 Find and replace	Buscar y reemplazar
 Case sensitive	Distinguir mayúsculas
 Whole words	Palabras completas
-More search options	Más opciones de búsqueda
 Ignore accents	Ignorar acentos
 Include labels and values	Incluir etiquetas y valores
-Include the picture's text (OCR)	Incluir el texto de la imagen (OCR)
 Nothing found	No se encontró nada
-No more matches for	No hay más coincidencias de
 Replaced 1	1 reemplazo
 Replaced	Reemplazados
 result	resultado
@@ -514,7 +491,6 @@ Captures on this PC. Never sent anywhere.	Capturas en este PC. No se envían a n
 Appearance	Apariencia
 Light	Claro
 Dark	Oscuro
-Find and replace text (Ctrl+F, Ctrl+H)	Buscar y reemplazar texto (Ctrl+F, Ctrl+H)
 Type to find	Escribe para buscar
 Previous (Shift+Enter)	Anterior (Shift+Enter)
 Next (Enter)	Siguiente (Enter)

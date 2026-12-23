@@ -80,10 +80,29 @@ namespace SnapMeasure
             Init();
         }
 
+        static readonly ConditionalWeakTable<object, object> themed = new ConditionalWeakTable<object, object>();      // windows that Apply has seen
+        static bool waiting;
+
         /// <summary>"Same as Windows": Windows changed between light and dark while the program runs.</summary>
         public static void FollowWindows()
         {
-            Microsoft.Win32.SystemEvents.UserPreferenceChanged += (s, e) => { if (Mode == "Auto" && WindowsIsDark() != Dark) Reset(); };
+            Microsoft.Win32.SystemEvents.UserPreferenceChanged += (s, e) => Follow();
+            Application.Idle += (s, e) => { if (waiting && !WindowOpen()) Follow(); };
+        }
+
+        /// <summary>An open window was coloured when it opened and cannot change: the new look waits until the last one is closed.</summary>
+        internal static void Follow()
+        {
+            bool change = Mode == "Auto" && WindowsIsDark() != Dark;
+            waiting = change && WindowOpen();
+            if (change && !waiting) Reset();
+        }
+
+        static bool WindowOpen()
+        {
+            object o;
+            foreach (Form f in Application.OpenForms) if (f.Visible && themed.TryGetValue(f, out o)) return true;
+            return false;
         }
 
         /// <summary>Menus, tool bars and status bars of the whole program draw with the dark renderer (or the normal one).</summary>
@@ -167,6 +186,8 @@ namespace SnapMeasure
         public static void Apply(Control root)
         {
             if (root == null) return;
+            object seen;
+            if (root is Form && !themed.TryGetValue(root, out seen)) themed.Add(root, root);
             ScaleTicks(root);
             if (!Dark) return;
             try

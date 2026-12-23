@@ -543,6 +543,131 @@ namespace SnapMeasure
                 got = (cv.UndoCount - steps).ToString();
                 cv.SetHeads(true, 2);
                 check("Line ends: a step only when they change", got + "|" + (cv.UndoCount - steps) + "|" + arrow.HeadStart, "0|1|2");
+
+                // commands that would change nothing: no step, so Redo stays; the same commands with something to change: one step each
+                cv.Shapes.Clear(); cv.CropRect = null; cv.CurrentTool = Tool.Select;
+                System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                got = "";
+                using (Bitmap photo = new Bitmap(20, 12))
+                {
+                    Shape pic = new Shape { Kind = ShapeKind.Image, Img = photo }; pic.Pts.Add(new PointF(20, 20)); pic.Pts.Add(new PointF(40, 32));
+                    Shape box = new Shape { Kind = ShapeKind.Rect, Width = 3 }; box.Pts.Add(new PointF(60, 60)); box.Pts.Add(new PointF(120, 100));
+                    Shape origin = new Shape { Kind = ShapeKind.Origin }; origin.Pts.Add(new PointF(30, 100));
+                    Shape spot = new Shape { Kind = ShapeKind.Coord }; spot.Pts.Add(new PointF(30, 100));
+                    Shape brush = box.Clone();
+                    cv.Shapes.AddRange(new[] { pic, box, origin, spot });
+                    Action<float> crop = w => typeof(Canvas).GetMethod("DoCrop", own).Invoke(cv, new object[] { new RectangleF(5, 5, w, 150) });
+                    crop(200);
+                    Action[] all =
+                    {
+                        () => { cv.Selected = box; cv.ScaleSelection(got.Length < 6 ? 1f : 1.1f); },
+                        () => cv.ResetPicture(pic),
+                        () => cv.MakeOrigin(spot),
+                        () => crop(got.Length < 6 ? 200 : 180),
+                        () =>
+                        {
+                            typeof(Canvas).GetField("matchSource", own).SetValue(cv, brush);
+                            Point on = Point.Round(cv.ToScr(new PointF(box.Pts[0].X, 80)));
+                            typeof(Canvas).GetMethod("MatchMouse", own).Invoke(cv, new object[] { new MouseEventArgs(MouseButtons.Left, 1, on.X, on.Y, 0) });
+                            typeof(Canvas).GetField("matchSource", own).SetValue(cv, null);
+                        }
+                    };
+                    foreach (Action a in all) { steps = cv.UndoCount; a(); got += cv.UndoCount - steps; }
+                    got += "|";
+                    pic.Angle = 30; spot.Pts[0] = new PointF(35, 100); brush.Width = 7;
+                    foreach (Action a in all) { steps = cv.UndoCount; a(); got += cv.UndoCount - steps; }
+                    check("Scale, reset picture, make origin, crop, match brush: a step only when something changes", got, "00000|11111");
+                    cv.Shapes.Clear(); cv.CropRect = null;
+                }
+
+                // review fixes: a locked marker as the grip of a drag, a corner point beside a scale corner, Closed / form / callout on
+                // locked shapes, the brush and Correct perspective, the paper size of a PDF page, a new Windows look with a window open
+                cv.Fit(); cv.CurrentTool = Tool.Select;
+                Shape stay = Mk(cv, Tool.Counter, 100, 100), go = Mk(cv, Tool.Rect, 200, 100, 260, 140);
+                stay.Locked = true; cv.Sel.Clear(); cv.Sel.Add(go); cv.Sel.Add(stay);
+                mouse("OnMouseDown", 100, 100);
+                for (int i = 1; i <= 5; i++) mouse("OnMouseMove", 100 + 4 * i, 100);
+                mouse("OnMouseUp", 120, 100);
+                check("Dragging by a locked marker moves the others with the pointer", stay.Pts[0].X + "|" + (Math.Abs(go.Pts[0].X - 220) < 3), "100|True");
+
+                cv.Shapes.Clear(); cv.Sel.Clear();
+                Shape poly = Mk(cv, Tool.Polygon, 100, 116, 180, 100, 300, 160, 110, 220);
+                cv.Selected = poly;
+                float zoomWas = cv.Zoom; cv.Zoom = 0.25f;
+                Handle? near = (Handle?)call("HandleAt", new object[] { Point.Round(cv.ToScr(poly.Pts[0])) });
+                Handle? corner = (Handle?)call("HandleAt", new object[] { Point.Round(cv.ToScr(new PointF(300, 220))) });
+                cv.Zoom = zoomWas;
+                check("Zoomed out: a corner point wins over the scale corner beside it", (near.HasValue ? near.Value.Kind.ToString() : "-") + "|" + (corner.HasValue ? corner.Value.Kind.ToString() : "-"), "Point|Scale");
+
+                cv.Shapes.Clear(); cv.Sel.Clear();
+                f.StartPosition = FormStartPosition.Manual; f.Location = new Point(-3000, -3000); f.ShowInTaskbar = false; f.Show();      // the style bar fills only the boxes it shows
+                Func<string, object> part = name => typeof(EditorForm).GetField(name, own).GetValue(f);
+                Shape shut = Mk(cv, Tool.Perimeter, 100, 100, 200, 100, 200, 200); shut.Mode = 0;
+                Shape old = Mk(cv, Tool.Perimeter, 20, 20, 60, 20, 60, 60); old.Mode = 1; old.FromArea = 1; old.Locked = true;
+                Shape focus = Mk(cv, Tool.Highlight, 220, 20, 280, 60), cloud = Mk(cv, Tool.Cloud, 300, 100, 360, 150);
+                focus.Form = (int)HighlightForm.Rectangle; cloud.Mode = (int)CloudCallout.None; focus.Locked = cloud.Locked = true;
+                got = "";
+                foreach (bool fixedShape in new[] { true, false })
+                {
+                    shut.Locked = fixedShape; cv.Selected = shut; typeof(EditorForm).GetMethod("LoadStyle", own).Invoke(f, null);
+                    steps = cv.UndoCount;
+                    ((CheckBox)part("cClosed")).Checked = false;
+                    got += shut.Mode + "," + (cv.UndoCount - steps) + "," + ((CheckBox)part("cClosed")).Checked + "|";
+                }
+                steps = cv.UndoCount;
+                cv.Selected = old; got += cv.CloseOldAreas() + "," + old.Kind + "|";
+                cv.Selected = focus; typeof(EditorForm).GetMethod("LoadStyle", own).Invoke(f, null); ((ComboBox)part("cForm")).SelectedIndex = (int)HighlightForm.Perimeter; got += focus.Pts.Count + ",";
+                cv.Selected = cloud; typeof(EditorForm).GetMethod("LoadStyle", own).Invoke(f, null); ((ComboBox)part("cCallout")).SelectedIndex = 1; got += cloud.Pts.Count + "," + (cv.UndoCount - steps);
+                f.Hide();
+                check("Closed, focus form and callout leave a locked shape alone", got, "0,0,True|1,1,False|False,Perimeter|2,2,0");
+
+                cv.Selected = shut; cv.StartMatch(); cv.BeginPerspective();
+                got = cv.MatchActive + "," + cv.PickingCorners + "|";
+                cv.StartMatch(); got += cv.MatchActive + "," + cv.PickingCorners + "|";
+                cv.EndMatch(); cv.StartZoomBox(); cv.BeginPerspective();
+                mouse("OnMouseDown", 50, 50); mouse("OnMouseUp", 50, 50);
+                got += ((List<PointF>)typeof(Canvas).GetField("perspPts", own).GetValue(cv)).Count;
+                cv.CurrentTool = Tool.Select;
+                check("Correct perspective gets the clicks, not the style brush or zoom to area", got, "False,True|True,False|1");
+
+                f.PaperMmPerPx = 0.5; got = f.PaperNow + "|";
+                cv.PerspectiveApply(new[] { new PointF(50, 50), new PointF(250, 50), new PointF(250, 150), new PointF(50, 150) }, 400, 200, "mm");
+                got += f.PaperNow.HasValue + "|"; cv.Undo(); got += f.PaperNow.HasValue + "|"; cv.Redo(); got += f.PaperNow.HasValue;
+                cv.Undo(); f.PaperMmPerPx = null;
+                check("Drawing scales: the PDF paper size counts only for the page itself", got, "0.5|False|True|False");
+
+                System.Reflection.FieldInfo darkNow = typeof(Theme).GetField("dark", All);
+                string lookWas = Settings.Get("Theme", "Auto");
+                Settings.Set("Theme", "Auto"); Theme.Reset();
+                bool windows = Theme.Dark;
+                using (Form shown = new Form { ShowInTaskbar = false, StartPosition = FormStartPosition.Manual, Location = new Point(-3000, -3000) })
+                {
+                    darkNow.SetValue(null, windows ? 0 : 1);       // as if Windows changed since then
+                    Theme.Apply(shown); shown.Show();
+                    Theme.Follow(); got = (Theme.Dark == windows) + "|";
+                    shown.Hide();
+                    Theme.Follow(); got += Theme.Dark == windows;
+                }
+                Settings.Set("Theme", lookWas); Theme.Reset();
+                check("A new Windows look waits until no window is open", got, "False|True");
+                cv.Shapes.Clear(); cv.Sel.Clear();
+
+                // the right panel's edge: the drag ends, and the width is kept, when another window takes the mouse
+                List<Control> look = new List<Control> { f };
+                Control edge = null;
+                for (int i = 0; i < look.Count && edge == null; i++)
+                    foreach (Control c in look[i].Controls) { if (c is Panel && c.Dock == DockStyle.Left && c.Cursor == Cursors.SizeWE) edge = c; look.Add(c); }
+                IntPtr edgeMade = edge.Handle;
+                string widthWas = Settings.Get("PanelWidth", "");
+                edge.Capture = true;
+                typeof(Control).GetMethod("OnMouseDown", own).Invoke(edge, new object[] { new MouseEventArgs(MouseButtons.Left, 1, 2, 50, 0) });
+                Settings.Set("PanelWidth", "1");
+                edge.Capture = false;
+                got = (Settings.Get("PanelWidth", "") != "1").ToString();
+                Settings.Set("PanelWidth", "1");
+                edge.Capture = true; edge.Capture = false;
+                check("Panel edge: the drag ends once when another window takes the mouse", got + "|" + Settings.Get("PanelWidth", ""), "True|1");
+                Settings.Set("PanelWidth", widthWas);
             }
 
             string wrong = "";
@@ -1150,6 +1275,9 @@ namespace SnapMeasure
                 cv.ArrangeMarkers(0, cv.Shapes[0]); cv.ArrangeMarkers(2, null);
                 float y0 = cv.Shapes[0].Pts[0].Y, gap = cv.Shapes[1].Pts[0].X - cv.Shapes[0].Pts[0].X;
                 check("Markers level and evenly spaced", (cv.Shapes[1].Pts[0].Y == y0 && cv.Shapes[2].Pts[0].Y == y0 && Math.Abs(cv.Shapes[2].Pts[0].X - cv.Shapes[1].Pts[0].X - gap) < 0.01f).ToString(), "True");
+                int lined = cv.UndoCount;
+                cv.ArrangeMarkers(0, cv.Shapes[0]); cv.ArrangeMarkers(2, null);
+                check("Markers in line already: no undo step", (cv.UndoCount - lined).ToString(), "0");
                 ed.Hide();
             }
         }
@@ -2324,6 +2452,9 @@ namespace SnapMeasure
                 string said = ed.ReplaceOnPictureRow("wall", "door");
                 check("Find goes back to its width", ed.FindWidths("wall"), "True|True");
                 check("Replace leaves other texts alone when a picture word is chosen", said + "|" + txt.Text, Lang.T("Only text you typed can be replaced") + "|wall 1");
+                int stepsWas = cv.UndoCount;
+                ed.ReplaceThen("wall", "wall", false); ed.ReplaceThen("wall", "wall", true);
+                check("Replace with the same word: no undo step", (cv.UndoCount - stepsWas) + "|" + txt.Text, "0|wall 1");
                 check("Replacing the last text stays on Texts, nothing to zoom to", ed.ReplaceThen("1", "9", false), "texts 0 -1");
                 // a symbol marker is never left empty, and SnapMeasure's own picture tag is not text you typed
                 Shape ptr = new Shape(); ptr.Kind = ShapeKind.Image; ptr.Text = "Mouse pointer"; ptr.Pts.Add(new PointF(5, 5)); ptr.Pts.Add(new PointF(15, 15));
@@ -4389,6 +4520,19 @@ namespace SnapMeasure
                     ruled += typeof(RulerOverlay).GetField("len", inside2).GetValue(ro);
                 }
                 check("On-screen ruler: all of it inside its window, length in screen pixels", ruled, "0,0,0,0,0,0,600");
+
+                string dragged = "";
+                foreach (LayeredOverlay o in new LayeredOverlay[] { new RulerOverlay(new Point(500, 400)), new ProtractorOverlay(new Point(500, 400)) })
+                    using (o)
+                    {
+                        IntPtr made = o.Handle;
+                        System.Reflection.FieldInfo drag = typeof(LayeredOverlay).GetField("drag", inside2);
+                        o.GetType().GetMethod("OnMouseDown", inside2).Invoke(o, new object[] { new MouseEventArgs(MouseButtons.Left, 1, 60, 60, 0) });
+                        dragged += drag.GetValue(o);
+                        o.Capture = false;
+                        dragged += drag.GetValue(o) + ",";
+                    }
+                check("On-screen ruler and protractor: a drag ends when another window takes the mouse", dragged, "10,10,");
                 // two monitors, the main one 353 px below the top of the other: the size label stays on the monitor of the area
                 Rectangle second = new Rectangle(1440, 353, 2560, 1440);
                 check("Capture size label stays on its monitor", RegionSelector.LabelAt(new Rectangle(1440, 353, 2560, 1400), 200, second, 1f) + "|" + RegionSelector.LabelAt(new Rectangle(3950, 600, 40, 40), 200, second, 1f).Location,

@@ -17,6 +17,7 @@ namespace SnapMeasure
         public Rectangle? Crop;
         public int[] AddedRoom;
         public float[] HGuides, VGuides;
+        public bool Flattened;
         public bool ViewOnly;       // the step only hid or showed shapes: undoing it does not change the drawing
     }
 
@@ -288,7 +289,7 @@ namespace SnapMeasure
         /// back (one undo step). The Area tool itself always draws areas.</summary>
         public bool CloseOldAreas()
         {
-            List<Shape> t = Sel.FindAll(x => x.Kind == ShapeKind.Perimeter && x.FromArea > 0 && x.Pts.Count >= 3);
+            List<Shape> t = Sel.FindAll(x => !x.Locked && x.Kind == ShapeKind.Perimeter && x.FromArea > 0 && x.Pts.Count >= 3);
             if (t.Count == 0) return false;
             PushUndo(Snapshot());
             foreach (Shape x in t) Close(x);
@@ -448,6 +449,7 @@ namespace SnapMeasure
             s.Scale = Scale.Clone();
             s.Crop = CropRect;
             s.AddedRoom = (int[])AddedRoom.Clone();
+            s.Flattened = Flattened;
             s.HGuides = HGuides.ToArray(); s.VGuides = VGuides.ToArray();
             return s;
         }
@@ -455,6 +457,8 @@ namespace SnapMeasure
         /// <summary>1.4.2: room added round the picture (left, top, right, bottom) by Ctrl+Plus or Extend canvas.
         /// Ctrl+Minus only takes this room away again: it never cuts into the picture itself.</summary>
         public int[] AddedRoom = new int[4];
+        /// <summary>Correct perspective made this picture: a pixel no longer has the size it had on the PDF page.</summary>
+        public bool Flattened;
 
         public void PushUndo(DocState s)
         {
@@ -569,6 +573,7 @@ namespace SnapMeasure
             bool cropChanged = s.Crop != CropRect;
             Image = s.Image; Shapes = s.Shapes; Scale = s.Scale; CropRect = s.Crop;
             AddedRoom = s.AddedRoom != null ? (int[])s.AddedRoom.Clone() : new int[4];
+            Flattened = s.Flattened;
             HGuides.Clear(); HGuides.AddRange(s.HGuides);
             VGuides.Clear(); VGuides.AddRange(s.VGuides);
             guideAxis = 0; guideIdx = -1;
@@ -913,11 +918,13 @@ namespace SnapMeasure
         {
             if (s == null || s.Locked || s.Kind != ShapeKind.Image || s.Img == null || s.Pts.Count < 2) return;
             EndTextEdit(true);
-            PushUndo(Snapshot());
             PointF c = ShapeOps.Center(s);
             float w = s.Img.Width, h = s.Img.Height;
-            s.Pts[0] = new PointF(c.X - w / 2f, c.Y - h / 2f);
-            s.Pts[1] = new PointF(c.X + w / 2f, c.Y + h / 2f);
+            PointF a = new PointF(c.X - w / 2f, c.Y - h / 2f), b = new PointF(c.X + w / 2f, c.Y + h / 2f);
+            if (s.Angle == 0 && Geo.Dist(s.Pts[0], a) < 0.01 && Geo.Dist(s.Pts[1], b) < 0.01) return;      // real size already: no empty undo step
+            PushUndo(Snapshot());
+            s.Pts[0] = a;
+            s.Pts[1] = b;
             s.Angle = 0;
             s.ClearCache();
             FireDoc(); FireSel(); Invalidate();
@@ -1067,7 +1074,7 @@ namespace SnapMeasure
         {
             Rectangle r = Rectangle.Round(rf);
             r.Intersect(new Rectangle(0, 0, Image.Width, Image.Height));
-            if (r.Width < 2 || r.Height < 2) return;
+            if (r.Width < 2 || r.Height < 2 || CropRect == r) return;
             PushUndo(Snapshot());
             CropRect = r;
             Sel.Clear();
@@ -1538,12 +1545,12 @@ namespace SnapMeasure
             if (Sel.Count != 1) return null;
             List<Handle> hs = ShapeOps.Handles(Selected, RotDist);
             float r = 6.5f * Dpi;
-            // rotate/centre/tail knobs take priority over box handles they may overlap
-            for (int pass = 0; pass < 2; pass++)
+            // rotate/centre/tail knobs take priority over box handles they may overlap; the corners that scale a whole shape come last
+            for (int pass = 0; pass < 3; pass++)
                 for (int i = hs.Count - 1; i >= 0; i--)
                 {
-                    bool special = hs[i].Kind != HKind.Box && hs[i].Kind != HKind.Point;
-                    if ((pass == 0) != special) continue;
+                    int rank = hs[i].Kind == HKind.Scale ? 2 : hs[i].Kind == HKind.Box || hs[i].Kind == HKind.Point ? 1 : 0;
+                    if (pass != rank) continue;
                     PointF h = ToScr(hs[i].Pos);
                     if (Math.Abs(h.X - sp.X) <= r && Math.Abs(h.Y - sp.Y) <= r) return hs[i];
                 }
@@ -1657,6 +1664,7 @@ namespace SnapMeasure
             Shape o = Renderer.Origin(Shapes);
             if (o == null || point == null) return;
             if (o.Locked) { if (Message != null) Message("Locked – it cannot be moved, resized or deleted"); return; }
+            if (o.Pts[0] == point.Pts[0]) return;
             PushUndo(Snapshot());
             o.Pts[0] = point.Pts[0];
             FireDoc(); Invalidate();
@@ -2624,7 +2632,7 @@ namespace SnapMeasure
                             else if (!Sel.Contains(hit)) { Selected = hit; FireSel(); }
                             else if (Sel.Count > 1) pendingSingle = hit;
                             before = Snapshot(); changedDuringDrag = false; dragBody = true; dragLast = ip;
-                            markerDrag = hit.Kind == ShapeKind.Counter && hit.Pts.Count > 0 ? hit : null;
+                            markerDrag = hit.Kind == ShapeKind.Counter && hit.Pts.Count > 0 && !hit.Locked ? hit : null;     // a locked one stays: nothing to measure the drag by
                             dragStart = ip; markerStart = markerDrag != null ? hit.Pts[0] : PointF.Empty;
                             Invalidate();
                             return;
@@ -3700,6 +3708,7 @@ namespace SnapMeasure
             Shape s = Selected;
             if (s == null || Sel.Count != 1) return;
             EndTextEdit(true);
+            perspPts = null; EndAlign();       // one kind of clicking at a time
             matchSource = s.Clone();
             Cursor = Cursors.Hand;
             if (MatchChanged != null) MatchChanged(this, EventArgs.Empty);
@@ -3748,9 +3757,13 @@ namespace SnapMeasure
             if (e.Button != MouseButtons.Left) return true;
             Shape t = HitShape(ToImg(e.Location));
             if (t == null) return true;
-            PushUndo(Snapshot());
+            List<Shape> hit = t.Kind == ShapeKind.Counter ? Shapes.FindAll(x => x.Kind == ShapeKind.Counter) : new List<Shape> { t };
+            string look = ProjectFile.ShapesToXml(hit);
+            DocState was = Snapshot();
             MatchProps(matchSource, t);
             if (t.Kind == ShapeKind.Counter) MatchMarkerSeries(t);
+            if (ProjectFile.ShapesToXml(hit) == look) return true;      // the same look already: no empty undo step
+            PushUndo(was);
             FireDoc(); Invalidate();
             return true;
         }

@@ -540,7 +540,7 @@ namespace SnapMeasure
             List<Shape> m = Sel.FindAll(x => x.Kind == ShapeKind.Counter && x.Pts.Count > 0);
             if (m.Count < (mode == 2 ? 3 : 2)) return;
             if (reference == null || !m.Contains(reference)) reference = m[0];
-            PushUndo(Snapshot());
+            DocState was = Snapshot();
             PointF at = reference.Pts[0];
             if (mode == 2)
             {
@@ -568,6 +568,8 @@ namespace SnapMeasure
                     else s.Offset(at.X - s.Pts[0].X, 0);
                 }
             KeepInside(m.FindAll(x => !x.Locked));
+            if (!Moved(was)) return;      // in line already: no empty undo step
+            PushUndo(was);
             FireDoc(); Invalidate();
         }
 

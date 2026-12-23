@@ -45,7 +45,7 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
   an area whose outline crosses itself is marked in the list; Ctrl+S asks before it writes over a project that another window has saved;
   a setting changed in another window is kept when the settings file is locked for a moment;
   an upright on-screen ruler shows its whole readout, and its length commands are exact on scaled screens; the size label of a capture stays visible with two screens;
-  *Same as Windows* follows when Windows changes between light and dark (windows you open after that).
+  *Same as Windows* follows when Windows changes between light and dark (as soon as no SnapMeasure window is open).
 
 **What's new in 1.5.2:**
 

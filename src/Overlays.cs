@@ -37,6 +37,7 @@ namespace SnapMeasure
     internal abstract class LayeredOverlay : Form
     {
         protected readonly float k;          // DPI factor
+        protected int drag;                  // what the left button is dragging (0 = nothing)
         protected bool shiftDown { get { return (ModifierKeys & Keys.Shift) != 0; } }
 
         protected LayeredOverlay()
@@ -123,6 +124,15 @@ namespace SnapMeasure
             base.WndProc(ref m);
             if (m.Msg == WM_RBUTTONUP && ContextMenuStrip != null)
                 ContextMenuStrip.Show(Cursor.Position);
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e) { drag = 0; Capture = false; }
+
+        // another window or the right-click menu took the mouse: the button-up never comes
+        protected override void OnMouseCaptureChanged(EventArgs e)
+        {
+            base.OnMouseCaptureChanged(e);
+            if (!Capture) drag = 0;
         }
 
         protected Point ScreenPt(MouseEventArgs e) { return PointToScreen(e.Location); }
@@ -233,7 +243,7 @@ namespace SnapMeasure
         PointF pivot;           // left end of the measuring edge (screen px)
         double ang;             // degrees, screen (clockwise positive)
         float len, thick;
-        int drag;               // 0 none, 1 move, 2 rotate, 3 length, 4 red measuring marker
+        // drag: 0 none, 1 move, 2 rotate, 3 length, 4 red measuring marker
         PointF dragOff;
         float mark;             // red marker: distance from the pivot along the edge (screen px)
         readonly ScaleInfo sc = new ScaleInfo();   // ruler scale: real units per screen pixel (remembered)
@@ -460,8 +470,6 @@ namespace SnapMeasure
             Redraw();
         }
 
-        protected override void OnMouseUp(MouseEventArgs e) { drag = 0; Capture = false; }
-
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             double step = (ModifierKeys & Keys.Control) != 0 ? 0.1 : ((ModifierKeys & Keys.Shift) != 0 ? 15 : 1);
@@ -494,7 +502,7 @@ namespace SnapMeasure
         PointF c;               // centre (screen px)
         float radius;
         double baseAng, measAng;   // screen degrees (clockwise positive)
-        int drag;               // 0 none, 1 move, 2 base arm, 3 measuring arm
+        // drag: 0 none, 1 move, 2 base arm, 3 measuring arm
         PointF dragOff;
         static readonly CultureInfo Cc = CultureInfo.CurrentCulture;
 
@@ -628,8 +636,6 @@ namespace SnapMeasure
             }
             Redraw();
         }
-
-        protected override void OnMouseUp(MouseEventArgs e) { drag = 0; Capture = false; }
 
         protected override void OnMouseWheel(MouseEventArgs e)
         {
