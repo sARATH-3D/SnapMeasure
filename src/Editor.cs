@@ -3790,16 +3790,17 @@ namespace SnapMeasure
                 Directory.CreateDirectory(Output.LongPath(dir));
                 string ext = Output.Format;
                 bool proj = Output.SaveProject;
-                string name = Output.MakeName(Output.Pattern, captureTime, captureTitle, Output.Pattern.Contains("${n") ? Output.NextNumber() : 0);
+                // saving the same editor again overwrites its own files instead of piling up copies (or using up numbers)
+                bool again = quickBase != null && Path.GetDirectoryName(quickBase) == dir;
+                string name = again ? null : Output.MakeName(Output.Pattern, captureTime, captureTitle, Output.Pattern.Contains("${n") ? Output.NextNumber() : 0);
                 // 1.4.4: Settings → Output "ask for a name", the first time for this drawing
-                if ((quickBase == null || Path.GetDirectoryName(quickBase) != dir) && Settings.GetBool("AskName", false))
+                if (!again && Settings.GetBool("AskName", false))
                 {
                     string typedName = Dialogs.Ask(this, "Name for this drawing", Settings.Get("LastSaveName", name), false);
                     if (typedName == null) return;
                     name = ChosenName(typedName, name);
                 }
-                // saving the same editor again overwrites its own files instead of piling up copies
-                string b = quickBase != null && Path.GetDirectoryName(quickBase) == dir ? quickBase : Output.UniqueBase(dir, name, ext, proj);
+                string b = again ? quickBase : Output.UniqueBase(dir, name, ext, proj);
                 // the format was changed since: a picture of that name this editor did not save is somebody else's
                 if (File.Exists(Output.LongPath(b + "." + ext)) && !quickFiles.Contains(b + "." + ext)) b = Output.UniqueBase(dir, Path.GetFileName(b), ext, proj);
                 // the project first: a picture that is refused must not cost the work. Its name is kept, so the

@@ -318,7 +318,8 @@ namespace SnapMeasure
             }
         }
 
-        /// <summary>One-page PDF with the picture at 96 dpi (JPEG inside, quality from the settings).</summary>
+        /// <summary>One-page PDF with the picture at 96 dpi (JPEG inside, quality from the settings). A picture over 19200 px
+        /// gets a smaller page, with all its pixels: Adobe Reader cuts off pages over 14400 units.</summary>
         public static void SavePdf(Bitmap src, string path, int quality)
         {
             byte[] jpg;
@@ -333,7 +334,8 @@ namespace SnapMeasure
                 jpg = ms.ToArray();
             }
             CultureInfo inv = CultureInfo.InvariantCulture;
-            string pw = (src.Width * 0.75).ToString("0.##", inv), ph = (src.Height * 0.75).ToString("0.##", inv);
+            double unit = Math.Min(0.75, 14400.0 / Math.Max(src.Width, src.Height));
+            string pw = (src.Width * unit).ToString("0.##", inv), ph = (src.Height * unit).ToString("0.##", inv);
             string content = "q " + pw + " 0 0 " + ph + " 0 0 cm /Im0 Do Q";
             using (FileStream fs = File.Create(path))
             {

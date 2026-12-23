@@ -76,7 +76,32 @@ namespace SnapMeasure
                     typed += string.Join(",", Array.ConvertAll(Directory.GetFiles(qd), Path.GetFileName)) + "|";
                 }
                 check("Ctrl+S twice writes one file, however the folder is typed", typed, "plan.png|plan.png|");
+                string counter = Settings.Get("FileCounter", "0");
+                Settings.Set("FileCounter", "0"); Settings.Set("FilePattern", "shot ${n}");
+                foreach (string old in Directory.GetFiles(qd)) File.Delete(old);
+                for (int i = 0; i < 2; i++)
+                    using (EditorForm f = new EditorForm(Canvas.BlankImage(60, 40, Color.White), "t")) { f.QuickSave(); f.QuickSave(); f.QuickSave(); }
+                string[] shots = Array.ConvertAll(Directory.GetFiles(qd), Path.GetFileName);
+                Array.Sort(shots, StringComparer.Ordinal);
+                check("Saving a drawing again uses no new number", string.Join(",", shots), "shot 001.png,shot 002.png");
+                Settings.Set("FileCounter", counter);
                 for (int i = 0; i < keys.Length; i++) Settings.Set(keys[i], was[i]);
+            }
+
+            // 1.6: a Paint copy the user saved into is not cleaned up; a very tall picture fits the largest page Adobe Reader shows
+            {
+                DateTime made = new DateTime(2026, 12, 1, 9, 30, 0);
+                string copy = "Paint-20261201-093000-000.png";
+                check("Paint copies: only old, untouched ones are cleaned up", App.PaintCopyDone(copy, made.AddSeconds(1), made.AddDays(3)) + "|" +
+                    App.PaintCopyDone(copy, made.AddMinutes(5), made.AddDays(3)) + "|" + App.PaintCopyDone(copy, made.AddSeconds(1), made.AddDays(1)) + "|" +
+                    App.PaintCopyDone("Paint-mine.png", made, made.AddDays(3)), "True|False|False|False");
+                string pages = "", tallPdf = Path.Combine(dir, "tall.pdf");
+                foreach (int high in new int[] { 400, 30000 })
+                {
+                    using (Bitmap t = new Bitmap(200, high)) Output.SavePdf(t, tallPdf, 80);
+                    pages += System.Text.RegularExpressions.Regex.Match(File.ReadAllText(tallPdf), @"MediaBox \[[^\]]*\]").Value + "|";
+                }
+                check("PDF: a page is never over 14400 units", pages, "MediaBox [0 0 150 300]|MediaBox [0 0 96 14400]|");
             }
 
             // 1.6: SnapMeasure running as administrator: its lock refuses us, which means "already running", not an error
@@ -490,6 +515,26 @@ namespace SnapMeasure
                 got = (left > 100) + "|" + (cv.Shapes[0].Pts[0].X == left) + "|" + cv.UndoCount;
                 cv.Undo();
                 check("Drag: ends as one step when another window takes the mouse", got + "|" + cv.Shapes[0].Pts[0].X, "True|True|1|100");
+
+                got = "";
+                foreach (Tool pen in new[] { Tool.Freehand, Tool.Marker })
+                {
+                    cv.CurrentTool = pen;
+                    mouse("OnMouseDown", 20, 20); mouse("OnMouseMove", 40, 40); mouse("OnMouseMove", 60, 50);
+                    cv.Capture = false; call("OnMouseCaptureChanged", new object[] { EventArgs.Empty });
+                    int points = cv.Shapes[cv.Shapes.Count - 1].Pts.Count;
+                    mouse("OnMouseMove", 150, 90);
+                    got += cv.Shapes.Count + "," + cv.UndoCount + "," + (cv.Shapes[cv.Shapes.Count - 1].Pts.Count == points) + "|";
+                    cv.Undo();
+                }
+                cv.CurrentTool = Tool.Select;
+                call("OnMouseDown", new object[] { new MouseEventArgs(MouseButtons.Middle, 1, 200, 200, 0) });
+                call("OnMouseMove", new object[] { new MouseEventArgs(MouseButtons.Middle, 0, 210, 200, 0) });
+                PointF pan = cv.Pan;
+                cv.Capture = false; call("OnMouseCaptureChanged", new object[] { EventArgs.Empty });
+                call("OnMouseMove", new object[] { new MouseEventArgs(MouseButtons.None, 0, 300, 200, 0) });
+                check("Pen, marker and panning: end when another window takes the mouse, the stroke stays", got + (cv.Pan == pan), "2,1,True|2,1,True|True");
+                cv.Fit();
 
                 Shape arrow = Mk(cv, Tool.Arrow, 20, 20, 90, 20);
                 arrow.HeadStart = arrow.HeadEnd = 1; cv.Selected = arrow;

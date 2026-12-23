@@ -448,18 +448,27 @@ namespace SnapMeasure
             }
         }
 
+        /// <summary>A copy older than two days that is still as SnapMeasure made it (its name says when). Ctrl+S in Paint saves
+        /// into the copy itself: one written again later holds the user's work and stays.</summary>
+        internal static bool PaintCopyDone(string file, DateTime written, DateTime now)
+        {
+            DateTime made;
+            return DateTime.TryParseExact(Path.GetFileNameWithoutExtension(file), "'Paint-'yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture, DateTimeStyles.None, out made)
+                && Math.Abs((written - made).TotalSeconds) < 5 && written < now.AddDays(-2);
+        }
+
         /// <summary>Deletes the Open in Paint copies from earlier days (at start-up, and before a new one).</summary>
         internal static void TidyPaintCopies()
         {
             try
             {
                 foreach (string old in Directory.GetFiles(Path.Combine(Path.GetTempPath(), "SnapMeasure"), "Paint-*.png"))
-                    if (File.GetLastWriteTime(old) < DateTime.Now.AddDays(-2)) File.Delete(old);
+                    if (PaintCopyDone(old, File.GetLastWriteTime(old), DateTime.Now)) File.Delete(old);
             }
             catch (Exception) { }       // no folder yet, or Paint still has one open
         }
 
-        /// <summary>Opens a picture in Windows Paint (a PNG copy in the temp folder; Paint's Save puts it where you choose).</summary>
+        /// <summary>Opens a picture in Windows Paint (a PNG copy in the temp folder; Save in Paint writes into that copy).</summary>
         public static bool OpenInPaint(Bitmap b)
         {
             string dir = Path.Combine(Path.GetTempPath(), "SnapMeasure");

@@ -2517,7 +2517,7 @@ namespace SnapMeasure
         {
             if (ZoomBoxMouse(e, 2)) return;
             if (matchSource != null) return;
-            MouseUpCore(e);
+            MouseUpCore();
             FireState();
         }
 
@@ -3107,7 +3107,7 @@ namespace SnapMeasure
             if (!Nullable.Equals(oldSnap, snapPt) || tool != Tool.Select) InvalidateLight();
         }
 
-        void MouseUpCore(MouseEventArgs e)
+        void MouseUpCore()
         {
             if (panning)
             {
@@ -3388,12 +3388,8 @@ namespace SnapMeasure
             bool changed = false;
             if (guideAxis != 0) { guideAxis = 0; guideIdx = -1; changed = true; }
             if (marquee) { marquee = false; changed = true; }
-            if (dragH.HasValue || dragBody || cropDrag >= 0)        // the button is let go elsewhere: the drag ends here, as one step
-            {
-                if (changedDuringDrag && cropDrag < 0 && Sel.Count > 0) KeepInside(new List<Shape>(Sel));
-                if (EndDrag()) FireDoc();
-                snapPt = null; changed = true;
-            }
+            // the button is let go elsewhere: a drag, a pen stroke or panning ends here, as if let go now
+            if (panning || dragH.HasValue || dragBody || cropDrag >= 0 || (creating != null && (tool == Tool.Freehand || tool == Tool.Marker))) { MouseUpCore(); FireState(); }
             if (changed) Invalidate();
         }
 
