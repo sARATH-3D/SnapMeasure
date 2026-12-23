@@ -86,6 +86,6 @@ namespace SnapMeasure
         }
 
         /// <summary>Self-test only: show this count without touching the real stats file.</summary>
-        internal static int DemoCount;
+        internal static int DemoCount = 0;
     }
 }

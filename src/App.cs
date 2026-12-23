@@ -698,7 +698,7 @@ namespace SnapMeasure
         /// <summary>About = the About tab of the settings window.</summary>
         public static void ShowAbout(IWin32Window owner)
         {
-            Dialogs.ShowSettings(owner, 4);       // tabs: General, Capture, Output, Styles, About
+            Dialogs.ShowSettings(owner, 5);       // tabs: General, Capture, Output, Styles, Festivals, About
         }
 
         /// <summary>Empty canvas to draw and scribble on.</summary>
@@ -954,7 +954,7 @@ namespace SnapMeasure
     internal static class PrtScHint
     {
         const string Page = "ms-settings:easeofaccess-keyboard";
-        internal static bool Force;        // self-test only: show the hint whatever Windows says
+        internal static bool Force = false;        // self-test only: show the hint whatever Windows says
 
         /// <summary>'taken' = the plain Print Screen key could not be registered (another app, usually Snipping Tool, has it).</summary>
         internal static bool Needed(bool taken, string state) { return taken && state != "hidden"; }
@@ -1029,8 +1029,7 @@ namespace SnapMeasure
         public TrayContext()
         {
             ni = new NotifyIcon();
-            ni.Icon = AppIcon.Get();
-            ni.Text = Lang.T("SnapMeasure – Print Screen to capture");
+            ShowIcon();
             ni.Visible = true;
 
             ContextMenuStrip menu = new ContextMenuStrip();
@@ -1109,7 +1108,7 @@ namespace SnapMeasure
             Hotkeys.Pause = p => { if (p) hk.UnregisterAll(); else RegisterKeys(); };
             keyWatch = new System.Windows.Forms.Timer();
             keyWatch.Interval = 2000;
-            keyWatch.Tick += (s, e) => { if (Hotkeys.Signature() != keySig) RegisterKeys(); };
+            keyWatch.Tick += (s, e) => { if (Hotkeys.Signature() != keySig) RegisterKeys(); ShowIcon(); };
             keyWatch.Start();
 
             string first = Hotkeys.Text(Hotkeys.Get(0, 0)), alt = Hotkeys.Text(Hotkeys.Get(0, 1));
@@ -1127,6 +1126,31 @@ namespace SnapMeasure
             }
             else if (!App.QuietStart || failedKeys.Count > 0)
                 ni.ShowBalloonTip(5000, Lang.T("SnapMeasure is running"), msg, failedKeys.Count == 0 ? ToolTipIcon.Info : ToolTipIcon.Warning);
+        }
+
+        Icon windowIcon;
+
+        /// <summary>The icon and its hover text for today. Also runs on the timer: the app stays open for days, and the switch in
+        /// Settings works at once.</summary>
+        void ShowIcon()
+        {
+            Icon tray = AppIcon.Tray(), win = AppIcon.Get();
+            string tip = TrayTip();
+            if (ni.Icon != tray) ni.Icon = tray;
+            if (ni.Text != tip) ni.Text = tip;
+            if (windowIcon != null && windowIcon != win)
+                foreach (Form f in Application.OpenForms) if (f.Icon == windowIcon) f.Icon = win;
+            windowIcon = win;
+        }
+
+        internal static string TrayTip()
+        {
+            List<Festival> now = Festivals.Now();
+            if (now.Count == 0) return Lang.T("SnapMeasure – Print Screen to capture");
+            // Windows takes 63 characters: the capture key goes first when a name is long, then the end of the names
+            const string app = "SnapMeasure – ";
+            string names = app + Festivals.Names(now), all = Lang.T(app + "Print Screen to capture").Replace(app, names + " · ");
+            return all.Length <= 63 ? all : names.Length <= 63 ? names : names.Substring(0, 62) + "…";
         }
 
         bool openOnClick;               // the balloon on screen is the Print Screen hint: a click on it opens the Windows page
@@ -1459,9 +1483,19 @@ namespace SnapMeasure
             catch (Exception ex) { ErrorLog.Write("settings save", ex); }     // e.g. a read-only ini
         }
 
-        public static string Get(string key, string def) { Refresh(false); string v; return d.TryGetValue(key, out v) ? v : def; }
-        public static void Set(string key, string val) { Refresh(true); d[key] = val; Save(); }
-        public static void SetMany(IEnumerable<KeyValuePair<string, string>> values) { Refresh(true); foreach (KeyValuePair<string, string> kv in values) d[kv.Key] = kv.Value; Save(); }
+        static Dictionary<string, string> waiting;       // set while Together runs
+
+        /// <summary>Everything 'save' sets is written to the file once, at the end.</summary>
+        public static void Together(Action save)
+        {
+            waiting = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            try { save(); }
+            finally { Dictionary<string, string> w = waiting; waiting = null; if (w.Count > 0) SetMany(w); }
+        }
+
+        public static string Get(string key, string def) { string v; if (waiting != null && waiting.TryGetValue(key, out v)) return v; Refresh(false); return d.TryGetValue(key, out v) ? v : def; }
+        public static void Set(string key, string val) { SetMany(new Dictionary<string, string> { { key, val } }); }
+        public static void SetMany(IEnumerable<KeyValuePair<string, string>> values) { if (waiting != null) { foreach (KeyValuePair<string, string> kv in values) waiting[kv.Key] = kv.Value; return; } Refresh(true); foreach (KeyValuePair<string, string> kv in values) d[kv.Key] = kv.Value; Save(); }
         public static bool GetBool(string key, bool def) { string v = Get(key, null); return v == null ? def : v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase); }
         public static int GetInt(string key, int def) { int v; return int.TryParse(Get(key, ""), NumberStyles.Integer, CultureInfo.InvariantCulture, out v) ? v : def; }
         public static double GetDouble(string key, double def) { double v; return double.TryParse(Get(key, ""), NumberStyles.Float, CultureInfo.InvariantCulture, out v) && v > 0 ? v : def; }
@@ -1830,12 +1864,14 @@ namespace SnapMeasure
         {
             // note which controls have a font of their own (bold titles, the language list) before the form's font changes
             List<KeyValuePair<Control, Font>> own = new List<KeyValuePair<Control, Font>>();
+            List<KeyValuePair<Control, Size>> most = new List<KeyValuePair<Control, Size>>();      // Windows Forms scales a label's limit twice from the second change on
             Action<Control> walk = null;
             walk = c =>
             {
                 foreach (Control ch in c.Controls)
                 {
                     if (!ch.Font.Equals(c.Font)) own.Add(new KeyValuePair<Control, Font>(ch, ch.Font));
+                    if (!ch.MaximumSize.IsEmpty) most.Add(new KeyValuePair<Control, Size>(ch, ch.MaximumSize));
                     walk(ch);
                 }
             };
@@ -1847,6 +1883,7 @@ namespace SnapMeasure
                 foreach (KeyValuePair<Control, Font> kv in own)
                     kv.Key.Font = new Font(kv.Value.FontFamily, kv.Value.Size * f, kv.Value.Style, kv.Value.Unit);
                 foreach (Control c in Controls) c.Scale(new SizeF(f, f));
+                foreach (KeyValuePair<Control, Size> kv in most) kv.Key.MaximumSize = new Size((int)Math.Round(kv.Value.Width * f), (int)Math.Round(kv.Value.Height * f));
                 Action<Control> tabs = null;
                 tabs = c =>
                 {
@@ -2159,9 +2196,9 @@ namespace SnapMeasure
                 f.ShowIcon = true;
                 TabControl tabs = new TabControl();
                 tabs.SetBounds(S(8), S(8), S(544), S(522));
-                tabs.Padding = new Point(S(12), S(4));          // room round each tab name (light mode packed them together)
-                TabPage tGen = new TabPage("General"), tCap = new TabPage("Capture"), tOut = new TabPage("Output"), tSty = new TabPage("Styles"), tAbout = new TabPage("About");
-                tabs.TabPages.Add(tGen); tabs.TabPages.Add(tCap); tabs.TabPages.Add(tOut); tabs.TabPages.Add(tSty); tabs.TabPages.Add(tAbout);
+                tabs.Padding = new Point(S(8), S(4));           // room round each tab name (light mode packed them together); more does not fit six Japanese names
+                TabPage tGen = new TabPage("General"), tCap = new TabPage("Capture"), tOut = new TabPage("Output"), tSty = new TabPage("Styles"), tAbout = new TabPage("About"), tFest = new TabPage("Festivals");
+                tabs.TabPages.Add(tGen); tabs.TabPages.Add(tCap); tabs.TabPages.Add(tOut); tabs.TabPages.Add(tSty); tabs.TabPages.Add(tFest); tabs.TabPages.Add(tAbout);
                 f.Controls.Add(tabs);
                 f.FormClosed += (s, e) => { if (Hotkeys.Pause != null) Hotkeys.Pause(false); };   // never leave the keys switched off
                 ToolTip tip = new ToolTip();          // one for the whole window, freed with it
@@ -2173,16 +2210,23 @@ namespace SnapMeasure
                 Func<bool> saveOutput = OutputTab(f, tOut, S);
                 Action saveStyles = StylesTab(f, owner, tSty, S, tip);
                 AboutTab(f, tAbout, k, S, tip);
+                Action saveFestive = FestivalsTab(f, tFest, k, S, tip);
 
                 tabs.SelectedIndex = Math.Max(0, Math.Min(tabs.TabCount - 1, startTab));
                 Buttons(f, k);
                 while (f.ShowDialog(owner) == DialogResult.OK)
                 {
-                    if (!saveKeys() || !saveOutput()) continue;     // a clash or a bad folder: the window stays open
-                    saveCapture();
-                    saveLook();
-                    saveStyles();
-                    return;
+                    bool done = false;
+                    SnapMeasure.Settings.Together(() =>
+                    {
+                        if (!saveKeys() || !saveOutput()) return;     // a clash or a bad folder: the window stays open
+                        saveCapture();
+                        saveLook();
+                        saveStyles();
+                        saveFestive();
+                        done = true;
+                    });
+                    if (done) return;
                 }
             }
         }
@@ -2293,6 +2337,47 @@ namespace SnapMeasure
                 if (langBox != null && langBox.SelectedIndex >= 0) SnapMeasure.Settings.Set("Language", Lang.Codes[langBox.SelectedIndex]);
                 return true;
             };
+        }
+
+        /// <summary>The festive icon's switch, and what today's festival (or the next one) is; &lt; and &gt; step through all of them.</summary>
+        static Action FestivalsTab(Form f, TabPage page, float k, Func<float, int> S, ToolTip tip)
+        {
+            CheckBox on = new CheckBox(); on.Name = "festive"; on.Text = "Festive icon"; on.AutoSize = true; on.Location = new Point(S(12), S(14));
+            on.Checked = Festivals.Enabled;
+            Label what = new Label(); what.AutoSize = true; what.MaximumSize = new Size(S(490), 0); what.Location = new Point(S(30), S(38)); what.ForeColor = Color.FromArgb(90, 90, 90);
+            what.Text = Lang.T("On festival days from around the world, SnapMeasure's icon beside the clock and in its windows gets a small decoration. Your captures and files never change.");
+            if (Lang.Korean || Lang.Code == "ja") what.Text = what.Text.Replace("。", "。\n").Replace(". ", ".\n").TrimEnd();       // Windows breaks these inside a word: each sentence on its own line
+            page.Controls.Add(on); page.Controls.Add(what);
+
+            DateTime day = Festivals.Today(), next = Festivals.Next(day);
+            List<KeyValuePair<DateTime, Festival>> round = Festivals.Round(day);
+            List<Festival> now = Festivals.On(day);
+            int at = now.Count == 0 ? 0 : round.FindIndex(x => x.Value == now[0]);
+            Label know = new Label(); know.Text = "Do you know?"; know.AutoSize = true; know.Font = Native.UiFont(Lang.UiFamily, 13f, k, FontStyle.Bold); know.Location = new Point(S(12), S(108));
+            Label head = new Label(); head.Name = "head"; head.AutoSize = true; head.MaximumSize = new Size(S(505), 0); head.Location = new Point(S(13), S(142)); head.Font = new Font(f.Font, FontStyle.Bold);
+            head.UseMnemonic = false;
+            Label text = new Label(); text.Name = "know"; text.AutoSize = true; text.MaximumSize = new Size(S(420), 0); text.Location = new Point(S(98), S(170)); text.UseMnemonic = false;
+            PictureBox pic = new PictureBox(); pic.Name = "pic"; pic.SizeMode = PictureBoxSizeMode.Zoom; pic.SetBounds(S(16), S(172), S(68), S(68));
+            Action show = () =>
+            {
+                Festival x = round[at].Value;
+                DateTime d = round[at].Key;
+                string name = Lang.T(x.Name);
+                head.Text = d <= day ? string.Format(Lang.T("Today: {0}"), name) : d == next ? string.Format(Lang.T("Next: {0} ({1})"), name, Festivals.DateText(d))
+                    : d == DateTime.MaxValue ? name : name + " (" + Festivals.DateText(d) + ")";
+                text.Text = Lang.T(x.Text);
+                Image old = pic.Image; pic.Image = AppIcon.Festive(pic.Width, x.Icon); if (old != null) old.Dispose();
+            };
+            Button prev = new Button { Name = "prev", Text = "<", FlatStyle = FlatStyle.System }, more = new Button { Name = "next", Text = ">", FlatStyle = FlatStyle.System };
+            prev.SetBounds(S(454), S(106), S(32), S(26)); more.SetBounds(S(490), S(106), S(32), S(26));
+            prev.AccessibleName = Lang.T("Previous festival"); more.AccessibleName = Lang.T("Next festival");
+            tip.SetToolTip(prev, prev.AccessibleName); tip.SetToolTip(more, more.AccessibleName);
+            prev.Click += (s, e) => { at = (at + round.Count - 1) % round.Count; show(); };
+            more.Click += (s, e) => { at = (at + 1) % round.Count; show(); };
+            f.FormClosed += (s, e) => { Image im = pic.Image; pic.Image = null; if (im != null) im.Dispose(); };
+            page.Controls.AddRange(new Control[] { know, prev, more, head, text, pic });
+            f.Load += (s, e) => show();
+            return () => SnapMeasure.Settings.Set("FestiveIcon", on.Checked ? "1" : "0");
         }
 
         static Action CaptureTab(Form f, TabPage tCap, Func<float, int> S)
@@ -2542,7 +2627,7 @@ namespace SnapMeasure
         {
             // ---------- About ----------
             {
-                PictureBox logo = new PictureBox(); logo.Image = AppIcon.Render(S(56)); logo.SetBounds(S(14), S(14), S(56), S(56));
+                PictureBox logo = new PictureBox(); logo.Image = AppIcon.Render(S(56)); logo.SizeMode = PictureBoxSizeMode.Zoom; logo.SetBounds(S(14), S(14), S(56), S(56));
                 f.FormClosed += (s, e) => { Image im = logo.Image; logo.Image = null; if (im != null) im.Dispose(); };
                 // seven clicks, a small card; the count is this window's own. MouseDown: Click skips quick second presses
                 logo.Name = "logo";
@@ -3834,15 +3919,39 @@ namespace SnapMeasure
 
     internal static class AppIcon
     {
-        static Icon icon;
+        static readonly Dictionary<int, Icon> icons = new Dictionary<int, Icon>();      // kept: open windows use them
 
-        public static Icon Get()
+        /// <summary>The icon for the app's windows; on a festival day with its ornament.</summary>
+        public static Icon Get() { return Make(32, Festivals.NowIcon); }
+
+        /// <summary>The icon beside the clock. A festive one is drawn at its real size: shrunk by Windows, the ornament would blur.</summary>
+        public static Icon Tray()
         {
-            if (icon == null)
-            {
-                using (Bitmap b = Render(32)) icon = Icon.FromHandle(b.GetHicon());
-            }
+            Ornament o = Festivals.NowIcon;
+            return Make(o == Ornament.None ? 32 : SystemInformation.SmallIconSize.Width, o);
+        }
+
+        static Icon Make(int size, Ornament o)
+        {
+            Icon icon;
+            int key = size * 100 + (int)o;
+            if (!icons.TryGetValue(key, out icon))
+                using (Bitmap b = Festive(size, o)) icons[key] = icon = Icon.FromHandle(b.GetHicon());
             return icon;
+        }
+
+        /// <summary>The logo with an ornament. (Render stays the plain logo: the exe's icon and the Store pictures are made with it.)</summary>
+        public static Bitmap Festive(int size, Ornament o)
+        {
+            Bitmap b = Render(size);
+            using (Graphics g = Graphics.FromImage(b))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                g.ScaleTransform(size / 64f, size / 64f);
+                Festivals.Draw(g, o, size <= 32);
+            }
+            return b;
         }
 
         public static Bitmap Render(int size)

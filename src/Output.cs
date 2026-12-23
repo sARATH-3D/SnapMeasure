@@ -156,7 +156,6 @@ namespace SnapMeasure
 
         // ---------------- extra export formats ----------------
 
-        /// <summary>GIF with an adaptive 256-colour palette (much better than the built-in web palette).</summary>
         /// <summary>Saves a plain picture in the format its extension names (used when a capture is saved without the editor).</summary>
         public static void SaveBitmap(Bitmap b, string path)
         {
@@ -226,6 +225,7 @@ namespace SnapMeasure
             }
         }
 
+        /// <summary>GIF with an adaptive 256-colour palette (much better than the built-in web palette).</summary>
         public static void SaveGif(Bitmap src, string path)
         {
             int w = src.Width, h = src.Height;

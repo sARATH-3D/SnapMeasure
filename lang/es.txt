@@ -979,3 +979,73 @@ A flat line cannot be closed – it needs three points that go round an area	Una
 Overwrite	Sobrescribir
 outline crosses itself	el contorno se cruza
 Arrange	Organizar
+
+# ---- 1.6: festivals ----
+Festivals	Fiestas
+Festive icon	Icono festivo
+On festival days from around the world, SnapMeasure's icon beside the clock and in its windows gets a small decoration. Your captures and files never change.	En los días de fiesta de todo el mundo, el icono de SnapMeasure junto al reloj y en sus ventanas lleva un pequeño adorno. Tus capturas y archivos nunca cambian.
+Do you know?	¿Lo sabías?
+Today: {0}	Hoy: {0}
+Next: {0} ({1})	Siguiente: {0} ({1})
+New Year	Año Nuevo
+The first day of the calendar used in most countries. Many people welcome it with fireworks, music and good wishes.	El primer día del calendario que se usa en la mayoría de los países. Muchas personas lo reciben con fuegos artificiales, música y buenos deseos.
+Lunar New Year	Año Nuevo Lunar
+The new year of the lunar calendar, celebrated in China, Korea, Vietnam, Singapore and many other places. Families meet, share a big meal and give children money for good luck.	El año nuevo del calendario lunar, que se celebra en China, Corea, Vietnam, Singapur y muchos otros lugares. Las familias se reúnen, comparten una gran comida y dan dinero a los niños para la buena suerte.
+Holi	Holi
+The festival of colours, celebrated in India and Nepal. It welcomes spring: people throw coloured powder and water at each other. The day can differ by region.	La fiesta de los colores, que se celebra en la India y Nepal. Da la bienvenida a la primavera: la gente se lanza polvos de colores y agua. El día puede variar según la región.
+Nowruz	Nouruz
+The new year on the first day of spring, celebrated in Iran, Afghanistan, Central Asia and by Kurdish people. Families grow green sprouts and set a festive table.	El año nuevo en el primer día de la primavera, que se celebra en Irán, Afganistán, Asia Central y entre el pueblo kurdo. Las familias cultivan brotes verdes y preparan una mesa festiva.
+Eid al-Fitr	Eid al-Fitr
+Muslims around the world celebrate the end of Ramadan, the month of fasting, with prayers, sweets and visits. It follows the moon, so the day can differ by country.	Los musulmanes de todo el mundo celebran el final del Ramadán, el mes de ayuno, con oraciones, dulces y visitas. Sigue el ciclo lunar, así que el día puede variar según el país.
+Easter	Pascua
+Christians around the world celebrate that Jesus rose from the dead. Painted eggs stand for new life. Orthodox churches often celebrate on another date.	Los cristianos de todo el mundo celebran la resurrección de Jesús. Los huevos pintados representan la nueva vida. Las iglesias ortodoxas suelen celebrarla en otra fecha.
+Songkran	Songkran
+The Thai new year. People pour water over Buddha statues and the hands of older people as a blessing, and splash each other in the streets.	El año nuevo tailandés. La gente vierte agua sobre las estatuas de Buda y las manos de los mayores como bendición, y se salpica agua en las calles.
+Vesak	Vesak
+Buddhists remember the birth, the enlightenment and the death of the Buddha, in Sri Lanka, Thailand, Malaysia, Indonesia and many other countries. The day differs by country.	Los budistas recuerdan el nacimiento, la iluminación y la muerte de Buda en Sri Lanka, Tailandia, Malasia, Indonesia y muchos otros países. El día varía según el país.
+Eid al-Adha	Eid al-Adha
+The festival of sacrifice, celebrated by Muslims around the world at the time of the pilgrimage to Mecca. People share meat with family, neighbours and the poor. The day can differ by country.	La fiesta del sacrificio, que celebran los musulmanes de todo el mundo en la época de la peregrinación a La Meca. La gente comparte carne con la familia, los vecinos y los pobres. El día puede variar según el país.
+Mid-Autumn Festival / Chuseok	Fiesta del Medio Otoño / Chuseok
+A festival under the full moon of autumn. In China and Vietnam people eat mooncakes and light lanterns; in Korea families meet for Chuseok and honour their ancestors.	Una fiesta bajo la luna llena de otoño. En China y Vietnam se comen pasteles de luna y se encienden farolillos; en Corea las familias se reúnen por Chuseok y honran a sus antepasados.
+Diwali	Diwali
+The festival of lights, celebrated by Hindus, Sikhs and Jains in India, Nepal and many other countries. Small oil lamps stand for the victory of light over darkness.	La fiesta de las luces, que celebran hindúes, sijes y jainistas en la India, Nepal y muchos otros países. Las lamparitas de aceite representan la victoria de la luz sobre la oscuridad.
+Day of the Dead	Día de Muertos
+In Mexico, families remember loved ones who have died. They build altars with photos, food and candles, and orange marigolds show the way.	En México, las familias recuerdan a sus seres queridos que han muerto. Montan altares con fotos, comida y velas, y las flores de cempasúchil muestran el camino.
+Hanukkah	Janucá
+The Jewish festival of lights begins in the evening and lasts eight days. Each evening one more candle is lit, in memory of the Temple in Jerusalem.	La fiesta judía de las luces comienza al anochecer y dura ocho días. Cada noche se enciende una vela más, en memoria del Templo de Jerusalén.
+Christmas	Navidad
+Christians around the world celebrate the birth of Jesus, and many other people celebrate too, with a tree, gifts and a meal together. Some Orthodox churches celebrate on 7 January.	Los cristianos de todo el mundo celebran el nacimiento de Jesús, y muchas otras personas también lo festejan, con un árbol, regalos y una comida juntos. Algunas iglesias ortodoxas lo celebran el 7 de enero.
+Three Kings Day	Día de Reyes
+It remembers the wise men who visited the baby Jesus. In Spain and much of Latin America children get gifts on this day, and people share a ring-shaped cake.	Recuerda a los Reyes Magos que visitaron al niño Jesús. En España y gran parte de América Latina los niños reciben regalos ese día y se comparte un roscón.
+Pongal	Pongal
+The harvest festival of Tamil people in South India, Sri Lanka and Malaysia. New rice is boiled with milk until it flows over the pot, to thank the sun.	La fiesta de la cosecha del pueblo tamil en el sur de la India, Sri Lanka y Malasia. Se hierve arroz nuevo con leche hasta que rebosa la olla, para dar gracias al sol.
+Timkat	Timkat
+Ethiopian and Eritrean Orthodox Christians remember the baptism of Jesus with processions, songs and the blessing of water.	Los cristianos ortodoxos de Etiopía y Eritrea recuerdan el bautismo de Jesús con procesiones, cantos y la bendición del agua.
+Carnival	Carnaval
+Parades, music and costumes on the last day before Lent, the weeks leading to Easter. It is well known in Brazil, Italy, Germany and the Caribbean.	Desfiles, música y disfraces el último día antes de la Cuaresma, las semanas previas a la Pascua. Es muy conocido en Brasil, Italia, Alemania y el Caribe.
+St Patrick's Day	Día de San Patricio
+The day of Ireland's patron saint. People in Ireland, the USA and many other countries wear green, and there are parades with Irish music.	El día del patrón de Irlanda. En Irlanda, Estados Unidos y muchos otros países la gente viste de verde y hay desfiles con música irlandesa.
+Dragon Boat Festival	Fiesta del Bote del Dragón
+Teams race long boats with a dragon's head, and people eat sticky rice wrapped in leaves. It is celebrated in China, Hong Kong and Taiwan.	Los equipos compiten en barcas largas con cabeza de dragón, y se come arroz glutinoso envuelto en hojas. Se celebra en China, Hong Kong y Taiwán.
+Midsummer	Fiesta del Solsticio de Verano
+Sweden and Finland celebrate the longest days of the year. Swedes wear flower crowns and dance around a pole of leaves and flowers; Finns light big fires by the water.	Suecia y Finlandia celebran los días más largos del año. Los suecos llevan coronas de flores y bailan alrededor de un poste de hojas y flores; los finlandeses encienden grandes hogueras junto al agua.
+Inti Raymi	Inti Raymi
+The festival of the sun, from the time of the Incas. In Cusco, Peru, it is shown every year with music, dance and colourful clothes.	La fiesta del sol, de la época de los incas. En Cusco, Perú, se representa cada año con música, danza y trajes de colores.
+Matariki	Matariki
+The Māori new year in New Zealand begins when the Matariki stars (the Pleiades) return to the morning sky. People remember those who died and look forward to the year.	El año nuevo maorí en Nueva Zelanda empieza cuando las estrellas Matariki (las Pléyades) vuelven al cielo de la mañana. Se recuerda a quienes murieron y se mira con ilusión al nuevo año.
+Tanabata	Tanabata
+The star festival of Japan. People write wishes on strips of coloured paper and hang them on bamboo. Some towns celebrate in August.	La fiesta de las estrellas de Japón. La gente escribe deseos en tiras de papel de colores y las cuelga en bambú. Algunas ciudades la celebran en agosto.
+Obon	Obon
+Families in Japan welcome the spirits of their ancestors for a few days, with lanterns, visits to graves and Bon dances. Some regions celebrate in July.	Las familias de Japón reciben durante unos días a los espíritus de sus antepasados, con farolillos, visitas a las tumbas y danzas Bon. Algunas regiones lo celebran en julio.
+Onam	Onam
+The harvest festival of Kerala in India. People lay carpets of flowers, share a meal on banana leaves and welcome the good King Mahabali of the old story.	La fiesta de la cosecha de Kerala, en la India. La gente hace alfombras de flores, comparte una comida sobre hojas de plátano y da la bienvenida al buen rey Mahabali de la antigua leyenda.
+Ethiopian New Year	Año Nuevo etíope
+Enkutatash, the new year in Ethiopia, comes at the end of the rainy season. Children sing and give yellow flowers.	Enkutatash, el año nuevo de Etiopía, llega al final de la estación de lluvias. Los niños cantan y regalan flores amarillas.
+Durga Puja / Navratri	Durga Puja / Navratri
+Hindus in India, Bangladesh and Nepal honour the goddess Durga, who defeated a demon. There are decorated statues, music and dance.	Los hindúes de la India, Bangladés y Nepal honran a la diosa Durga, que venció a un demonio. Hay estatuas adornadas, música y danza.
+Halloween	Halloween
+The evening before All Saints' Day. In the USA, Canada, Ireland and the UK children in costumes ask for sweets, and pumpkins become lanterns.	La víspera de Todos los Santos. En Estados Unidos, Canadá, Irlanda y el Reino Unido los niños disfrazados piden dulces y las calabazas se convierten en faroles.
+Thanksgiving	Día de Acción de Gracias
+In the USA families meet for a big meal and give thanks for the good things of the year. Canada celebrates it in October.	En Estados Unidos las familias se reúnen para una gran comida y dan gracias por lo bueno del año. Canadá lo celebra en octubre.
+Previous festival	Fiesta anterior
+Next festival	Fiesta siguiente

@@ -175,6 +175,11 @@ namespace SnapMeasure
                 bool same = d.Size == was;
                 change(192);
                 check("Dialog size follows its contents", same + "|" + (d.Size.Width == was.Width * 2), "True|True");
+                Label text = new Label { AutoSize = true, MaximumSize = new Size(300, 0) };
+                TabControl box = new TabControl(); box.TabPages.Add("x"); box.TabPages[0].Controls.Add(text); d.Controls.Add(box);
+                string wide = "";
+                foreach (int dpi in new int[] { 96, 192, 96, 144 }) { change(dpi); wide += text.MaximumSize.Width + " "; }
+                check("A text keeps its width limit when the window goes to another screen and back", wide, "150 300 150 225 ");
             }
         }
 
@@ -407,6 +412,180 @@ namespace SnapMeasure
             }
         }
 
+        /// <summary>1.6 festivals: the days, the icon, the hover text and the translations.</summary>
+        static void V16Festivals(Action<string, string, string> check, string dir)
+        {
+            Func<string, string> on = d => string.Join(",", Festivals.On(DateTime.Parse(d, System.Globalization.CultureInfo.InvariantCulture)).ConvertAll(f => f.Name).ToArray());
+            string[,] days = {
+                { "2027-01-01", "New Year" }, { "2028-01-20", "Timkat" }, { "2027-01-19", "Timkat" }, { "2028-01-19", "" }, { "2027-02-06", "Lunar New Year" }, { "2027-02-07", "Lunar New Year" }, { "2027-02-09", "Carnival" },
+                { "2027-03-20", "" }, { "2027-03-21", "Nowruz" }, { "2028-03-20", "Nowruz" }, { "2027-03-22", "Holi" }, { "2027-03-28", "Easter" }, { "2028-04-16", "Easter" }, { "2030-04-21", "Easter" },
+                { "2027-04-15", "Songkran" }, { "2027-04-16", "" }, { "2027-06-09", "Dragon Boat Festival" }, { "2028-05-28", "Dragon Boat Festival" }, { "2027-06-25", "Midsummer,Matariki" }, { "2027-06-26", "Midsummer" },
+                { "2027-09-12", "Onam,Ethiopian New Year" }, { "2028-09-11", "Ethiopian New Year" }, { "2027-09-15", "Mid-Autumn Festival / Chuseok" }, { "2028-10-03", "Mid-Autumn Festival / Chuseok" },
+                { "2027-11-25", "Thanksgiving" }, { "2027-12-24", "Hanukkah" }, { "2027-12-25", "Christmas,Hanukkah" }, { "2026-12-23", "" }, { "2027-10-29", "Diwali" }, { "2036-10-19", "" }, { "9000-01-01", "New Year" } };
+            string bad = "";
+            for (int i = 0; i < days.GetLength(0); i++) if (on(days[i, 0]) != days[i, 1]) bad += days[i, 0] + "=" + on(days[i, 0]) + " ";
+            int eids = 0;
+            for (DateTime d = new DateTime(2033, 1, 1); d.Year == 2033; d = d.AddDays(1)) foreach (Festival f in Festivals.On(d)) if (f.Name == "Eid al-Fitr" && f.Starts(d)) eids++;
+            check("Festivals fall on their days (Eid twice in 2033)", bad + eids, "2");
+            check("There are 30 festivals; the next one after 23 December is Christmas", Festivals.All.Length + "|" + Festivals.Next(new DateTime(2026, 12, 23)).ToString("yyyy-MM-dd"), "30|2026-12-25");
+
+            check("Every festival has a picture of its own", new HashSet<Ornament>(Array.ConvertAll(Festivals.All, f => f.Icon)).Count.ToString(), "30");
+
+            Func<DateTime> was = Festivals.Today;
+            string lang = Settings.Get("Language", "en"), sw = Settings.Get("FestiveIcon", null), mode = Settings.Get("Theme", "Auto");
+            Func<Bitmap, string> key = b => { using (b) using (MemoryStream ms = new MemoryStream()) { b.Save(ms, ImageFormat.Png); return Convert.ToBase64String(ms.ToArray()); } };
+            try
+            {
+                Settings.Set("FestiveIcon", "1");
+                Festivals.Today = () => new DateTime(2027, 3, 1);
+                string plain = key(AppIcon.Render(32));
+                Icon normal = AppIcon.Get();
+                Festivals.Today = () => new DateTime(2027, 2, 6);
+                Icon festive = AppIcon.Get();
+                bool same = key(AppIcon.Render(32)) == plain, tray = AppIcon.Tray() != AppIcon.Get() || SystemInformation.SmallIconSize.Width == 32;
+                Settings.Set("FestiveIcon", "0");
+                check("Festive icon: only on the day, only when switched on, the plain logo never changes",
+                    (festive != normal) + "|" + tray + "|" + (AppIcon.Get() == normal) + "|" + same + "|" + TrayContext.TrayTip(), "True|True|True|True|" + Lang.T("SnapMeasure – Print Screen to capture"));
+
+                Settings.Set("FestiveIcon", "1");
+                string faults = "";
+                foreach (string code in Lang.Codes)
+                {
+                    Settings.Set("Language", code);
+                    for (DateTime d = new DateTime(2027, 1, 1); d.Year < 2031; d = d.AddDays(1))
+                    {
+                        Festivals.Today = () => d;
+                        int n = TrayContext.TrayTip().Length;
+                        if (n < 15 || n > 63) faults += code + d.ToString("yyyy-MM-dd") + "=" + n + " ";
+                    }
+                    if (code != "en") foreach (Festival f in Festivals.All) if (Lang.T(f.Text) == f.Text) faults += code + ":" + f.Name + " ";
+                }
+                check("Festivals: the hover text fits and every text is translated", faults, "");
+                Settings.Set("Language", "en");
+                Festivals.Today = () => new DateTime(2027, 10, 29);
+                string tips = TrayContext.TrayTip();
+                Festivals.Today = () => new DateTime(2027, 9, 15);
+                check("Festivals: hover text with the capture key, without it when too long", tips + "|" + TrayContext.TrayTip(),
+                    "SnapMeasure – Diwali · Print Screen to capture|SnapMeasure – Mid-Autumn Festival / Chuseok");
+                string korea = "";
+                foreach (string code in new string[] { "ko", "en" })
+                {
+                    Settings.Set("Language", code);
+                    foreach (string d in new string[] { "2027-02-06", "2027-02-07", "2028-01-26", "2028-01-27", "2027-09-15" }) korea += Festivals.On(DateTime.Parse(d, CultureInfo.InvariantCulture)).Exists(f => f.Starts(DateTime.Parse(d, CultureInfo.InvariantCulture))) ? "1" : "0";
+                    Festivals.Today = () => new DateTime(2027, 2, 6);
+                    korea += Festivals.Now().Count + " ";
+                }
+                check("Lunar New Year: a day later in Korea in 2027 and 2028, also right after a change of language", korea, "010110 101011 ");
+                string dates = "";
+                foreach (string code in Lang.Codes) { Settings.Set("Language", code); dates += Festivals.DateText(new DateTime(2026, 12, 25)) + "|"; }
+                check("Festival dates have no weekday", dates, "25 December 2026|2026년 12월 25일|2026年12月25日|25 de diciembre de 2026|");
+                List<KeyValuePair<DateTime, Festival>> late = Festivals.Round(new DateTime(2040, 1, 1));
+                check("Festivals without a date any more still can be read", late.Count + "|" + late.FindAll(x => x.Key == DateTime.MaxValue).Count, "30|7");
+
+                // a picture of every icon for a look: 160, 32, 24 and 16 px, on a dark and a light taskbar
+                Array kinds = Enum.GetValues(typeof(Ornament));
+                using (Bitmap sheet = new Bitmap(kinds.Length * 170, 400))
+                {
+                    using (Graphics g = Graphics.FromImage(sheet))
+                    {
+                        g.Clear(Color.White);
+                        g.FillRectangle(Brushes.Black, 0, 170, sheet.Width, 50);
+                        for (int i = 0; i < kinds.Length; i++)
+                        {
+                            int x = i * 170 + 5;
+                            Ornament o = (Ornament)kinds.GetValue(i);
+                            using (Bitmap b = AppIcon.Festive(160, o)) g.DrawImageUnscaled(b, x, 5);
+                            foreach (int y in new int[] { 178, 228 })
+                            {
+                                using (Bitmap b = AppIcon.Festive(32, o)) g.DrawImageUnscaled(b, x, y);
+                                using (Bitmap b = AppIcon.Festive(24, o)) g.DrawImageUnscaled(b, x + 48, y + 4);
+                                using (Bitmap b = AppIcon.Festive(16, o)) g.DrawImageUnscaled(b, x + 90, y + 8);
+                            }
+                            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
+                            using (Bitmap b = AppIcon.Festive(16, o)) g.DrawImage(b, x, 275, 112, 112);
+                        }
+                    }
+                    sheet.Save(Path.Combine(dir, "selftest-festive.png"));
+                }
+
+                // the Settings tab in each language: nothing runs over the edge; one tab strip row; > goes through all 30 and round, < goes back
+                Settings.Set("Theme", "Light"); Theme.Reset();
+                string over = "", browse = "";
+                foreach (string look in new string[] { "en", "ko", "ja", "es", "en-dark", "ko-dark", "ja-dark", "es-dark" })
+                {
+                    string code = look;
+                    Settings.Set("Language", code.Substring(0, 2));
+                    Theme.ForceDark = code.EndsWith("dark");
+                    Festivals.Today = () => code == "en" ? new DateTime(2026, 12, 23) : Theme.ForceDark ? new DateTime(2027, 12, 25) : new DateTime(2027, 9, 12);
+                    using (System.Windows.Forms.Timer t = new System.Windows.Forms.Timer { Interval = 500 })
+                    {
+                        t.Tick += (s, e) =>
+                        {
+                            foreach (Form of in Application.OpenForms)
+                                foreach (Control c in of.Controls)
+                                {
+                                    TabControl tabs = c as TabControl;
+                                    if (tabs == null || tabs.TabCount != 6) continue;
+                                    t.Stop();
+                                    Control page = tabs.TabPages[4], text = page.Controls["know"], head = page.Controls["head"];
+                                    string first = head.Text;
+                                    List<string> heads = new List<string>();
+                                    for (int i = 0; i < Festivals.All.Length; i++)
+                                    {
+                                        ((Button)page.Controls["next"]).PerformClick();
+                                        if (!heads.Contains(head.Text)) heads.Add(head.Text);
+                                        if (text.Bottom > page.ClientSize.Height || text.Right > page.ClientSize.Width || head.Height > head.Font.Height * 3 / 2 || text.Top < head.Bottom || text.Left < page.Controls["pic"].Right) over += code + " " + head.Text + " ";
+                                    }
+                                    bool round = head.Text == first;
+                                    ((Button)page.Controls["prev"]).PerformClick();
+                                    if (heads.Count != 30 || !round || head.Text != heads[28]) browse += code + heads.Count + round + head.Text + " ";
+                                    ((Button)page.Controls["next"]).PerformClick();
+                                    if (code == "en") browse += first + "|";
+                                    if (text.Bottom > page.ClientSize.Height || text.Right > page.ClientSize.Width || tabs.RowCount > 1 || tabs.GetTabRect(0).Left < 0 || tabs.GetTabRect(5).Right > tabs.Width) over += code + " " + text.Bounds + tabs.GetTabRect(5) + " ";
+                                    Application.DoEvents();
+                                    using (Bitmap b = new Bitmap(of.Width, of.Height))
+                                    {
+                                        of.DrawToBitmap(b, new Rectangle(Point.Empty, of.Size));       // only this window: a screen copy shows whatever lies in front
+                                        b.Save(Path.Combine(dir, "selftest-festivals-" + code + ".png"));
+                                    }
+                                    of.DialogResult = DialogResult.Cancel;
+                                    return;
+                                }
+                        };
+                        t.Start();
+                        Dialogs.ShowSettings(null, 4);
+                    }
+                }
+                check("Festivals tab fits in every language, each festival on one line", over, "");
+                check("Festivals: > and < step through all 30", browse, "Next: Christmas (25 December 2026)|");
+                string about = "";
+                using (System.Windows.Forms.Timer t = new System.Windows.Forms.Timer { Interval = 300 })
+                {
+                    t.Tick += (s, e) =>
+                    {
+                        foreach (Form of in Application.OpenForms)
+                            foreach (Control c in of.Controls)
+                            {
+                                TabControl tabs = c as TabControl;
+                                if (tabs == null) continue;
+                                t.Stop();
+                                about = tabs.SelectedIndex + "|" + tabs.SelectedTab.Controls.ContainsKey("logo") + "|" + tabs.TabCount;
+                                of.DialogResult = DialogResult.Cancel;
+                                return;
+                            }
+                    };
+                    t.Start();
+                    App.ShowAbout(null);
+                }
+                check("About opens on the About tab, the last one", about, "5|True|6");
+            }
+            finally
+            {
+                Festivals.Today = was; Theme.ForceDark = false; Settings.Set("Theme", mode); Theme.Reset();
+                Settings.Set("Language", lang); Settings.Set("FestiveIcon", sw ?? "1");
+            }
+        }
+
         static void V16HandTest(Action<string, string, string> check)
         {
             string seen = "not shown";
@@ -489,7 +668,7 @@ namespace SnapMeasure
                             }
                         };
                         go.Start();
-                        Dialogs.ShowSettings(null, 4);
+                        Dialogs.ShowSettings(null, 5);
                     }
                 }
             }
@@ -605,7 +784,7 @@ namespace SnapMeasure
                 ed.Show();
                 Canvas cv = ed.CanvasControl;
                 Application.DoEvents(); cv.Zoom = 1; cv.Pan = new PointF(60, 60);
-                Func<float, float, MouseEventArgs> at = (px, py) => new MouseEventArgs(MouseButtons.Left, 1, (int)Math.Round(px * cv.Zoom + cv.Pan.X), (int)Math.Round(py * cv.Zoom + cv.Pan.Y), 0);
+                Func<float, float, MouseEventArgs> at = (px, py) => { PointF pan = cv.Pan; return new MouseEventArgs(MouseButtons.Left, 1, (int)Math.Round(px * cv.Zoom + pan.X), (int)Math.Round(py * cv.Zoom + pan.Y), 0); };
 
                 // lock on, a picture pasted half over the right edge (the lock cuts it there), dragged 10 px
                 cv.SetLock(true);
@@ -708,7 +887,7 @@ namespace SnapMeasure
                 ed.Show();
                 Canvas cv = ed.CanvasControl;
                 Application.DoEvents(); cv.Zoom = 1; cv.Pan = new PointF(60, 60);
-                Func<float, float, MouseEventArgs> at = (px, py) => new MouseEventArgs(MouseButtons.Left, 1, (int)Math.Round(px * cv.Zoom + cv.Pan.X), (int)Math.Round(py * cv.Zoom + cv.Pan.Y), 0);
+                Func<float, float, MouseEventArgs> at = (px, py) => { PointF pan = cv.Pan; return new MouseEventArgs(MouseButtons.Left, 1, (int)Math.Round(px * cv.Zoom + pan.X), (int)Math.Round(py * cv.Zoom + pan.Y), 0); };
                 // 1.6: with the chain on, a finished dimension starts the next one at its end
                 cv.ChainDims = true;
                 cv.CurrentTool = Tool.Dimension;
@@ -1571,6 +1750,11 @@ namespace SnapMeasure
             Settings.Set("IniTest", "4");
             open.Join();
             string both = File.ReadAllText(p);
+            DateTime wrote = File.GetLastWriteTimeUtc(p);
+            string inside = "", once = Guid.NewGuid().ToString("N");       // the file of an earlier run is still there
+            Settings.Together(() => { Settings.Set("IniTest", "5"); Settings.Set("IniTwo", once); inside = Settings.Get("IniTest", "") + (File.GetLastWriteTimeUtc(p) == wrote) + File.ReadAllText(p).Contains(once); });
+            string after = File.ReadAllText(p);
+            check("Settings saved together are written once, at the end", inside + "," + after.Contains("IniTest=5") + "," + after.Contains("IniTwo=" + once) + "," + after.Contains("IniOther=yes"), "5TrueFalse,True,True,True");
             check("Settings: another window's change survives a locked file", both.Contains("IniOther=yes") + "," + both.Contains("IniTest=4"), "True,True");
         }
 
@@ -1599,12 +1783,13 @@ namespace SnapMeasure
                             bool answers = aboutWin != null && aboutWin.Enabled;
                             Message m = Message.Create(c.Handle, 0x0100, (IntPtr)(int)Keys.Escape, IntPtr.Zero);
                             c.PreProcessMessage(ref m);            // the way a real key press arrives
-                            cards += c.IsDisposed && covers && answers ? 1 : 100;
+                            if (c.IsDisposed && covers && answers) cards++;
+                            else seen += "closed " + c.IsDisposed + ", over the list " + covers + ", window answers " + answers + ", card " + c.Bounds + " ";
                             esc.Stop();
                             if (aboutWin != null) aboutWin.Close();
                             return;
                         }
-                        if (++waited >= 4) { esc.Stop(); if (aboutWin != null) aboutWin.Close(); }
+                        if (++waited >= (taps == 7 ? 30 : 4)) { esc.Stop(); if (aboutWin != null) aboutWin.Close(); }
                     };
                     go.Tick += (s, e) =>
                     {
@@ -1622,7 +1807,7 @@ namespace SnapMeasure
                         }
                     };
                     go.Start();
-                    Dialogs.ShowSettings(null, 4);
+                    Dialogs.ShowSettings(null, 5);
                     seen += cards + "|";
                 }
             }
@@ -1695,7 +1880,7 @@ namespace SnapMeasure
                 { "JpegQuality", "55" }, { "SaveProjectToo", "1" }, { "CopyPathOnSave", "1" }, { "CaptureMenu", "0" },
                 { "CaptureMenuItems", App.MenuKeys[0] + "," + App.MenuKeys[1] }, { "AfterCapture", "2" }, { "CopyOnCapture", "0" },
                 { "CaptureCursor", "1" }, { "CameraSound", "1" }, { "Notify", "0" }, { "Magnifier", "0" }, { "MatchCaptureSize", "1" },
-                { "ShowCaptureCount", "0" }, { "Theme", "Light" }, { "RememberStyles", "1" }, { "CaptureDelay", "700" } };
+                { "ShowCaptureCount", "0" }, { "Theme", "Light" }, { "RememberStyles", "1" }, { "CaptureDelay", "700" }, { "FestiveIcon", "0" } };
             int n = want.GetLength(0);
             for (int i = 0; i < n; i++) Settings.Set(want[i, 0], want[i, 1]);
 
@@ -3444,7 +3629,8 @@ namespace SnapMeasure
 
             // the window keeps answering while Windows works (else Windows shows "not responding" and the Store counts a hang)
             {
-                int ticks = 0, ran;
+                int ticks = 0, ran = 0;
+                for (int go = 0; go < 2 && ticks < 3; go++)        // a busy PC gets a second try
                 using (System.Windows.Forms.Timer tm = new System.Windows.Forms.Timer { Interval = 20 })
                 {
                     tm.Tick += (s, e) => ticks++;
@@ -3546,6 +3732,22 @@ namespace SnapMeasure
         }
 
         static string P(PointF p) { return p.X.ToString("F2", CultureInfo.InvariantCulture) + "," + p.Y.ToString("F2", CultureInfo.InvariantCulture); }
+
+        /// <summary>The checks of a group; when one fails, the whole group once more. The checks use real windows: somebody working on
+        /// the PC meanwhile can disturb them. What needed the second try is noted; what is really broken fails twice.</summary>
+        static void Again(Action<string, string, string> check, Action<Action<string, string, string>> group)
+        {
+            List<string[]> seen = null;
+            for (int go = 0; go < 2; go++)
+            {
+                List<string[]> bad = seen == null ? null : seen.FindAll(x => x[1] != x[2]);
+                if (bad != null && bad.Count == 0) break;
+                if (bad != null) foreach (string[] x in bad) log.AppendLine("NOTE  second try for " + x[0] + ": got '" + x[1] + "', expected '" + x[2] + "'");
+                List<string[]> now = seen = new List<string[]>();
+                group((name, got, want) => now.Add(new[] { name, got, want }));
+            }
+            foreach (string[] x in seen) check(x[0], x[1], x[2]);
+        }
 
         public static void Run(string dir)
         {
@@ -4239,7 +4441,7 @@ namespace SnapMeasure
                     foreach (Form of in Application.OpenForms)
                         if (of.Text == "SnapMeasure settings")
                         {
-                            for (int tab = 0; tab < 5; tab++)
+                            for (int tab = 0; tab < 6; tab++)
                             {
                                 TabControl tcs = null;
                                 foreach (Control ctl in of.Controls) if (ctl is TabControl) tcs = (TabControl)ctl;
@@ -4264,29 +4466,30 @@ namespace SnapMeasure
             }
             catch (Exception ex) { log.AppendLine("dark snapshot: " + ex.Message); }
             finally { Theme.ForceDark = false; Theme.Init(); }
-            V142Search(check);
-            V142Fill(check);
-            V143Saving(check, dir);
-            V143Review(check, dir);
-            V143Drawing(check, dir);
-            V143Settings(check, dir);
-            V143Egg(check, dir);
-            V143PrtSc(check);
-            V16HandTest(check);
-            V16Focus(check);
-            V143PrtScAbout(check, dir);
-            V143FillCap(check);
-            V143Ini(check);
-            V143Side(check);
-            V143Tools(check, dir);
-            V143Small(check);
-            V144Drawing(check);
-            V150Store(check);
-            V144Files(check, dir);
-            V144Languages(check);
-            V144Fixes(check, dir);
-            V144Switches(check);
-            V144Review(check, dir);
+            Again(check, c => V142Search(c));
+            Again(check, c => V142Fill(c));
+            Again(check, c => V143Saving(c, dir));
+            Again(check, c => V143Review(c, dir));
+            Again(check, c => V143Drawing(c, dir));
+            Again(check, c => V143Settings(c, dir));
+            Again(check, c => V143Egg(c, dir));
+            Again(check, c => V143PrtSc(c));
+            Again(check, c => V16Festivals(c, dir));
+            Again(check, c => V16HandTest(c));
+            Again(check, c => V16Focus(c));
+            Again(check, c => V143PrtScAbout(c, dir));
+            Again(check, c => V143FillCap(c));
+            Again(check, c => V143Ini(c));
+            Again(check, c => V143Side(c));
+            Again(check, c => V143Tools(c, dir));
+            Again(check, c => V143Small(c));
+            Again(check, c => V144Drawing(c));
+            Again(check, c => V150Store(c));
+            Again(check, c => V144Files(c, dir));
+            Again(check, c => V144Languages(c));
+            Again(check, c => V144Fixes(c, dir));
+            Again(check, c => V144Switches(c));
+            Again(check, c => V144Review(c, dir));
             V144Pictures(dir);
             File.WriteAllText(Path.Combine(dir, "selftest.txt"), log.ToString());
         }

@@ -18,7 +18,7 @@ namespace SnapMeasure
         public static bool On { get { return TestPath != null || Settings.GetBool("RememberStyles", false); } }
 
         /// <summary>Self-test only: use this file instead (and act as if switched on).</summary>
-        internal static string TestPath;
+        internal static string TestPath = null;
 
         static string FilePath
         {

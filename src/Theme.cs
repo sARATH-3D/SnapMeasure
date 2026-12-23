@@ -35,7 +35,7 @@ namespace SnapMeasure
         public static readonly Color AccentFill = Color.FromArgb(14, 56, 104);     // switched-on button background
 
         /// <summary>Set by the self-test to draw the windows dark whatever Windows is set to.</summary>
-        public static bool ForceDark;
+        public static bool ForceDark = false;
         static int dark = -1;
         static readonly ConditionalWeakTable<object, object> done = new ConditionalWeakTable<object, object>();
         static readonly ConditionalWeakTable<object, object> keep = new ConditionalWeakTable<object, object>();
@@ -529,7 +529,6 @@ namespace SnapMeasure
         }
 
         [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
-        [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr hWnd, out Rectangle r);
 
         class HeaderFiller : NativeWindow
         {
@@ -569,7 +568,7 @@ namespace SnapMeasure
             tc.SizeMode = TabSizeMode.Fixed;
             int w = 0;
             foreach (TabPage p in tc.TabPages) w = Math.Max(w, TextRenderer.MeasureText(p.Text, tc.Font).Width);
-            tc.ItemSize = new Size(w + 28, Math.Max(tc.ItemSize.Height, tc.Font.Height + 10));
+            tc.ItemSize = new Size(Math.Min(w + 28, (tc.Width - 8) / Math.Max(1, tc.TabCount)), Math.Max(tc.ItemSize.Height, tc.Font.Height + 10));
             tc.BackColor = Base;
             tc.DrawItem += (s, e) =>
             {
