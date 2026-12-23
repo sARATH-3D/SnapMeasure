@@ -33,7 +33,7 @@ Later: take Korean screenshots with Settings → General → Language = 한국�
 
 Text to paste into Partner Center → the submission's *Store listings* (English).
 
-**Package to upload:** `Share\Store\SnapMeasure-1.4.2.0-x64.msix` (build it with `store\build-store.cmd`).
+**Package to upload:** `Share\Store\SnapMeasure-1.6.0.0-x64.msix` (build it with `store\build-store.cmd`).
 It is not signed; the Store signs it.
 
 ## Product name
@@ -59,6 +59,10 @@ Also included: text recognition (OCR) to copy text from any picture, pinned pict
 No account, no telemetry, no ads. Your pictures stay on your PC.
 
 ## What's new in this version
+**1.6.0 (English):** New: Correct perspective makes a slanted photo flat and sets its scale. Click a line, side or circle to add its dimension, or chain dimensions one after another. Offset, scale, lock, isolate and hide shapes, subtract shapes from an area, and align one shape parallel to another. The right-click menu has icons and new letter keys. On 36 festival days around the world the icon gets a small decoration; Settings → Festivals tells you about each one and can turn it off. Also: Grayscale is now a switch, fewer "not responding" freezes with PDFs, better reading of long codes, and many fixes.
+
+**1.6.0 (한국어):** 새 기능: 원근 보정으로 비스듬한 사진을 평평하게 만들고 축척을 설정합니다. 선, 변, 원을 클릭하면 치수가 추가되고, 연속 치수도 넣을 수 있습니다. 도형의 간격 띄우기, 크기 조절, 잠금, 격리, 숨기기, 영역에서 안쪽 도형 빼기, 다른 도형과 평행하게 맞추기가 추가되었습니다. 오른쪽 클릭 메뉴에 아이콘과 새 단축 글자가 있습니다. 세계 36개 축제일에는 아이콘에 작은 장식이 붙습니다. 설정 → 축제에서 각 축제를 알아보고 끌 수 있습니다. 그 밖에 흑백을 켜고 끌 수 있으며, PDF를 열 때 "응답 없음"이 줄고, 긴 코드를 더 잘 읽으며, 여러 문제를 고쳤습니다.
+
 **1.4.2 (English):** New: a Fill tool (paint bucket) for outlines you draw, symbol markers, a search box for tools, find and replace, a symbol picker, your own coordinate origin, and text position options. If you update from 1.4.1: Z now zooms to an area and Shift+Z is the stamp; Ctrl+Minus only removes space you added.
 
 **1.4.2 (한국어):** 새 기능: 직접 그린 윤곽선을 채우는 채우기 도구(페인트 통), 기호 마커, 도구 검색 상자, 찾기 및 바꾸기, 기호 선택기, 좌표 원점 값 지정, 텍스트 위치 옵션. 1.4.1에서 업데이트하는 경우: 이제 Z는 영역 확대, Shift+Z는 스탬프입니다. Ctrl+Minus는 추가한 여백만 제거합니다.

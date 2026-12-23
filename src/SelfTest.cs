@@ -2191,6 +2191,12 @@ namespace SnapMeasure
                     bool ok = cv.FillAt(new PointF(150, 150));
                     Shape f = cv.Shapes[0];
                     check("Fill: only annotations bound it", nothing + "|" + ok + "|" + f.Pts.Count + "|" + Math.Round(Math.Abs(Geo.SignedArea(f.Pts))), "False|True|4|40000");
+                    int steps = cv.UndoCount;
+                    cv.FillAt(new PointF(150, 150));
+                    bool none = cv.UndoCount == steps;
+                    cv.Styles[Tool.Fill].Fill = Color.FromArgb(1, 2, 3);
+                    cv.FillAt(new PointF(150, 150));
+                    check("Fill: the same colour again adds no undo step, another colour does", none + "|" + (cv.UndoCount - steps) + "|" + cv.Shapes[0].Fill.R, "True|1|1");
                     check("Fill: a small fill keeps its corner handles", ShapeOps.Handles(f, 20f).FindAll(h => h.Kind == HKind.Point).Count.ToString(), "4");
                 }
                 using (Canvas cv = new Canvas())

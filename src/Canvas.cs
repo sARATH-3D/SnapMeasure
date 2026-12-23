@@ -1705,8 +1705,9 @@ namespace SnapMeasure
                 double was = Math.Abs(Geo.SignedArea(Shapes[old].Pts)), now = Math.Abs(Geo.SignedArea(f.Pts));
                 if (Math.Abs(was - now) <= was * 0.05)
                 {
-                    PushUndo(Snapshot());
                     Shape o = Shapes[old];
+                    if (o.Fill.ToArgb() == f.Fill.ToArgb() && o.FillOpacity == f.FillOpacity) return true;      // that colour already: no empty undo step
+                    PushUndo(Snapshot());
                     o.Fill = f.Fill; o.FillOpacity = f.FillOpacity; o.ClearCache();
                     Selected = null; Sel.Clear();
                     FireDoc(); FireSel(); Invalidate();
