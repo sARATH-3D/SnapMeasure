@@ -885,7 +885,6 @@ Release to copy the text inside	離すと中の文字をコピー
 Letter markers count… (e.g. Blind panel)	文字マーカーで数えるもの…（例: ブラインドパネル）
 Number markers count… (e.g. Blind panel)	番号マーカーで数えるもの…（例: ブラインドパネル）
 Point label (e.g. Bracket B3)	点のラベル（例: ブラケット B3）
-Dimension label prefix (e.g. W =)	寸法ラベルの接頭語（例: W =）
 Area label (e.g. Spandrel L01)	面積のラベル（例: スパンドレル L01）
 Length label (e.g. Sealant run)	長さのラベル（例: シーリング目地）
 Perimeter label (e.g. Gasket W12)	周長のラベル（例: ガスケット W12）
@@ -1137,3 +1136,6 @@ Selected pictures	選択した画像
 Whole picture	画像全体
 {0} more clicks	あと{0}回クリック
 1 more click	あと1回クリック
+Dimension label	寸法のラベル
+Show only this text (measured: {0})	この文字だけを表示（実測: {0}）
+You caught me!	見つかっちゃった！

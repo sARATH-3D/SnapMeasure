@@ -575,6 +575,103 @@ namespace SnapMeasure
                     for (int x = row.Left; x < row.Left + row.Height; x++) for (int y = row.Top; y < row.Bottom; y++) if (a.GetPixel(x, y) != b.GetPixel(x, y)) differ++;
                 check("A ticked item of the Adjust menu looks ticked", (differ > 50).ToString(), "True");
 
+                // the limit of Undo counts pasted pictures: a small limit keeps few steps, and always the last ones
+                cv.Shapes.Clear(); cv.InsertImage(new Bitmap(200, 100), new PointF(200, 150));
+                long limit = cv.UndoByteLimit;
+                cv.UndoByteLimit = 4L * 200 * 100 * 5;
+                for (int i = 0; i < 12; i++) cv.ImageOp("invert");
+                got = cv.UndoCount + ",";
+                Bitmap latest = cv.Shapes[0].Img;
+                cv.Undo(); got += cv.Shapes[0].Img != latest; cv.Redo(); got += "," + (cv.Shapes[0].Img == latest);
+                cv.UndoByteLimit = limit;
+                check("Undo of pasted pictures has a memory limit", got, "6,True,True");      // 5 in the limit, and the one in use
+
+                using (Bitmap thin = Canvas.BlankImage(200, 12, Color.Red))
+                using (Bitmap torn = Effects.TornEdge(thin))
+                {
+                    int holes = 0;
+                    for (int x = 10; x < 190; x++) if (torn.GetPixel(x, 6).A < 250) holes++;
+                    check("Torn edge leaves no holes in a thin picture", holes.ToString(), "0");
+                }
+
+                // picture, then a box over it, then Fill in the box: over the picture, under the line
+                cv.Shapes.Clear(); cv.Sel.Clear();
+                Shape first = Mk(cv, Tool.Rect, 10, 10, 50, 50);
+                cv.InsertImage(new Bitmap(120, 80), new PointF(200, 150));
+                Shape frame = Mk(cv, Tool.Rect, 100, 80, 300, 220); frame.FillOpacity = 0;
+                bool filled = cv.FillAt(new PointF(110, 90));
+                got = filled + ":";
+                foreach (Shape x in cv.Shapes) got += Canvas.IsFillShape(x) ? "fill " : x.Kind + " ";
+                cv.FillAt(new PointF(30, 30));
+                got += "| away from it: " + cv.Shapes.FindIndex(Canvas.IsFillShape);
+                check("Fill goes over a pasted picture and under the line", got, "True:Rect Image fill Rect | away from it: 0");
+
+                // a picture pasted on top of the outline: the fill stays under the lines and the text, and takes a new colour
+                cv.Shapes.Clear(); cv.Sel.Clear();
+                Mk(cv, Tool.Rect, 100, 80, 300, 220).FillOpacity = 0;
+                Shape words = new Shape { Kind = ShapeKind.Text, Text = "A", FontSize = 14 }; words.Pts.Add(new PointF(120, 100)); words.Pts.Add(new PointF(150, 125)); cv.Shapes.Add(words);
+                cv.InsertImage(new Bitmap(60, 40), new PointF(300, 220));
+                cv.FillAt(new PointF(180, 200));
+                got = cv.Shapes.FindIndex(Canvas.IsFillShape) + ",";
+                cv.Styles[Tool.Fill].Fill = Color.Lime; cv.FillAt(new PointF(180, 200));
+                got += cv.Shapes.FindAll(Canvas.IsFillShape).Count + "," + (cv.Shapes[0].Fill.ToArgb() == Color.Lime.ToArgb());
+                check("Fill stays under the outline when a picture lies on top of it", got, "0,1,True");
+
+                // a dimension with its own text: the picture shows it alone, the list keeps the real value
+                cv.Shapes.Clear(); cv.Sel.Clear(); cv.Scale = new ScaleInfo { Unit = "mm", Upp = 4, Decimals = 0 };
+                Shape dim = Mk(cv, Tool.Dimension, 100, 100, 300, 100);
+                string asked = "";
+                Canvas.LabelQuestion real = cv.AskDimension;
+                cv.AskDimension = (string t, string init, string tick, ref bool ticked) => { asked += tick + "," + ticked + ";"; ticked = true; return "1260 mm"; };
+                steps = cv.UndoCount;
+                cv.EditLabel(dim); cv.EditLabel(dim);
+                cv.AskDimension = real;
+                List<Shape> back = ProjectFile.ShapesFromXml(ProjectFile.ShapesToXml(cv.Shapes));
+                got = asked + "|" + dim.Text + "," + dim.LabelShow + "|" + back[0].LabelShow + "|" + (cv.UndoCount - steps) + "|" + Measure.Rows(cv.Shapes, cv.Scale, false)[0].Value;
+                check("A dimension can show only its own text; the list keeps the real value", got, "Show only this text (measured: 800 mm),False;Show only this text (measured: 800 mm),True;|1260 mm,2|2|1|800");
+                Func<Shape, string> look = x => { using (Bitmap b = Renderer.Flatten(cv.Image, new List<Shape> { x }, cv.Scale, Color.White, null)) { int ink = 0; for (int px = 0; px < b.Width; px++) for (int py = 0; py < b.Height; py++) if (b.GetPixel(px, py).GetBrightness() < 0.9f) ink++; return ink.ToString(); } };
+                EditorForm.SetShow(dim, (string[])typeof(EditorForm).GetField("AreaShow", All | System.Reflection.BindingFlags.Static).GetValue(null), 0);
+                check("The Show list of other shapes leaves a dimension alone", dim.LabelShow.ToString(), "2");
+                Shape empty = dim.Clone(), none = dim.Clone(), both = dim.Clone();
+                empty.Text = " "; none.Text = ""; none.LabelShow = 0; both.LabelShow = 0;
+                check("An empty text shows the real value, ticked or not", (look(empty) == look(none)) + "," + (look(dim) != look(both)), "True,True");
+
+                using (System.Windows.Forms.Timer t = new System.Windows.Forms.Timer { Interval = 300 })
+                {
+                    string box = "";
+                    t.Tick += (s, e) =>
+                    {
+                        foreach (Form of in Application.OpenForms)
+                        {
+                            Control[] c = of.Controls.Find("only", true);
+                            if (c.Length == 0) continue;
+                            t.Stop();
+                            using (Bitmap b = new Bitmap(of.Width, of.Height)) { of.DrawToBitmap(b, new Rectangle(Point.Empty, of.Size)); b.Save(Path.Combine(dir, "selftest-dimension-label.png")); }
+                            bool clear = c[0].Right <= of.ClientSize.Width;
+                            foreach (Control o in c[0].Parent.Controls) if (o != c[0] && o.Bounds.IntersectsWith(c[0].Bounds)) clear = false;
+                            box = clear + "," + ((CheckBox)c[0]).Checked;
+                            ((CheckBox)c[0]).Checked = false;
+                            of.DialogResult = DialogResult.OK;
+                            return;
+                        }
+                    };
+                    t.Start();
+                    cv.EditLabel(dim);
+                    check("The label window has the tick box, clear of the rest", box + "|" + dim.LabelShow + "|" + dim.Text, "True,True|0|1260 mm");
+                }
+
+                using (Form shown = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(-3000, -3000) })
+                using (ClickPicture logo = new ClickPicture { Needed = 7, Caught = "You caught me!", Bounds = new Rectangle(0, 0, 60, 60) })
+                {
+                    shown.Controls.Add(logo); shown.Show();
+                    Action<string> pass = n => typeof(ClickPicture).GetMethod(n, All).Invoke(logo, new object[] { EventArgs.Empty });
+                    Action click = () => typeof(ClickPicture).GetMethod("OnMouseDown", All).Invoke(logo, new object[] { new MouseEventArgs(MouseButtons.Left, 1, 5, 5, 0) });
+                    pass("OnMouseEnter"); click(); got = logo.Hint; pass("OnMouseLeave"); got += "|" + logo.Hint;
+                    pass("OnMouseEnter"); pass("OnMouseLeave"); got += "|" + logo.Hint;
+                    pass("OnMouseEnter"); pass("OnMouseLeave"); got += "|" + logo.Hint;
+                    check("About logo: counts from 7; \"You caught me!\" once, after a pass without a click", got, "6 more clicks||You caught me!|");
+                }
+
                 StatusStrip status = (StatusStrip)typeof(EditorForm).GetField("status", All).GetValue(f);
                 int named = 0;
                 foreach (ToolStripItem i in status.Items) if (i is ToolStripButton && !string.IsNullOrEmpty(i.ToolTipText)) named++;
@@ -672,7 +769,7 @@ namespace SnapMeasure
                 cv.Shapes.Clear(); cv.CropRect = null; cv.CurrentTool = Tool.Select;
                 System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
                 got = "";
-                using (Bitmap photo = new Bitmap(20, 12))
+                Bitmap photo = new Bitmap(20, 12);      // the canvas frees it: Undo steps hold it
                 {
                     Shape pic = new Shape { Kind = ShapeKind.Image, Img = photo }; pic.Pts.Add(new PointF(20, 20)); pic.Pts.Add(new PointF(40, 32));
                     Shape box = new Shape { Kind = ShapeKind.Rect, Width = 3 }; box.Pts.Add(new PointF(60, 60)); box.Pts.Add(new PointF(120, 100));
@@ -840,7 +937,7 @@ namespace SnapMeasure
             check("A box without width or height has an outline", wrong, "");
 
             string lang = Settings.Get("Language", "en"), english = "";
-            foreach (string code in new[] { "ko", "ja", "es" })
+            foreach (string code in new[] { "ko", "ja", "es", "zh" })
             {
                 Settings.Set("Language", code);
                 foreach (string m in new[] { "Line colour: ", "Fill colour: ", "Red", "Grey", "No fill", "Saved:", "(path copied)", "Copied to clipboard", "No text found there", "Open PDF page", "Page:", "Sharpness:", "Offset", "Correct perspective" })
@@ -936,7 +1033,7 @@ namespace SnapMeasure
                 check("Lunar New Year: a day later in Korea in 2027 and 2028, also right after a change of language", korea, "010110 101011 ");
                 string dates = "";
                 foreach (string code in Lang.Codes) { Settings.Set("Language", code); dates += Festivals.DateText(new DateTime(2026, 12, 25)) + "|"; }
-                check("Festival dates have no weekday", dates, "25 December 2026|2026년 12월 25일|2026年12月25日|25 de diciembre de 2026|");
+                check("Festival dates have no weekday", dates, "25 December 2026|2026년 12월 25일|2026年12月25日|25 de diciembre de 2026|2026年12月25日|");
                 List<KeyValuePair<DateTime, Festival>> late = Festivals.Round(new DateTime(2040, 1, 1));
                 check("Festivals without a date any more still can be read", late.Count + "|" + late.FindAll(x => x.Key == DateTime.MaxValue).Count, "36|7");
 
@@ -969,7 +1066,7 @@ namespace SnapMeasure
                 // the Settings tab in each language: nothing runs over the edge; one tab strip row; > goes through all 36 and round, < goes back
                 Settings.Set("Theme", "Light"); Theme.Reset();
                 string over = "", browse = "", clicks = "";
-                foreach (string look in new string[] { "en", "ko", "ja", "es", "en-dark", "ko-dark", "ja-dark", "es-dark" })
+                foreach (string look in new string[] { "en", "ko", "ja", "es", "zh", "en-dark", "ko-dark", "ja-dark", "es-dark", "zh-dark" })
                 {
                     string code = look;
                     Settings.Set("Language", code.Substring(0, 2));
@@ -1007,7 +1104,7 @@ namespace SnapMeasure
                                         {
                                             Native.SendMessage(page.Controls["pic"].Handle, 0x0201, (IntPtr)1, (IntPtr)0x00050005);
                                             Native.SendMessage(page.Controls["pic"].Handle, 0x0202, IntPtr.Zero, (IntPtr)0x00050005);
-                                            ThreeClickPicture picture = (ThreeClickPicture)page.Controls["pic"];
+                                            ClickPicture picture = (ClickPicture)page.Controls["pic"];
                                             clicks += of.OwnedForms.Length + "" + picture.Clicks + (picture.Shaking ? "s" : "") + picture.Hint + ",";
                                         }
                                         Application.DoEvents();
@@ -1015,6 +1112,8 @@ namespace SnapMeasure
                                     }
 
                                     if (text.Bottom > page.ClientSize.Height || text.Right > page.ClientSize.Width || tabs.RowCount > 1 || tabs.GetTabRect(0).Left < 0 || tabs.GetTabRect(5).Right > tabs.Width) over += code + " " + text.Bounds + tabs.GetTabRect(5) + " ";
+                                    Control count = tabs.TabPages[5].Controls["thanks"];
+                                    foreach (Control c2 in tabs.TabPages[5].Controls) if (c2.Text.StartsWith("☕") && c2.Left + c2.PreferredSize.Width > count.Left) over += code + " About: the capture count lies over the coffee link ";
                                     Application.DoEvents();
                                     using (Bitmap b = new Bitmap(of.Width, of.Height))
                                     {
@@ -1547,7 +1646,7 @@ namespace SnapMeasure
         /// <summary>Pictures to look at: the result window, and the editor at its narrowest.</summary>
         static void V144Pictures(string dir)
         {
-            foreach (string code in new[] { "en", "ja", "es" })
+            foreach (string code in new[] { "en", "ja", "es", "zh" })
                 foreach (bool dark in new[] { false, true })
                 {
                     Settings.Set("Language", code);
@@ -1919,7 +2018,7 @@ namespace SnapMeasure
         static void V144Languages(Action<string, string, string> check)
         {
             Dictionary<string, string> keys = new Dictionary<string, string>();
-            foreach (string code in new string[] { "ko", "ja", "es" })
+            foreach (string code in new string[] { "ko", "ja", "es", "zh" })
             {
                 List<string> own = new List<string>();
                 string bad = "";
@@ -1942,9 +2041,11 @@ namespace SnapMeasure
                 own.Sort(StringComparer.Ordinal);
                 keys[code] = string.Join("|", own.ToArray());
             }
-            check("All languages translate the same texts", (keys["ko"] == keys["ja"] && keys["ko"] == keys["es"]).ToString(), "True");
+            check("All languages translate the same texts", (keys["ko"] == keys["ja"] && keys["ko"] == keys["es"] && keys["ko"] == keys["zh"]).ToString(), "True");
             Settings.Set("Language", "es");
             check("Spanish table", Lang.T("Rectangle (R)") + "|" + Lang.T("Save as…") + "|" + Lang.UiFamily, "Rectángulo (R)|Guardar como…|Segoe UI");
+            Settings.Set("Language", "zh");
+            check("Chinese table", Lang.T("Rectangle (R)") + "|" + Lang.T("Save as…") + "|" + Native.UiFont("Segoe UI", 9f, 1f).Name, "矩形 (R)|另存为…|Microsoft YaHei UI");
             Settings.Set("Language", "ja");
             check("Japanese table", Lang.T("Rectangle (R)") + "|" + Lang.T("Save as…") + "|" + Lang.UiFamily, "長方形 (R)|名前を付けて保存…|Yu Gothic UI");
             Settings.Set("Language", "en");
@@ -2254,7 +2355,7 @@ namespace SnapMeasure
                 using (System.Windows.Forms.Timer go = new System.Windows.Forms.Timer { Interval = 300 })
                 using (System.Windows.Forms.Timer esc = new System.Windows.Forms.Timer { Interval = 100 })
                 {
-                    int cards = 0, taps = window == 0 ? 3 : 2, waited = 0;
+                    int cards = 0, taps = window == 0 ? 7 : 6, waited = 0;
                     Form aboutWin = null;
                     esc.Tick += (s, e) =>
                     {
@@ -2275,7 +2376,7 @@ namespace SnapMeasure
                             if (aboutWin != null) aboutWin.Close();
                             return;
                         }
-                        if (++waited >= (taps == 3 ? 30 : 4)) { esc.Stop(); if (aboutWin != null) aboutWin.Close(); }
+                        if (++waited >= (taps == 7 ? 30 : 4)) { esc.Stop(); if (aboutWin != null) aboutWin.Close(); }
                     };
                     go.Tick += (s, e) =>
                     {
@@ -2297,7 +2398,7 @@ namespace SnapMeasure
                     seen += cards + "|";
                 }
             }
-            check("Three clicks on the logo show the card once; two do not", seen, "1|0|");
+            check("Seven clicks on the logo show the card once; six do not", seen, "1|0|");
 
             // pictures of the card for a look: light, dark, 200 % and Korean
             string was = Settings.Get("Language", "en"), centred = "";
@@ -3122,13 +3223,13 @@ namespace SnapMeasure
                 check("1.6 review fixes", r1 + "|" + r2 + "|" + r3 + "|" + r4 + "|" + r5, "True|True|True,False|True,True|4 95,5");
                 // the translations: real characters, not garbled ones
                 string tr = "";
-                foreach (string code in new[] { "es", "ja", "ko" })
+                foreach (string code in new[] { "es", "ja", "ko", "zh" })
                     using (System.IO.StreamReader langText = new System.IO.StreamReader(typeof(Lang).Assembly.GetManifestResourceStream("SnapMeasure." + code + ".txt"), System.Text.Encoding.UTF8))
                     {
                         string all = langText.ReadToEnd();
                         tr += (all.Contains("\nScale\u2026\t") && !all.Contains("\u00e2\u20ac")) + ",";
                     }
-                check("1.6 translation encoding", tr, "True,True,True,");
+                check("1.6 translation encoding", tr, "True,True,True,True,");
             }
 
             // 1.6 audit fixes: what hid the picture still hides it after a perspective correction; openings, locks, units, hidden shapes

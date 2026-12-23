@@ -4,7 +4,7 @@
 
 Portable screenshot and **quantity takeoff** tool: **dimensions, areas with cut-outs, path lengths, perimeters, angles, counts,
 drawing scales**, mark-up (clouds, stamps, text markup, notes), **PDF pages**, **OCR** and **scrolling capture**,
-plus an **on-screen ruler and protractor** that float over any app. In English, 한국어 (Korean), 日本語 (Japanese) and Español (Spanish).
+plus an **on-screen ruler and protractor** that float over any app. In English, 한국어 (Korean), 日本語 (Japanese), Español (Spanish) and 简体中文 (Simplified Chinese).
 One file, `SnapMeasure.exe` (~800 KB). No installer, no admin rights. It runs on any Windows 10/11 PC
 (it uses the .NET Framework 4.x, the PDF reader and the text recognition that are built into Windows).
 **Download:** install it from the [Microsoft Store](https://apps.microsoft.com/detail/9pgk12tn6wqj?mode=direct) (signed, updates
@@ -41,6 +41,8 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
 * **Right-click menu:** icons, and new letter keys taken from each command's own name (`L` lock, `S` scale, `O` offset, `D` delete …). Commands that show a Ctrl key have no letter any more. Bring to front, Send to back and their steps are now under *Arrange*.
 * **Correct perspective:** Adjust → Correct perspective…, click the 4 corners of a rectangle and type its real size. The photo is made flat and the scale is set. Rectangles and ovals follow the photo as outlines; blur and pixelate become part of the picture, so nothing hidden shows again.
 * **Adjust works on a pasted picture:** select it, and rotate, mirror, border, shadow, torn edge, grayscale and invert change only that picture. The menu says *Selected picture*. Border, shadow and grayscale are switches: use them again to switch them off.
+* **Simplified Chinese (简体中文):** *Settings → General → Language*.
+* **Your own text on a dimension:** double-click it, type for example *1260 mm* and tick *Show only this text*. The list and Excel keep the measured value.
 * **Hints on the bottom bar:** point at SNAP, ORTHO, Magnifier and the others to see their name and shortcut. Correct perspective shows the magnifier too.
 * **Festivals of the world:** on 36 festival days, from Lunar New Year and Diwali to Matariki, the SnapMeasure icon gets a small decoration for up to three days. *Settings → Festivals* tells you what is celebrated and where (`<` and `>` go through all 36), and has the switch to turn the icon off. Click the festival's picture there three times for a small show with a greeting: Santa in the snow, the pot that boils over at sunrise, lamps and fireworks. The name of the festival also shows when the mouse rests on the tray icon. It is worked out on your PC (nothing is sent), and your captures and files never change.
 * **Fixed:** blur and other focus shapes keep covering the same part (with their openings) when the picture is rotated, mirrored or gets a border, and when you turn the shape itself; small radius and arc measurements far from the picture's top-left corner are exact; long thin rectangles keep their height after Correct perspective;

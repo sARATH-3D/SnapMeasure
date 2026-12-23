@@ -193,6 +193,7 @@ namespace SnapMeasure
             cv.LoupeOn = Settings.GetBool("Loupe", true);
             StylePrefs.Apply(cv);           // Settings → Styles → Remember my styles
             cv.AskText = (t, init) => Dialogs.Ask(this, t, init, false);
+            cv.AskDimension = (string t, string init, string tick, ref bool ticked) => Dialogs.Ask(this, t, init, false, tick, ref ticked);
             cv.AskNote = (t, init) => Dialogs.Ask(this, t, init, true);
             cv.AskSymbol = (t, init) => Dialogs.AskSymbol(this, t, init);
             cv.AskCalibration = px => Dialogs.Calibrate(this, px, cv.Scale);
@@ -1515,7 +1516,7 @@ namespace SnapMeasure
             pickerSwatch = more;
             pal.Controls.Add(more);
 
-            gLine = Grp("Line", bStroke, tSO, lSO, nWidth);
+            gLine = Grp(Lang.Code == "zh" ? "Line colour" : "Line", bStroke, tSO, lSO, nWidth);       // Chinese has one word for the tool and another for the colour
             gFill = Grp("Fill", bFill, tFO, lFO);
             gFont = Grp("Text", nFont);
             // text bar, simplified like Greenshot: font, Bold, Italic, Underline and one alignment list
@@ -1998,7 +1999,7 @@ namespace SnapMeasure
         /// <summary>Entry i of a Show list chosen for x.</summary>
         internal static void SetShow(Shape x, string[] list, int i)
         {
-            if (ShowListFor(x.Kind) != list) return;
+            if (ShowListFor(x.Kind) != list || x.Kind == ShapeKind.Dimension) return;      // a dimension has its own tick, in its label window
             if (list == CoordShow) x.Mode = Math.Min(i, 3);
             else if (list == LengthShow) x.LabelShow = i;
             else

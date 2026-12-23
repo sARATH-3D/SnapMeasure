@@ -612,7 +612,7 @@ namespace SnapMeasure
         }
     }
 
-    /// <summary>The card behind three clicks on the logo in About: sARATH and YOU move together while the distance
+    /// <summary>The card behind seven clicks on the logo in About: sARATH and YOU move together while the distance
     /// between them counts down, then a cup of coffee and the Ko-fi link appear. It covers the shortcut list;
     /// a click or Esc closes it.</summary>
     internal class CoffeeCard : Form

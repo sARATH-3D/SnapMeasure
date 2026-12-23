@@ -2752,7 +2752,7 @@ namespace SnapMeasure
             float L = Geo.Dist(p1, p2);
             float sign = d >= 0 ? 1f : -1f;
             string t = sc.Len(L);
-            if (!string.IsNullOrEmpty(s.Text)) t = s.Text + " " + t;
+            if (!string.IsNullOrWhiteSpace(s.Text)) t = s.LabelShow == 2 ? s.Text : s.Text + " " + t;      // 2 = the typed text alone; the list keeps the real value
             Font f = GetFont(s.FontSize, false);
             SizeF tsz = g.MeasureString(t, f);
             Color tcol = Color.FromArgb(Math.Max((int)col.A, 60), col);
@@ -3563,7 +3563,7 @@ namespace SnapMeasure
         /// <summary>'k' makes the teeth bigger, for a picture that is shown smaller than it is.</summary>
         public static Bitmap TornEdge(Bitmap img, float k = 1f)
         {
-            int w = img.Width, h = img.Height, tooth = (int)(14 * k), depth = (int)(9 * k);
+            int w = img.Width, h = img.Height, tooth = (int)(14 * k), depth = Math.Min((int)(9 * k), Math.Min(w, h) / 3);      // the teeth of two sides never meet
             Random rnd = new Random(w * 7919 + h);
             List<PointF> pts = new List<PointF>();
             for (int x = 0; x < w; x += tooth) pts.Add(new PointF(x, rnd.Next(0, depth)));

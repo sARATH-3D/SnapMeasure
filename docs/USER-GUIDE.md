@@ -6,7 +6,7 @@ For SnapMeasure 1.6.0 · [Trailer video (40 s)](SnapMeasure-trailer.mp4) · [Ful
 
 SnapMeasure turns anything on your screen into a measured take-off in three steps: **Snap** a picture, **Measure** it in real units, **Send** every value to Excel. It works on a PDF in any viewer, a drawing in AutoCAD or Revit, a web map or a photo, with no import or file conversion.
 
-It is free, needs no account and sends nothing anywhere. Your pictures stay on your PC. It runs on Windows 10 and 11, in English, Korean (한국어), Japanese (日本語) or Spanish (Español).
+It is free, needs no account and sends nothing anywhere. Your pictures stay on your PC. It runs on Windows 10 and 11, in English, Korean (한국어), Japanese (日本語), Spanish (Español) or Simplified Chinese (简体中文).
 
 ## The editor at a glance
 
@@ -86,7 +86,7 @@ Pick a tool from the column on the left (or press its key), click the points, an
 
 **Tidy markers:** select two or more, right-click one → *Align markers level* or *upright*; with three or more, *Space markers evenly*. Markers also snap to guides.
 
-**Name what you measure:** double-click the value box (or a dimension, angle, radius or marker) and type a label, for example *Spandrel L01* or *Blind panel*. Your label takes the place of *A1*, *L1* … on the picture; the list keeps both. *Show → Text only* (area, radius, length) shows just your label. Labels go to Excel with the values.
+**Name what you measure:** double-click the value box (or a dimension, angle, radius or marker) and type a label, for example *Spandrel L01* or *Blind panel*. Your label takes the place of *A1*, *L1* … on the picture; the list keeps both. *Show → Text only* (area, radius, length) shows just your label. For a dimension, tick *Show only this text* where you type it; the list keeps the measured value. Labels go to Excel with the values.
 
 **Add a node:** double-click a side of a length, perimeter, area or cut-out.
 
@@ -187,7 +187,7 @@ One click copies every value; `Ctrl+S` keeps the work.
 - **Check the scale first.** Measure one dimension you already know; if it is off, recalibrate with `K` before taking off quantities.
 - **Zoom in before you capture.** A sharper picture gives more exact clicks; for PDFs choose 200–300 dpi.
 - **Measure over any app without capturing:** the on-screen ruler and protractor (tray menu, or *Add-ons* in the editor) float over PDFs, CAD and browsers. Right-click the ruler → *Calibrate* to read real units.
-- **Settings** (gear button, or right-click the tray icon): capture keys, what `PrtSc` does (open the editor, copy, save), save folder and file names, light or dark theme, language (English, Korean, Japanese, Spanish), and under *Output*: ask for a name when saving, and remember recent files and closed drawings.
+- **Settings** (gear button, or right-click the tray icon): capture keys, what `PrtSc` does (open the editor, copy, save), save folder and file names, light or dark theme, language (English, Korean, Japanese, Spanish, Chinese), and under *Output*: ask for a name when saving, and remember recent files and closed drawings.
 - **Festive icon:** on 36 festival days from around the world the SnapMeasure icon gets a small decoration. *Settings → Festivals* says what is celebrated and where, shows the next festival on other days (`<` and `>` go through all 36), and has the switch to turn the icon off. Click the festival's picture there three times for a small show on the screen; closing Settings (`Esc`) ends it. Dates that follow the moon can differ by a day in your country.
 - **Privacy:** no account, no ads, no tracking. Pictures stay on your PC. Copies of the last 5 closed drawings not saved as `.snapm` are kept there too, with the original picture even under pixelated areas; switch this off or clear it in *Settings → Output*. SnapMeasure goes online only when you click *Check for updates*.
 - **Help and updates:** [github.com/sARATH-3D/SnapMeasure](https://github.com/sARATH-3D/SnapMeasure). Free and open source under the MIT licence.

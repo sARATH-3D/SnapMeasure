@@ -885,7 +885,6 @@ Release to copy the text inside	Suelta para copiar el texto de dentro
 Letter markers count… (e.g. Blind panel)	Los marcadores de letras cuentan… (p. ej. Panel ciego)
 Number markers count… (e.g. Blind panel)	Los marcadores numéricos cuentan… (p. ej. Panel ciego)
 Point label (e.g. Bracket B3)	Etiqueta del punto (p. ej. Ménsula B3)
-Dimension label prefix (e.g. W =)	Prefijo de la cota (p. ej. W =)
 Area label (e.g. Spandrel L01)	Etiqueta del área (p. ej. Antepecho L01)
 Length label (e.g. Sealant run)	Etiqueta de la longitud (p. ej. Junta de sellado)
 Perimeter label (e.g. Gasket W12)	Etiqueta del perímetro (p. ej. Junta W12)
@@ -1137,3 +1136,6 @@ Selected pictures	Imágenes seleccionadas
 Whole picture	Toda la imagen
 {0} more clicks	{0} clics más
 1 more click	1 clic más
+Dimension label	Etiqueta de la cota
+Show only this text (measured: {0})	Mostrar solo este texto (medido: {0})
+You caught me!	¡Me pillaste!

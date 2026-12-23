@@ -605,19 +605,22 @@ namespace SnapMeasure
         }
     }
 
-    /// <summary>A picture in Settings that does something at the third click (the festival's, and the logo in About): a faint ring under
+    /// <summary>A picture in Settings that does something after a few clicks (the festival's, and the logo in About): a faint ring under
     /// the pointer, and at each click a small shake and how many are left. Three seconds without a click start the count again.</summary>
-    internal sealed class ThreeClickPicture : PictureBox
+    internal sealed class ClickPicture : PictureBox
     {
         const float Room = 0.095f;          // free on each side of the picture, for the ring and the shake
-        public Action Third;
+        public Action Reached;
+        public int Needed = 3;
+        public string Caught;               // said once, when the pointer passes over without a click
+        bool clicked;
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 15 };
         readonly System.Diagnostics.Stopwatch shake = new System.Diagnostics.Stopwatch(), pause = new System.Diagnostics.Stopwatch();
         readonly ToolTip left = new ToolTip();
         int clicks, power;
         bool over;
 
-        public ThreeClickPicture()
+        public ClickPicture()
         {
             Cursor = Cursors.Hand;
             timer.Tick += (s, e) => { if (shake.ElapsedMilliseconds >= Lasts) timer.Stop(); Invalidate(); };
@@ -636,16 +639,28 @@ namespace SnapMeasure
         {
             base.OnMouseDown(e);
             if (e.Button != MouseButtons.Left) return;
+            clicked = true;
             clicks = clicks > 0 && pause.ElapsedMilliseconds > 3000 ? 1 : clicks + 1;
             pause.Restart();
-            if (clicks >= 3) { Restart(); Invalidate(); if (Third != null) Third(); return; }
-            power = clicks; shake.Restart(); timer.Start();
-            left.Show(clicks == 2 ? Lang.T("1 more click") : string.Format(Lang.T("{0} more clicks"), 3 - clicks), this,
-                      e.X + SystemInformation.CursorSize.Width / 2, e.Y + SystemInformation.CursorSize.Height / 2, 3000);
+            if (clicks >= Needed) { Restart(); Invalidate(); if (Reached != null) Reached(); return; }
+            power = Math.Min(clicks, 2); shake.Restart(); timer.Start();
+            Say(Needed - clicks == 1 ? Lang.T("1 more click") : string.Format(Lang.T("{0} more clicks"), Needed - clicks), e.Location);
         }
 
-        protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); over = true; Invalidate(); }
-        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); over = false; left.Hide(this); Invalidate(); }
+        void Say(string text, Point at)
+        {
+            left.Show(text, this, at.X + SystemInformation.CursorSize.Width / 2, at.Y + SystemInformation.CursorSize.Height / 2, 3000);
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); over = true; clicked = false; Invalidate(); }
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+            over = false; left.Hide(this); Invalidate();
+            if (Caught == null || clicked || !Visible) return;
+            Say(Lang.T(Caught), PointToClient(Cursor.Position));
+            Caught = null;
+        }
 
         protected override void OnPaint(PaintEventArgs e)
         {

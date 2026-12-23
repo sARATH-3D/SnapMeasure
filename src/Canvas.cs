@@ -47,6 +47,8 @@ namespace SnapMeasure
         public readonly List<float> HGuides = new List<float>(), VGuides = new List<float>();
 
         public Func<string, string, string> AskText;     // (title, initial) -> text, null = cancelled (used for dimension/area labels)
+        public delegate string LabelQuestion(string title, string initial, string tick, ref bool ticked);
+        public LabelQuestion AskDimension;              // the same with a tick box under the text
         public Func<string, string, string> AskNote;     // same, several lines (notes, stamps)
         public Func<string, string, string> AskSymbol;   // 1.4.2: one short text with the symbol picker (symbol markers)
         public Func<double, bool> AskCalibration;        // (pixel length) -> true if scale was changed
@@ -471,6 +473,13 @@ namespace SnapMeasure
             if (undo.Count > 300) { dropped.Add(undo[0]); undo.RemoveAt(0); }
             TrimUndoPictures(dropped);
             foreach (DocState d in dropped) ReleaseImage(d.Image);
+            // pasted pictures are shared by steps and copies, so they are not disposed here; Windows memory does not wake the collector by itself
+            HashSet<Bitmap> gone = new HashSet<Bitmap>();
+            foreach (DocState d in dropped) foreach (Shape x in d.Shapes) if (x.Img != null && (long)x.Img.Width * x.Img.Height > 2000000) gone.Add(x.Img);
+            if (gone.Count == 0) return;
+            foreach (Shape x in Shapes) gone.Remove(x.Img);
+            foreach (List<DocState> steps in new[] { undo, redo }) foreach (DocState d in steps) foreach (Shape x in d.Shapes) gone.Remove(x.Img);
+            if (gone.Count > 0) { gone = null; dropped = null; GC.Collect(); }
         }
 
         /// <summary>Ends a drag of shapes, a handle or the crop; true when it changed something (one undo step).</summary>
@@ -499,14 +508,15 @@ namespace SnapMeasure
 
         void TrimUndoPictures(List<DocState> dropped)
         {
-            List<Bitmap> seen = new List<Bitmap>();     // steps that only moved shapes share one picture
+            HashSet<Bitmap> seen = new HashSet<Bitmap> { null, Image };     // steps that only moved shapes share one picture
+            foreach (Shape s in Shapes) seen.Add(s.Img);
             long bytes = 0;
             for (int i = undo.Count - 1; i >= 0; i--)
             {
-                Bitmap b = undo[i].Image;
-                if (b == null || ReferenceEquals(b, Image) || seen.Contains(b)) continue;
-                seen.Add(b);
-                bytes += 4L * b.Width * b.Height;
+                long was = bytes;
+                if (seen.Add(undo[i].Image)) bytes += 4L * undo[i].Image.Width * undo[i].Image.Height;
+                foreach (Shape s in undo[i].Shapes) if (seen.Add(s.Img)) bytes += 4L * s.Img.Width * s.Img.Height;      // pasted pictures too
+                if (bytes == was) continue;
                 if (bytes > UndoByteLimit && undo.Count - 1 - i >= 3)
                 {
                     dropped.AddRange(undo.GetRange(0, i + 1));
@@ -1695,7 +1705,7 @@ namespace SnapMeasure
 
         /// <summary>1.4.2 Fill tool: fills the closed area round 'ip' with the Fill tool's colour, like a paint bucket. The area is
         /// bounded by annotation lines and by colour edges in the picture; gaps of a few pixels are closed. The fill is a
-        /// polygon (holes kept) placed under the annotations. Returns false (with a message) when nothing was filled.</summary>
+        /// polygon (holes kept) placed under the annotations, but over a pasted picture that it touches. Returns false (with a message) when nothing was filled.</summary>
         public bool FillAt(PointF ip)
         {
             if (Image == null) return false;
@@ -1730,7 +1740,16 @@ namespace SnapMeasure
             int old = -1;
             for (int i = Shapes.Count - 1; i >= 0 && old < 0; i--)
                 if (!Shapes[i].Hidden && IsFillShape(Shapes[i]) && InFill(Shapes[i], ip)) old = i;
-            if (old >= 0)
+            // the pictures under the lines that bound it count, one pasted on top of them does not
+            int line = Shapes.FindLastIndex(x =>
+            {
+                List<PointF> e = x.Hidden || x.Kind == ShapeKind.Image || IsFillShape(x) ? null : SnapOutline(x);
+                if (e == null) return false;
+                for (int i = 1; i < e.Count; i++) if (f.Pts.Exists(p => Geo.SegDist(p, e[i - 1], e[i]) <= x.Width + 2)) return true;
+                return false;
+            });
+            int picture = line < 0 ? -1 : Shapes.FindLastIndex(line, x => !x.Hidden && x.Kind == ShapeKind.Image && x.Pts.Count >= 2 && ShapeOps.Bounds(x).IntersectsWith(ShapeOps.Bounds(f)));
+            if (old > picture)
             {
                 double was = Math.Abs(Geo.SignedArea(Shapes[old].Pts)), now = Math.Abs(Geo.SignedArea(f.Pts));
                 if (Math.Abs(was - now) <= was * 0.05)
@@ -1746,7 +1765,7 @@ namespace SnapMeasure
                 }
             }
             PushUndo(Snapshot());
-            Shapes.Insert(old + 1, f);      // under the lines that bound it, above an older fill
+            Shapes.Insert(Math.Max(old, picture) + 1, f);      // under the lines that bound it, above an older fill and a pasted picture
             Selected = null; Sel.Clear();
             FireDoc(); FireSel(); Invalidate();
             if (Message != null) Message("Filled – change its colour with Fill, or Ctrl+Z to undo");
@@ -1888,7 +1907,7 @@ namespace SnapMeasure
             switch (s.Kind)
             {
                 case ShapeKind.Coord: title = "Point label (e.g. Bracket B3)"; break;
-                case ShapeKind.Dimension: title = "Dimension label prefix (e.g. W =)"; break;
+                case ShapeKind.Dimension: title = "Dimension label"; break;
                 case ShapeKind.Area: title = "Area label (e.g. Spandrel L01)"; break;
                 case ShapeKind.Polyline: title = "Length label (e.g. Sealant run)"; break;
                 case ShapeKind.Perimeter: title = "Perimeter label (e.g. Gasket W12)"; break;
@@ -1898,11 +1917,15 @@ namespace SnapMeasure
                 default: return;
             }
             Func<string, string, string> ask = multi ? AskNote : AskText;
-            string v = ask != null ? ask(Lang.T(title), s.Text) : null;
-            if (v == null || v == s.Text) return;
+            bool only = s.LabelShow == 2, was = only;
+            string v = s.Kind == ShapeKind.Dimension && AskDimension != null && s.Pts.Count >= 2
+                ? AskDimension(Lang.T(title), s.Text, string.Format(Lang.T("Show only this text (measured: {0})"), Scale.Len(Geo.Dist(s.Pts[0], s.Pts[1]))), ref only)
+                : ask != null ? ask(Lang.T(title), s.Text) : null;
+            if (v == null || (v == (s.Text ?? "") && only == was)) return;
             if (s.Kind == ShapeKind.Note && v.Trim().Length == 0) return;
             PushUndo(Snapshot());
             s.Text = v;
+            if (only != was) s.LabelShow = only ? 2 : 0;
             FireDoc(); Invalidate();
         }
 

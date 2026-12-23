@@ -919,7 +919,6 @@ Release to copy the text inside	놓으면 안의 텍스트를 복사
 Letter markers count… (e.g. Blind panel)	문자 마커가 세는 것… (예: 블라인드 패널)
 Number markers count… (e.g. Blind panel)	번호 마커가 세는 것… (예: 블라인드 패널)
 Point label (e.g. Bracket B3)	점 라벨 (예: 브래킷 B3)
-Dimension label prefix (e.g. W =)	치수 라벨 앞말 (예: W =)
 Area label (e.g. Spandrel L01)	면적 라벨 (예: 스팬드럴 L01)
 Length label (e.g. Sealant run)	길이 라벨 (예: 실런트 줄눈)
 Perimeter label (e.g. Gasket W12)	둘레 라벨 (예: 개스킷 W12)
@@ -1171,3 +1170,6 @@ Selected pictures	선택한 그림
 Whole picture	전체 그림
 {0} more clicks	{0}번 더 클릭
 1 more click	1번 더 클릭
+Dimension label	치수 라벨
+Show only this text (measured: {0})	이 글자만 표시 (실측: {0})
+You caught me!	들켰네요!

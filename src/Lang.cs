@@ -9,13 +9,13 @@ using System.Windows.Forms;
 namespace SnapMeasure
 {
     /// <summary>User-interface language. English is written in the code; other languages are a table of
-    /// "English ⇥ translation" lines (lang\ko.txt, lang\ja.txt, lang\es.txt, built into the exe). Windows are translated after they are
+    /// "English ⇥ translation" lines (lang\ko.txt, lang\ja.txt, lang\es.txt, lang\zh.txt, built into the exe). Windows are translated after they are
     /// built (Apply), and text set while the app runs goes through T(). Anything without a translation stays in English.
-    /// Korean uses the Malgun Gothic font, Japanese Yu Gothic UI; Windows 10/11 come with both.</summary>
+    /// Korean uses the Malgun Gothic font, Japanese Yu Gothic UI, Chinese Microsoft YaHei UI; Windows 10/11 come with them.</summary>
     internal static class Lang
     {
-        public static readonly string[] Codes = { "en", "ko", "ja", "es" };
-        public static readonly string[] Names = { "English", "한국어 (Korean)", "日本語 (Japanese)", "Español (Spanish)" };
+        public static readonly string[] Codes = { "en", "ko", "ja", "es", "zh" };
+        public static readonly string[] Names = { "English", "한국어 (Korean)", "日本語 (Japanese)", "Español (Spanish)", "简体中文 (Chinese)" };
 
         /// <summary>The language chosen in Settings → General (read each time: new windows follow a change).</summary>
         public static string Code
@@ -24,10 +24,12 @@ namespace SnapMeasure
         }
 
         public static bool Korean { get { return Code == "ko"; } }
+        /// <summary>Written without spaces: long texts are broken after a comma or full stop.</summary>
+        public static bool NoSpaces { get { return Code == "ja" || Code == "zh"; } }
         /// <summary>A translation in Latin letters: a menu's letter key is one of its own letters, never added in brackets.</summary>
         public static bool OwnLetters { get { return Code == "es"; } }
 
-        public static string UiFamily { get { return Korean ? "Malgun Gothic" : Code == "ja" ? "Yu Gothic UI" : "Segoe UI"; } }
+        public static string UiFamily { get { return Korean ? "Malgun Gothic" : Code == "ja" ? "Yu Gothic UI" : Code == "zh" ? "Microsoft YaHei UI" : "Segoe UI"; } }
 
         static Dictionary<string, string> table;
         static string tableCode;

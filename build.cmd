@@ -21,7 +21,7 @@ rem "build.cmd test" builds SnapMeasure.test.exe with the self-test (SnapMeasure
 set OUT=SnapMeasure.exe
 if /i "%~1"=="test" (set OPTS=%OPTS% /define:SELFTEST& set OUT=SnapMeasure.test.exe)
 rem user-interface translations (lang\<code>.txt)
-set OPTS=%OPTS% /resource:lang\ko.txt,SnapMeasure.ko.txt /resource:lang\ja.txt,SnapMeasure.ja.txt /resource:lang\es.txt,SnapMeasure.es.txt
+set OPTS=%OPTS% /resource:lang\ko.txt,SnapMeasure.ko.txt /resource:lang\ja.txt,SnapMeasure.ja.txt /resource:lang\es.txt,SnapMeasure.es.txt /resource:lang\zh.txt,SnapMeasure.zh.txt
 
 if not exist app.ico (
   "%CSC%" %OPTS% %REFS% /out:%OUT% src\*.cs || exit /b 1

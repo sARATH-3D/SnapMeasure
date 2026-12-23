@@ -1,0 +1,1137 @@
+# SnapMeasure Simplified Chinese (drafted 2026-12-23, not yet checked by a Chinese reader)
+# English<TAB>Chinese
+Capture region / window	截取区域 / 窗口
+Capture active window	截取当前窗口
+Capture screen under mouse	截取鼠标所在屏幕
+Capture all screens	截取所有屏幕
+Capture last region again	再次截取上次的区域
+Capture region in 3 seconds	3 秒后截取区域
+Scrolling capture (long page)	滚动截图（长页面）
+Capture text (OCR) to clipboard	识别文字（OCR）到剪贴板
+New blank canvas	新建空白画布
+Open image, PDF or project	打开图片、PDF 或项目
+Open image from clipboard	打开剪贴板中的图片
+On-screen ruler	屏幕标尺
+On-screen protractor	屏幕量角器
+Close rulers && protractors	关闭标尺和量角器
+Copy every capture to clipboard	每次截图都复制到剪贴板
+Start with Windows	随 Windows 启动
+Start SnapMeasure in the tray when you sign in, so the capture keys always work	登录后在托盘中启动 SnapMeasure，截图快捷键随时可用
+Settings (capture, output)	设置（截图、输出）
+Open save folder	打开保存文件夹
+About SnapMeasure && shortcuts	关于 SnapMeasure 和快捷键
+Exit	退出
+SnapMeasure – Print Screen to capture	SnapMeasure – 按 Print Screen 截图
+New capture	新建截图
+Capture a new region (Ctrl+N) · ▾ = blank canvas	截取新区域 (Ctrl+N) · ▾ = 空白画布
+Blank canvas	空白画布
+Open	打开
+Open an image, PDF page or .snapm project (Ctrl+O)	打开图片、PDF 页面或 .snapm 项目 (Ctrl+O)
+Save	保存
+Save as	另存为
+Save the picture (and an editable .snapm) to your save folder (Ctrl+S) · ▾ = Save as	将图片（及可编辑的 .snapm）存入保存文件夹 (Ctrl+S) · ▾ = 另存为
+Copy	复制
+Copy picture	复制图片
+Copy the marked-up picture (Ctrl+C with nothing selected) · ▾ = copy text or measurements	复制带标注的图片（未选中任何内容时按 Ctrl+C）· ▾ = 复制文字或测量值
+Copy text (OCR)	复制文字（OCR）
+Capture text (OCR)	识别文字（OCR）
+Open clipboard picture in the editor	在编辑器中打开剪贴板图片
+The clipboard doesn't contain an image.	剪贴板中没有图片。
+Copy text: drag over the text (a click = all).	复制文字：拖动框选文字（单击 = 全部）。
+About SnapMeasure	关于 SnapMeasure
+Copy text from the picture (OCR)	复制图片中的文字（OCR）
+Copy text from an area – text recognition (Shift+T)	复制区域内的文字 – 文字识别 (Shift+T)
+Copy all text	复制全部文字
+Copy measurements (for Excel)	复制测量值（用于 Excel）
+Undo	撤销
+Redo	重做
+Rotate left 90°	向左旋转 90°
+Rotate right 90°	向右旋转 90°
+Mirror horizontally	水平翻转
+Mirror vertically	垂直翻转
+Border	边框
+Shadow	阴影
+Drop shadow	投影
+Torn edge	撕边效果
+Invert colours	反转颜色
+Adjust	调整
+View	视图
+Zoom in	放大
+Zoom in (Ctrl++, or Ctrl+mouse wheel)	放大（Ctrl++，或 Ctrl+鼠标滚轮）
+Zoom out	缩小
+Zoom out (Ctrl+−, or Ctrl+mouse wheel)	缩小（Ctrl+−，或 Ctrl+鼠标滚轮）
+Fit	适合窗口
+Fit and centre the image (Home, 0, or double-click the middle mouse button)	适合窗口并居中（Home、0，或双击鼠标中键）
+Actual pixels 1:1	实际像素 1:1
+Zoom to area	缩放到区域
+Zoom to area: drag a box around the part to see (Z; Esc cancels)	缩放到区域：拖出方框框住要看的部分（Z；Esc 取消）
+Keep inside	限制在内
+Keep inside the picture: drawing, moving, pasting and resizing stay within the screenshot (Ctrl+L)	限制在图片内：绘制、移动、粘贴和调整大小都不超出截图 (Ctrl+L)
+Panel	面板
+Show or hide the side panel: scale, measurements & counts, texts (F4)	显示或隐藏侧面板：比例、测量与计数、文字 (F4)
+Rulers	标尺
+Pin	钉住
+Pin the picture on screen, always on top (Ctrl+P) · in the pin, Ctrl+P or double-click brings the editor back	将图片钉在屏幕最前面 (Ctrl+P) · 在钉住的图片上按 Ctrl+P 或双击可返回编辑器
+Measure anything on screen	测量屏幕上的任何内容
+Measure an angle on screen	测量屏幕上的角度
+Settings	设置
+Settings: capture keys, what a capture does, save folder, file name, format – and About	设置：截图快捷键、截图后的操作、保存文件夹、文件名、格式 – 以及关于
+About	关于
+About SnapMeasure, shortcuts and the GitHub page	关于 SnapMeasure、快捷键和 GitHub 页面
+Add-ons	附加功能
+Capture	截图
+Tools	工具
+Draw	绘图
+Measure	测量
+TEXT	文字
+Select / move / rotate (V)	选择 / 移动 / 旋转 (V)
+Rectangle	矩形
+Rectangle: drag from corner to corner. Shift = square.	矩形：从一角拖到另一角。Shift = 正方形。
+Ellipse	椭圆
+Ellipse / circle	椭圆 / 圆
+Ellipse: drag from corner to corner. Shift = circle.	椭圆：从一角拖到另一角。Shift = 圆。
+Circle	圆
+Line	直线
+Line: press at the start point.	直线：在起点按下。
+Arrow	箭头
+Arrow (A) – right-click it for more line ends	箭头 (A) – 右键单击可选择更多线端样式
+Arrow: press at the start point.	箭头：在起点按下。
+Arrow (filled)	箭头（实心）
+Arrow (hollow)	箭头（空心）
+Freehand	手绘
+Freehand, with arrowheads if you like (F)	手绘，可加箭头 (F)
+Freehand: press and draw.	手绘：按住并绘制。
+Polygon	多边形
+Polygon – any number of edges (P)	多边形 – 边数不限 (P)
+Polygon: click the corners, double-click to finish.	多边形：依次单击各角点，双击完成。
+Polyline (open polygon)	多段线（开放多边形）
+Polyline – an open line through any number of points, arrowheads optional (Shift+P)	多段线 – 经过任意多个点的开放线，可加箭头 (Shift+P)
+Polyline: click the points, double-click to finish.	多段线：依次单击各点，双击完成。
+Text	文字
+Text – click and type, or drag a box (T)	文字 – 单击后输入，或拖出文本框 (T)
+Text: click and type, or drag a box.	文字：单击后输入，或拖出文本框。
+Text box	文本框
+Speech bubble	对话气泡
+Speech bubble: drag or click, then type.	对话气泡：拖动或单击，然后输入。
+Note (not printed)	备注（不打印）
+Note – not printed	备注 – 不打印
+Not printed	不打印
+Name + value	名称 + 数值
+Name only	仅名称
+Opacity (0–100 %)	不透明度 (0–100 %)
+Click to type a number · double-click the slider for 100 %	单击可输入数字 · 双击滑块恢复 100 %
+extend one side (Ctrl+Minus + arrow: shrink it)	扩展一侧（Ctrl+减号 + 方向键：缩小）
+zoom to the selected item (Home: whole picture)	缩放到所选项目（Home：整张图片）
+Value only	仅数值
+Note – shown here only, not printed (O)	备注 – 仅在此处显示，不打印 (O)
+Note: click where it goes (never printed).	备注：单击放置位置（不会打印）。
+Stamp	图章
+Stamp: Approved / Revise / Draft / For construction … (Shift+Z)	图章：批准 / 修改 / 草稿 / 施工用 … (Shift+Z)
+Stamp: click where it goes.	图章：单击放置位置。
+Stamp type – sets the word and colour (double-click a stamp to edit its text)	图章类型 – 决定文字和颜色（双击图章可编辑文字）
+Revision cloud	修订云线
+Revision cloud, with or without a callout (U)	修订云线，可带或不带引注 (U)
+Cloud	云线
+Cloud: drag around the change.	云线：拖动框住修改处。
+Callout	引注
+No callout	无引注
+Revision triangle	修订三角
+Callout on a leader: a revision triangle with a number, or a text box (double-click to edit the text)	带引线的引注：带编号的修订三角或文本框（双击可编辑文字）
+Highlight	高亮
+Highlight text	高亮文字
+Highlighter pen	荧光笔
+Highlighter pen: drag over text like a marker; Shift = straight stroke (Shift+H)	荧光笔：像马克笔一样在文字上拖动；Shift = 直线 (Shift+H)
+Highlighter: drag over the text. Shift = straight.	荧光笔：在文字上拖动。Shift = 直线。
+Text markup	文字标记
+Text markup: drag over a line of text.	文字标记：在一行文字上拖动。
+Focus: highlight box, spotlight, grayscale, magnify or pixelate, in several shapes; Strength slider for magnify / pixelate (H, B = pixelate)	聚焦：高亮框、聚光灯、灰度、放大或马赛克，多种形状可选；放大 / 马赛克可用强度滑块调节（H，B = 马赛克）
+Focus: drag over the area to bring out.	聚焦：拖动框选要突出的区域。
+Spotlight	聚光灯
+Grayscale	灰度
+Magnify	放大镜
+Pixelate	马赛克
+Pixelate: drag over what to hide.	马赛克：拖动框选要遮盖的内容。
+Crop	裁剪
+Crop: drag the part to keep, then press Enter.	裁剪：拖出要保留的部分，然后按 Enter。
+Dimension	尺寸标注
+Dimension: press at the start point, or click a line or circle to measure it.	尺寸标注：在起点按下，或单击直线或圆进行测量。
+Area	面积
+Area / perimeter: click the corners, show area, perimeter or both (M; Q = perimeter only)	面积 / 周长：单击各角点，显示面积、周长或两者（M；Q = 仅周长）
+Area: click the corners, double-click to finish.	面积：依次单击各角点，双击完成。
+Area + perimeter	面积 + 周长
+Area only	仅面积
+Perimeter only	仅周长
+Cut-out (uses the area's or polygon's style)	扣除区域（使用面积或多边形的样式）
+Cut-out: subtract an opening from an area, or make a hollow in a polygon (X)	扣除：从面积中扣除洞口，或在多边形中挖空 (X)
+Cut-out: click the corners of the opening inside an area, or of the hollow inside a polygon.	扣除：单击面积内洞口的各角点，或多边形内空心部分的各角点。
+Length (open)	长度（开放）
+Length: path along a run; tick Closed for a closed perimeter (W)	长度：沿路径测量；勾选“闭合”可测量闭合周长 (W)
+Length: click along the run, double-click to finish.	长度：沿路径依次单击，双击完成。
+Path length	路径长度
+Angle	角度
+Angle – 3 points: arm, vertex, arm (G)	角度 – 3 点：边、顶点、边 (G)
+Angle: click the end of the first arm.	角度：单击第一条边的端点。
+Angle: click the corner. Shift = 45° steps.	角度：单击顶点。Shift = 45° 步进。
+Angle: click the end of the second arm. Shift = 45°, 90°, 135° …	角度：单击第二条边的端点。Shift = 45°、90°、135° …
+Arc	圆弧
+Arc – 3 points: start, a point on the arc, end (Shift+L)	圆弧 – 3 点：起点、弧上一点、终点 (Shift+L)
+Arc: click the start.	圆弧：单击起点。
+Radius / diameter	半径 / 直径
+Radius / diameter – 3 points on a curve or circle (Shift+R)	半径 / 直径 – 曲线或圆上的 3 点 (Shift+R)
+Radius / diameter: click the start.	半径 / 直径：单击起点。
+Coordinate point	坐标点
+Coordinates: click the origin (0,0).	坐标：单击原点 (0,0)。
+Number marker	数字标记
+Number marker 1, 2, 3 … – counts (N)	数字标记 1、2、3 … – 用于计数 (N)
+Numbers: click each item to count it.	数字：单击每个项目进行计数。
+Letter marker	字母标记
+Letter marker A, B, C … – counts (Shift+N)	字母标记 A、B、C … – 用于计数 (Shift+N)
+Letters: click each item to count it.	字母：单击每个项目进行计数。
+Calibrate from a known length	用已知长度校准
+Calibrate scale from a known length (K)	用已知长度校准比例 (K)
+Calibrate: press at the start point.	校准：在起点按下。
+Match properties: select a shape, then click the shapes to give its look (Ctrl+Shift+M; Esc or right-click ends)	特性匹配：先选择一个图形，再单击要套用其外观的图形（Ctrl+Shift+M；Esc 或右键结束）
+Click a shape to select it. Drag a box to select several.	单击图形可选中。拖出方框可选中多个。
+Pick a tool or shape	请选择工具或图形
+selected	已选中
+SnapMeasure is running	SnapMeasure 正在运行
+Press {0} to capture. Right-click this icon for more.	按 {0} 截图。右键单击此图标查看更多。
+Ready. These keys are taken by another app (e.g. Windows Snipping Tool or Greenshot): {0}.	已就绪。以下按键已被其他应用占用（如 Windows 截图工具或 Greenshot）：{0}。
+Pick other keys in Settings → General.	请在“设置 → 常规”中选择其他按键。
+Style	样式
+Fill	填充
+Line colour (Alt+L) · quick colours: Alt+1 … Alt+9	线条颜色 (Alt+L) · 快速颜色：Alt+1 … Alt+9
+Fill colour (Alt+F) · quick colours: Alt+Shift+1 … 9 · Alt+Shift+0 = no fill	填充颜色 (Alt+F) · 快速颜色：Alt+Shift+1 … 9 · Alt+Shift+0 = 无填充
+Red – click = line (Alt+1), right-click = fill (Alt+Shift+1)	红色 – 单击 = 线条 (Alt+1)，右键 = 填充 (Alt+Shift+1)
+Orange – click = line (Alt+2), right-click = fill (Alt+Shift+2)	橙色 – 单击 = 线条 (Alt+2)，右键 = 填充 (Alt+Shift+2)
+Yellow – click = line (Alt+3), right-click = fill (Alt+Shift+3)	黄色 – 单击 = 线条 (Alt+3)，右键 = 填充 (Alt+Shift+3)
+Green – click = line (Alt+4), right-click = fill (Alt+Shift+4)	绿色 – 单击 = 线条 (Alt+4)，右键 = 填充 (Alt+Shift+4)
+Blue – click = line (Alt+5), right-click = fill (Alt+Shift+5)	蓝色 – 单击 = 线条 (Alt+5)，右键 = 填充 (Alt+Shift+5)
+Purple – click = line (Alt+6), right-click = fill (Alt+Shift+6)	紫色 – 单击 = 线条 (Alt+6)，右键 = 填充 (Alt+Shift+6)
+Black – click = line (Alt+7), right-click = fill (Alt+Shift+7)	黑色 – 单击 = 线条 (Alt+7)，右键 = 填充 (Alt+Shift+7)
+White – click = line (Alt+8), right-click = fill (Alt+Shift+8)	白色 – 单击 = 线条 (Alt+8)，右键 = 填充 (Alt+Shift+8)
+Grey – click = line (Alt+9), right-click = fill (Alt+Shift+9)	灰色 – 单击 = 线条 (Alt+9)，右键 = 填充 (Alt+Shift+9)
+Line width	线宽
+Line opacity	线条不透明度
+Fill opacity (for pictures: picture opacity)	填充不透明度（图片则为图片不透明度）
+Line style: solid, dashed, dotted, dash-dot, long dash or cloud	线型：实线、虚线、点线、点划线、长虚线或云线
+Solid	实线
+Dashed	虚线
+Dotted	点线
+Dash-dot	点划线
+Long dash	长虚线
+Line end at the start point (also on the right-click menu)	起点线端样式（右键菜单中也有）
+Line end at the end point (also on the right-click menu)	终点线端样式（右键菜单中也有）
+None	无
+Dot	圆点
+Tick	短横
+Slash	斜线
+Diamond	菱形
+Square	方形
+Triangle	三角形
+Text size	文字大小
+Bold	粗体
+Italic	斜体
+Underline	下划线
+Strike out	删除线
+Align left	左对齐
+Centre	居中
+Align right	右对齐
+Frame	边框线
+Frame round the text, in the line colour and width	文字外框，使用线条颜色和线宽
+Frame width – 0 = no frame	外框宽度 – 0 = 无外框
+Rounded	圆角
+Closed	闭合
+Shape	形状
+Shape of the focus · Perimeter = click its corners like an area (double-click or right-click to finish)	聚焦的形状 · 周边 = 像面积一样单击各角点（双击或右键完成）
+Perimeter	周长
+Mode	模式
+Highlight = see-through box in the fill colour · Spotlight, Grayscale, Magnify, Pixelate · Cut-out tool (X) cuts holes in a focus	高亮 = 填充颜色的半透明框 · 聚光灯、灰度、放大、马赛克 · 扣除工具 (X) 可在聚焦中开洞
+Inside	内部
+Outside	外部
+Gray or pixelate the marked area itself (inside) or everything around it (outside)	将标记区域本身（内部）或其周围全部（外部）变灰或打马赛克
+Draw the cut-out inside an area (M), a polygon (P) or a focus (H)	请在面积 (M)、多边形 (P) 或聚焦 (H) 内绘制扣除区域
+Cut out of the focus (right-click → Remove cut-outs to undo all)	已从聚焦中扣除（右键 → 移除扣除区域 可全部还原）
+Add a cut-out	添加扣除区域
+Strength	强度
+Strength: how much to magnify, or how big the pixel blocks are	强度：放大倍数，或马赛克块的大小
+Show	显示
+What the label shows	标签显示的内容
+Diameter	直径
+Radius	半径
+Diameter + Arc length	直径 + 弧长
+Radius + Arc length	半径 + 弧长
+Arc length	弧长
+All	全部
+Start at	起始
+First number (or letter) of this marker series	此标记系列的起始数字（或字母）
+Reverse	倒序
+Count down: Z, Y, X … A for letters, 10, 9, 8 … 1 for numbers	倒数：字母为 Z、Y、X … A，数字为 10、9、8 … 1
+Date	日期
+No date	无日期
+Date line on the stamp (keeps the stamp's own date, just changes how it is written)	图章上的日期行（保留图章原有日期，只改变写法）
+Custom	自定义
+Start	起点
+End	终点
+Scale	比例
+Measurements & counts	测量与计数
+Texts	文字
+Unit	单位
+Decimals	小数位
+Round	四舍五入
+Ceil	向上
+Floor	向下
+Round every value up (ceiling) at the chosen decimals	所有数值按所选小数位向上取整
+Round every value down (floor) at the chosen decimals	所有数值按所选小数位向下取整
+Keep this scale for new captures	新截图沿用此比例
+Scale: not set (pixels)	比例：未设置（像素）
+Value	数值
+Label / extra	标签 / 附加
+Count	计数
+Drag to make the panel wider or narrower · double-click = normal width	拖动可调整面板宽度 · 双击 = 默认宽度
+SnapMeasure settings	SnapMeasure 设置
+General	常规
+Output	输出
+OK	确定
+Cancel	取消
+Capture keys – click a box and press the keys you want. Delete or Backspace clears it.	截图快捷键 – 单击输入框，然后按下所需按键。Delete 或 Backspace 清除。
+Key	按键
+Also	备用
+Default keys	默认按键
+Tool icon size	工具图标大小
+Small (16 px)	小 (16 px)
+Medium (20 px)	中 (20 px)
+Large (24 px)	大 (24 px)
+Editor: start with "Keep inside" locked (Ctrl+L switches it in the editor)	编辑器：启动时锁定“限制在内”（在编辑器中按 Ctrl+L 切换）
+Language	语言
+After a capture (PrtSc, Ctrl+Shift+1 …)	截图后（PrtSc、Ctrl+Shift+1 …）
+When the editor opens, also copy the capture to the clipboard	打开编辑器时，同时将截图复制到剪贴板
+Capture the mouse pointer	截取鼠标指针
+Play a camera sound	播放快门声
+Show a notification when a capture is copied or saved	复制或保存截图时显示通知
+Show the magnifier while picking an area	选取区域时显示放大镜
+milliseconds to wait before capturing (lets menus close)	截图前等待的毫秒数（让菜单先关闭）
+Save folder	保存文件夹
+File name	文件名
+Example	示例
+Image format	图片格式
+JPEG quality	JPEG 质量
+PNG – best quality, keeps transparency	PNG – 质量最佳，保留透明
+JPG – smaller files	JPG – 文件较小
+BMP – uncompressed	BMP – 未压缩
+GIF – 256 colours	GIF – 256 色
+TIFF – lossless, for print / archives	TIFF – 无损，适合打印 / 存档
+PDF – one page, for documents	PDF – 单页，适合文档
+ICO – Windows icon (max 256 px)	ICO – Windows 图标（最大 256 px）
+Ctrl+S also saves an editable .snapm project next to the picture	按 Ctrl+S 时，同时在图片旁保存可编辑的 .snapm 项目
+Copy the file path to the clipboard after saving	保存后将文件路径复制到剪贴板
+Show .snapm projects with their picture in File Explorer (thumbnails and preview pane)	在文件资源管理器中显示 .snapm 项目的图片（缩略图和预览窗格）
+Also in the preview pane (Alt+P), and for projects from other PCs – Windows asks for administrator approval once	也在预览窗格 (Alt+P) 中显示，并支持来自其他电脑的项目 – Windows 会请求一次管理员批准
+Check for updates	检查更新
+Report a problem or ask for a feature	报告问题或提出功能建议
+Microsoft Store	Microsoft Store
+Portable screenshot, measuring & quantity takeoff tool	便携式截图、测量与工程量统计工具
+Installed from the Microsoft Store – updates arrive through the Store.	从 Microsoft Store 安装 – 通过商店更新。
+SnapMeasure in the Microsoft Store: signed, and it updates itself	Microsoft Store 中的 SnapMeasure：已签名，并会自动更新
+Checking GitHub…	正在检查 GitHub…
+Countdown reached 1 – the start number was raised to	倒数已到 1 – 起始数字已提高到
+Letters ran past A – starting again at Z	字母已超过 A – 从 Z 重新开始
+Drawing scales	图纸比例
+Set the scale from the drawing (1:50 on A1 …), or use a saved scale	按图纸设置比例（A1 上 1:50 …），或使用已保存的比例
+More colours – click = line colour (Alt+L), right-click = fill colour (Alt+F)	更多颜色 – 单击 = 线条颜色 (Alt+L)，右键 = 填充颜色 (Alt+F)
+Colour picker – pick a colour anywhere on screen: click = line colour, right-click = fill colour; the HEX code is copied (Ctrl+Shift+C)	取色器 – 在屏幕任意位置取色：单击 = 线条颜色，右键 = 填充颜色；HEX 代码会被复制 (Ctrl+Shift+C)
+Click = line · Right-click = fill · Esc	单击 = 线条 · 右键 = 填充 · Esc
+Line colour	线条颜色
+Fill colour	填充颜色
+copied	已复制
+Actual pixels 1:1 – one screen pixel per picture pixel (Ctrl+1)	实际像素 1:1 – 图片一像素对应屏幕一像素 (Ctrl+1)
+Rulers along the top and left edge (Ctrl+R)	顶部和左侧的标尺 (Ctrl+R)
+Actual pixels	实际像素
+More options for this tool (the window is too narrow to show them all)	此工具的更多选项（窗口太窄，无法全部显示）
+SnapMeasure	SnapMeasure
+Save your drawing before closing?	关闭前保存图纸吗？
+Don't save	不保存
+Open in the SnapMeasure editor	在 SnapMeasure 编辑器中打开
+Copy to clipboard	复制到剪贴板
+Copy and save	复制并保存
+Open in Paint	在画图中打开
+Print	打印
+Close (keep nothing)	关闭（不保留）
+After a capture (PrtSc, Ctrl+Shift+1 …, a click on the tray icon):	截图后（PrtSc、Ctrl+Shift+1 …、单击托盘图标）：
+Show a menu to choose what to do with each capture	每次截图后显示菜单，选择如何处理
+In the menu:	菜单中包含：
+Without the menu:	无菜单：
+Open the editor	打开编辑器
+Copy to the clipboard	复制到剪贴板
+Save to the save folder	保存到保存文件夹
+Styles	样式
+Your styles	你的样式
+Remember my styles: new editors start with the colours, line widths, arrowheads, text and font, and marker numbering I used last	记住我的样式：新编辑器使用我上次的颜色、线宽、箭头、文字和字体以及标记编号
+They are saved when you close an editor. Off: every editor starts with SnapMeasure's own styles.	关闭编辑器时保存。关闭此项：每个编辑器都使用 SnapMeasure 自带样式。
+Save current styles	保存当前样式
+Reset to SnapMeasure's styles	恢复 SnapMeasure 自带样式
+Saved. New editors start with these styles.	已保存。新编辑器将使用这些样式。
+Could not save the styles.	无法保存样式。
+Done. New editors start with SnapMeasure's own styles.	完成。新编辑器将使用 SnapMeasure 自带样式。
+Open an editor first: its styles are the ones saved	请先打开一个编辑器：保存的是它的样式
+thanks for using SnapMeasure. Optional: buy me a coffee	感谢使用 SnapMeasure。自愿：请我喝杯咖啡
+Support SnapMeasure	支持 SnapMeasure
+Buy me a coffee	请我喝杯咖啡
+☕ Buy me a coffee — keep SnapMeasure free	☕ 请我喝杯咖啡 — 让 SnapMeasure 保持免费
+Captures:	截图数:
+Closed filled	闭合实心
+Closed blank	闭合空心
+Half closed	半闭合
+Half open	半开放
+Open 30	开放 30
+Oblique	倾斜
+Dot blank	空心圆点
+Box	方框
+Box filled	实心方框
+Datum triangle	基准三角
+Datum triangle filled	实心基准三角
+Blur	模糊
+Font	字体
+Opacity	不透明度
+Reset picture (real size, not rotated)	重置图片（实际大小，不旋转）
+Reset picture	重置图片
+Picture opacity	图片不透明度
+Extend canvas	扩展画布
+Same on all sides	四边相同
+Top	上
+Bottom	下
+Left	左
+Right	右
+White	白色
+Black	黑色
+Transparent	透明
+Like the picture's edge	与图片边缘相同
+Colour	颜色
+Save the capture as	截图另存为
+Saved:	已保存:
+Copied and saved:	已复制并保存:
+Capture copied to the clipboard	截图已复制到剪贴板
+Could not save the capture:	无法保存截图:
+Could not open Paint:	无法打开画图:
+Could not print:	无法打印:
+Size the editor window to fit the capture	按截图大小调整编辑器窗口
+thank you for using SnapMeasure! Optional: buy me a coffee (tray menu → Buy me a coffee)	感谢使用 SnapMeasure！自愿：请我喝杯咖啡（托盘菜单 → 请我喝杯咖啡）
+Zoom in (Ctrl+mouse wheel)	放大（Ctrl+鼠标滚轮）
+Zoom out (Ctrl+mouse wheel)	缩小（Ctrl+鼠标滚轮）
+Extend canvas…	扩展画布…
+Ctrl+Plus = 10 px more room · Ctrl+Minus = 10 px less (never cuts the picture)	Ctrl+加号 = 增加 10 px · Ctrl+减号 = 减少 10 px（不会裁掉图片）
+No added room left – Ctrl+Minus stops at the picture's own edge.	没有可减少的空白 – Ctrl+减号到图片自身边缘为止。
+Colours inverted (Ctrl+Z undoes it)	颜色已反转（Ctrl+Z 撤销）
+Grayscale (Ctrl+G again switches it off)	灰度（再按 Ctrl+G 关闭）
+Grayscale off	灰度已关闭
+Save as…	另存为…
+Crop – drag the part to keep	裁剪 – 拖出要保留的部分
+Mirror left ↔ right	左右翻转
+Flip upside down	上下翻转
+Unpin – back to the editor	取消钉住 – 返回编辑器
+Find	查找
+Replace with	替换为
+Replace	替换
+Replace all	全部替换
+Find and replace	查找和替换
+Case sensitive	区分大小写
+Whole words	全字匹配
+Ignore accents	忽略重音符号
+Include labels and values	包括标签和数值
+Nothing found	未找到
+Replaced 1	已替换 1 处
+Replaced	已替换
+result	个结果
+results	个结果
+Nothing to replace	没有可替换的内容
+Only text you typed can be replaced	只能替换你输入的文字
+or pick a symbol:	或选择符号:
+Add space around the picture (pixels):	在图片四周添加空白（像素）:
+Background	背景
+Enter a positive number, for example 1200	请输入正数，例如 1200
+(smaller in short windows)	（窗口较矮时会变小）
+Language and appearance apply to new windows; the tray menu changes after a restart.	语言和外观对新窗口生效；托盘菜单在重启后更改。
+Same as Windows	与 Windows 相同
+Fill colour changed – Ctrl+Z to undo	填充颜色已更改 – Ctrl+Z 撤销
+Coordinates: first click = origin 0,0 (double-click it to give it other coordinates), then points show X / Y (I)	坐标：第一次单击 = 原点 0,0（双击可设为其他坐标），之后的点显示 X / Y (I)
+Could not fill:	无法填充:
+Nothing to fill there	此处没有可填充的区域
+Filled – change its colour with Fill, or Ctrl+Z to undo	已填充 – 可用“填充”更改颜色，或按 Ctrl+Z 撤销
+Click inside an area, not on a line	请单击区域内部，不要单击线条
+That area is too complicated to fill	该区域过于复杂，无法填充
+Origin coordinates X ; Y in	原点坐标 X ; Y，单位
+Type two numbers: X ; Y	请输入两个数字：X ; Y
+Origin is now X	原点现为 X
+Origin coordinates…	原点坐标…
+Symbol marker: a symbol or short text	符号标记：一个符号或短文字
+More symbols	更多符号
+Cut	剪切
+Paste	粘贴
+Select all	全选
+Insert symbol	插入符号
+Change the symbol…	更改符号…
+Label the letter series…	为字母系列添加标签…
+Label the number series…	为数字系列添加标签…
+Symbol: click where it goes, then type its character.	符号：单击放置位置，然后输入字符。
+Symbol marker (Shift+M) — type any character, like Ø, ±, ★ or a fixed 3. It doesn't count up.	符号标记 (Shift+M) — 输入任意字符，如 Ø、±、★ 或固定的 3。不会递增计数。
+Insert a symbol: Ø ° ± × ≈ ≤ ≥ √ Δ π µ ² ³ ½ … (also on the text's right-click menu)	插入符号：Ø ° ± × ≈ ≤ ≥ √ Δ π µ ² ³ ½ …（文字的右键菜单中也有）
+Click into a text first, then pick a symbol	请先单击进入文字，再选择符号
+Middle	中间
+On the line	线上
+Above	上方
+Below	下方
+Where the value sits: on the dimension line, above it or below it	数值的位置：尺寸线上、上方或下方
+Symbol markers	符号标记
+Replace in the chosen result, then go to the next one	替换所选结果，然后转到下一个
+Replace in every annotation text (one undo step)	替换所有标注文字（一步撤销）
+Windows has no text-recognition language installed.	Windows 未安装文字识别语言。
+to undo	撤销
+Tool	工具
+Captures on this PC. Never sent anywhere.	此电脑上的截图数。绝不会发送到任何地方。
+Appearance	外观
+Light	浅色
+Dark	深色
+Type to find	输入以查找
+Previous (Shift+Enter)	上一个 (Shift+Enter)
+Next (Enter)	下一个 (Enter)
+Match case	区分大小写
+Picture text	图片文字
+Search words inside the picture too (OCR): found and zoomed to, not replaced	同时搜索图片中的文字（OCR）：可查找并缩放定位，但不会替换
+More options	更多选项
+{0} found	找到 {0} 个
+{0} of {1}	{0} / {1}
+Replace with…	替换为…
+Picture	图片
+Select	选择
+Calibrate scale	校准比例
+Length / perimeter	长度 / 周长
+Cut-out	扣除
+Coordinates	坐标
+Symbol marker	符号标记
+Polyline	多段线
+Focus	聚焦
+Note	备注
+Copy text from an area	复制区域内的文字
+Match properties	特性匹配
+Search tools	搜索工具
+Search tools (Ctrl+K)	搜索工具 (Ctrl+K)
+Search tools and commands (Ctrl+K)	搜索工具和命令 (Ctrl+K)
+Find "{0}" in the drawing's text	在图纸文字中查找“{0}”
+Align top	顶部对齐
+Align middle	垂直居中
+Align bottom	底部对齐
+Click inside a closed outline	请单击闭合轮廓内部
+Fill, the paint bucket: click inside an outline drawn with your shapes and lines to fill it – small gaps are closed; lines in the picture don't count (Shift+F)	填充（油漆桶）：单击由你绘制的图形和线条围成的轮廓内部即可填充 – 小缺口会自动闭合；图片中的线条不计 (Shift+F)
+Fill: click inside a closed outline to fill it.	填充：单击闭合轮廓内部进行填充。
+Rounding	取整方式
+Drag an area or click a window  ·  Esc = cancel	拖出区域或单击窗口  ·  Esc = 取消
+Picked colour	已取颜色
+{0} item(s) in this project could not be read and are not shown.	此项目中有 {0} 项无法读取，未显示。
+The file has not been changed. Ctrl+S will ask for a new name.	文件未更改。按 Ctrl+S 时会要求输入新名称。
+The new version was kept here:	新版本保存在此处:
+Text pasted – drag to move, double-click to edit	文字已粘贴 – 拖动可移动，双击可编辑
+Picture pasted – drag to move, corners to scale (Shift = keep shape)	图片已粘贴 – 拖动可移动，拖角点可缩放（Shift = 保持比例）
+The clipboard has nothing to paste	剪贴板中没有可粘贴的内容
+Scrolling capture stopped here to save memory.	为节省内存，滚动截图在此停止。
+Preview pane: open Settings → Output and click the update link to make it safer.	预览窗格：请打开“设置 → 输出”，单击更新链接以提高安全性。
+The preview pane uses an older copy of SnapMeasure – update it (administrator approval)	预览窗格使用的是旧版 SnapMeasure – 更新（需管理员批准）
+Ctrl+Plus adds canvas in this colour	Ctrl+加号以此颜色扩展画布
+Symbol markers need 1 to 12 characters – left unchanged	符号标记需要 1 到 12 个字符 – 未更改
+Calibrate: red marker = real length…	校准：红色标记 = 实际长度…
+Set scale (1 px = …)…	设置比例 (1 px = …)…
+Reset to pixels	恢复为像素
+Horizontal (0°)	水平 (0°)
+Vertical (90°)	垂直 (90°)
+Rotate 90°	旋转 90°
+Set angle…	设置角度…
+Length 300 px	长度 300 px
+Length 600 px	长度 600 px
+Length 1000 px	长度 1000 px
+Length 1600 px	长度 1600 px
+New protractor	新建量角器
+New ruler	新建标尺
+Close  (Esc)	关闭  (Esc)
+Reset arms (0° / 45°)	重置两臂 (0° / 45°)
+Base arm horizontal	基准臂水平
+Swap arms	交换两臂
+Small	小
+Medium	中
+Large	大
+Calibrate ruler	校准标尺
+Drag the red marker to the other end of a known length first.	请先将红色标记拖到已知长度的另一端。
+The line you drew	你画的线
+The distance from the red circle to the red marker	从红色圆圈到红色标记的距离
+{0} is {1} pixels long.\nWhat is its real length?	{0}长 {1} 像素。\n实际长度是多少？
+1 screen pixel = how many {0}?  (e.g. 0.5)	1 个屏幕像素 = 多少 {0}？（例如 0.5）
+Ruler angle in degrees (counter-clockwise from horizontal)	标尺角度（度，从水平方向逆时针）
+inside	内侧
+other side	另一侧
+Close enough for a coffee?	近到可以喝杯咖啡吗？
+Yes, on Ko-fi	好的，去 Ko-fi
+YOU	你
+{0} km	{0} km
+Rev	修订
+Print Screen is taken by another app	Print Screen 已被其他应用占用
+SnapMeasure captures with {0}. If it is Snipping Tool, click here to open the Windows setting.	SnapMeasure 使用 {0} 截图。如果是截图工具占用，请单击此处打开 Windows 设置。
+a click on this icon	单击此图标
+In Windows Settings, turn off “Use the Print screen key to open screen capture”.	请在 Windows 设置中关闭“使用 Print Screen 键打开屏幕截图”。
+Print Screen is taken by another app. Snipping Tool? Click here.	Print Screen 已被其他应用占用。是截图工具吗？单击此处。
+Opens Windows Settings. Turn off “Use the Print screen key to open screen capture”. SnapMeasure also captures with {0}.	打开 Windows 设置。请关闭“使用 Print Screen 键打开屏幕截图”。SnapMeasure 也可用 {0} 截图。
+Hide	隐藏
+A pixelate or other focus effect could not be drawn, so the picture was not saved or copied.	无法绘制马赛克或其他聚焦效果，因此图片未保存或复制。
+1 pixel =	1 像素 =
+nr	个
+Scale:	比例:
+{0} capture	{0} 张截图
+{0} captures	{0} 张截图
+(none)	（无）
+Show the capture count in the editor's status bar	在编辑器状态栏显示截图数
+Made by {0}  ·  free and open source (MIT licence)	作者：{0}  ·  免费开源（MIT 许可证）
+Paste here	粘贴到此处
+Paste picture here	将图片粘贴到此处
+Duplicate	创建副本
+Delete	删除
+Bring to front	置于顶层
+Bring forward	上移一层
+Send backward	下移一层
+Send to back	置于底层
+Start head	起点线端
+End head	终点线端
+Flip	翻转
+Label…	标签…
+Edit note…	编辑备注…
+Edit stamp text…	编辑图章文字…
+double-click	双击
+Make this point the origin (0,0)	将此点设为原点 (0,0)
+Add a cut-out (opening)	添加扣除区域（洞口）
+Add a cut-out (hollow section)	添加扣除区域（空心截面）
+Remove cut-outs	移除扣除区域
+Remove crop	取消裁剪
+Clear guides	清除参考线
+Clear all guides	清除所有参考线
+Hide rulers	隐藏标尺
+Drawing scale   1 :	图纸比例   1 :
+Units	单位
+PDF page (exact – SnapMeasure knows the paper size)	PDF 页面（精确 – SnapMeasure 已知纸张大小）
+Picture resolution	图片分辨率
+The picture shows the whole sheet width of	图片宽度对应整张图纸：
+landscape	横向
+portrait	纵向
+1:{0}  →  1 pixel = {1} {2}   (picture width = {3} {2})	1:{0}  →  1 像素 = {1} {2}   （图片宽度 = {3} {2}）
+Saved scales	已保存的比例
+Use	使用
+Save current scale as…	将当前比例另存为…
+Size	大小
+Width × height	宽 × 高
+Screen size	屏幕大小
+A4 portrait	A4 纵向
+A4 landscape	A4 横向
+Cream	米色
+Light gray	浅灰
+Grid paper	网格纸
+Graph paper (green)	坐标纸（绿色）
+Dot grid	点阵
+Isometric grid	等轴测网格
+Lined paper	横线纸
+Blueprint	蓝图
+Dark grid	深色网格
+{0} shapes selected. Drag to move, Del to delete.	已选中 {0} 个图形。拖动可移动，Del 删除。
+drag from corner to corner.	从一角拖到另一角。
+release to finish.	松开完成。
+press at the start point.	在起点按下。
+release at the end point.	在终点松开。
+Then type the real length.	然后输入实际长度。
+click the first point.	单击第一个点。
+click the next point. Double-click to finish.	单击下一个点。双击完成。
+click the start.	单击起点。
+click a point on the curve.	单击曲线上的一点。
+click the end.	单击终点。
+drag a point to change it. Right-click for line ends.	拖动端点可修改。右键单击可选择线端样式。
+drag the yellow knob to move the line. Double-click to label.	拖动黄色手柄可移动线。双击添加标签。
+drag a point to change it. Double-click to label.	拖动端点可修改。双击添加标签。
+double-click to edit. Handles resize the box.	双击可编辑。拖动手柄可调整大小。
+double-click to edit the text.	双击可编辑文字。
+drag the yellow knob to move the callout.	拖动黄色手柄可移动引注。
+handles resize it.	拖动手柄可调整大小。
+drag the point. Right-click to make it the origin.	拖动该点。右键单击可设为原点。
+drag it: every coordinate updates. Double-click to give it other coordinates.	拖动它：所有坐标随之更新。双击可设为其他坐标。
+double-click to change its character.	双击可更改字符。
+double-click to name what this series counts.	双击可为此系列的计数对象命名。
+drag to move it, or press Delete to remove it.	拖动可移动，按 Delete 可移除。
+drag a corner to stretch it, hold Shift to keep its proportions.	拖动角点可拉伸，按住 Shift 保持比例。
+drag to move it. Del to delete.	拖动可移动。Del 删除。
+Typing. Esc or click outside = done.	正在输入。按 Esc 或单击外部 = 完成。
+Match properties: click shapes to give them the look. Esc or right-click = done.	特性匹配：单击图形套用外观。Esc 或右键 = 完成。
+Zoom to area: drag a box. Esc = cancel.	缩放到区域：拖出方框。Esc = 取消。
+Line: drag from start to end. Shift = 15° steps.	直线：从起点拖到终点。Shift = 15° 步进。
+Arrow: drag from start to end. Shift = 15° steps.	箭头：从起点拖到终点。Shift = 15° 步进。
+Dimension: drag from one point to the other.	尺寸标注：从一点拖到另一点。
+Calibrate: draw over a known length, then type its size.	校准：沿已知长度画线，然后输入其尺寸。
+Angle: click arm, corner, arm.	角度：依次单击边、顶点、边。
+Arc: click start, a point on the arc, end.	圆弧：依次单击起点、弧上一点、终点。
+Radius: click 3 points on the curve.	半径：单击曲线上的 3 个点。
+Coordinates: click the origin first, then the points.	坐标：先单击原点，再单击各点。
+Coordinates: click a point.	坐标：单击一个点。
+Freehand: release to finish.	手绘：松开完成。
+Highlighter: release to finish.	荧光笔：松开完成。
+Text: release, then type.	文字：松开后输入。
+Copy text	复制文字
+Capture – your keys, set in Settings → General	截图 – 你的按键，在“设置 → 常规”中设置
+(no key)	（无按键）
+finish a scrolling capture	结束滚动截图
+Not available (used by another app):	不可用（被其他应用占用）:
+Edit	编辑
+View and save	查看和保存
+calibrate the scale	校准比例
+dimension	尺寸标注
+path length  /  perimeter	路径长度  /  周长
+area	面积
+cut-out: an opening, or a hollow in a polygon	扣除：洞口，或多边形中的空心部分
+angle (Shift = 45° steps)	角度（Shift = 45° 步进）
+radius / diameter / arc length	半径 / 直径 / 弧长
+coordinates	坐标
+Double-click	双击
+number markers  /  letter markers	数字标记  /  字母标记
+symbol marker (any character, doesn't count up)	符号标记（任意字符，不递增计数）
+arrow  /  line	箭头  /  直线
+polyline	多段线
+arc	圆弧
+freehand	手绘
+rectangle  /  ellipse	矩形  /  椭圆
+polygon	多边形
+revision cloud	修订云线
+focus: highlight, spotlight, gray, magnify	聚焦：高亮、聚光灯、灰度、放大
+pixelate	马赛克
+highlighter pen	荧光笔
+text	文字
+speech bubble	对话气泡
+stamp	图章
+fill a closed area (paint bucket)	填充闭合区域（油漆桶）
+note (not printed)	备注（不打印）
+copy text from an area (OCR)	复制区域内的文字（OCR）
+crop (Delete = remove the crop)	裁剪（Delete = 取消裁剪）
+extend / shrink the added room by 10 px a side	每侧增加 / 减少 10 px 空白
+invert colours / grayscale	反转颜色 / 灰度
+find / replace text, labels and tools	查找 / 替换文字、标签和工具
+select all	全选
+copy, cut, paste shapes	复制、剪切、粘贴图形
+duplicate	创建副本
+forward / backward (+Shift = front / back)	上移 / 下移一层（+Shift = 顶层 / 底层）
+match properties	特性匹配
+line colour (Alt+Shift = fill colour)	线条颜色（Alt+Shift = 填充颜色）
+line / fill colour picker	线条 / 填充颜色选择
+pick a colour from the screen	从屏幕取色
+fit and centre	适合窗口并居中
+zoom to area (drag a box)	缩放到区域（拖出方框）
+zoom	缩放
+pan (or the middle mouse button)	平移（或按住鼠标中键）
+15° steps, squares and circles	15° 步进、正方形和圆
+no snapping	不捕捉
+rulers	标尺
+scale panel	比例面板
+keep inside the picture (lock)	限制在图片内（锁定）
+save the picture (and the .snapm)	保存图片（和 .snapm）
+save as	另存为
+pin to the screen	钉在屏幕上
+in a pin: rotate, mirror, flip, crop	在钉住的图片中：旋转、左右翻转、上下翻转、裁剪
+Settings file:	设置文件:
+Don't show this again	不再显示
+Optional. Nothing in SnapMeasure is locked.	自愿。SnapMeasure 的所有功能均不受限制。
+Highlight = see-through box in the fill colour · Spotlight, Grayscale, Magnify, Pixelate, Blur · Cut-out tool (X) cuts holes in a focus	高亮 = 填充颜色的半透明框 · 聚光灯、灰度、放大、马赛克、模糊 · 扣除工具 (X) 可在聚焦中开洞
+About SnapMeasure – https://github.com/sARATH-3D/SnapMeasure	关于 SnapMeasure – https://github.com/sARATH-3D/SnapMeasure
+Calibrate	校准
+Counter	计数
+Letter	字母
+Coord	坐标
+Symbol	符号
+Text markup (drag over a line of text)	文字标记（在一行文字上拖动）
+Perimeter (closed)	周长（闭合）
+Area with cut-outs	带扣除的面积
+Origin 0,0	原点 0,0
+Endpoint	端点
+Midpoint	中点
+Nearest	最近点
+Perpendicular	垂足
+Quadrant	象限点
+Tangent	切点
+Intersection	交点
+To the line:	到直线:
+Align markers level	标记水平对齐
+Align markers upright	标记垂直对齐
+Space markers evenly	标记等距分布
+Check calibration…	检查校准…
+Real length of this line ({0})	此线的实际长度 ({0})
+Calibration check	校准检查
+Recent files	最近的文件
+Reopen closed drawing	重新打开已关闭的图纸
+Open an image, PDF page or .snapm project (Ctrl+O) · ▾ = recent files	打开图片、PDF 页面或 .snapm 项目 (Ctrl+O) · ▾ = 最近的文件
+The file is no longer there:	文件已不存在:
+Could not open the drawing:	无法打开图纸:
+A newer, unfinished save of {0} was found ({1}). Which one do you want to open?	发现 {0} 有一个较新但未完成的保存 ({1})。要打开哪一个？
+Newer copy	较新的副本
+Saved file	已保存的文件
+The unfinished copy could not be read, so the saved file is opened.	无法读取未完成的副本，因此打开已保存的文件。
+Name for this drawing	此图纸的名称
+Ask for a name when saving a drawing the first time (Ctrl+S)	首次保存图纸时询问名称 (Ctrl+S)
+Remember recent files and keep the last 5 closed drawings	记住最近的文件，并保留最近关闭的 5 张图纸
+Clear recent files and closed drawings	清除最近的文件和已关闭的图纸
+Forget the recent files and delete the kept copies of closed drawings?	要清除最近的文件记录，并删除已关闭图纸的保留副本吗？
+SnapMeasure hit an unexpected problem and has to close:	SnapMeasure 遇到意外问题，必须关闭:
+Details:	详细信息:
+Something went wrong, but your work is still open:	出现了问题，但你的工作仍处于打开状态:
+Save your work (Ctrl+S). Details were written to:	请保存你的工作 (Ctrl+S)。详细信息已写入:
+SnapMeasure – unexpected error	SnapMeasure – 意外错误
+SnapMeasure is already running.	SnapMeasure 已在运行。
+Look for its icon in the system tray (bottom-right, maybe under the ^ arrow), or press Print Screen.	请在系统托盘（右下角，可能在 ^ 箭头下）中查找其图标，或按 Print Screen。
+Capture failed:	截图失败:
+Could not read the clipboard:	无法读取剪贴板:
+Could not open {0}:	无法打开 {0}:
+The clipboard is busy (another program has it open). Try again.	剪贴板正忙（被其他程序占用）。请重试。
+{0} is set for both "{1}" and "{2}".	{0} 同时用于“{1}”和“{2}”。
+Give each capture its own keys.	请为每种截图设置不同的按键。
+Placeholders you can use in the file name:	文件名中可使用的占位符:
+${capturetime:yyyy-MM-dd HH_mm_ss}   date and time in any format	${capturetime:yyyy-MM-dd HH_mm_ss}   任意格式的日期和时间
+${date}   e.g. 2026-11-18	${date}   例如 2026-11-18
+${time}   e.g. 14-05-33	${time}   例如 14-05-33
+${title}   the window or capture name	${title}   窗口或截图名称
+${n}   running number 001, 002 … (${n:D4} = 0001)	${n}   流水号 001、002 …（${n:D4} = 0001）
+Characters that aren't allowed in file names become _ .	文件名中不允许的字符会变为 _ 。
+File name pattern	文件名格式
+Choose a folder that exists or can be created.	请选择已存在或可以创建的文件夹。
+Type the scale, e.g. 50 for 1:50	请输入比例，例如 1:50 输入 50
+Set a scale first (calibrate, or pick a drawing scale above and press OK).	请先设置比例（校准，或在上方选择图纸比例并按“确定”）。
+Origin moved – all coordinates now count from this point	原点已移动 – 所有坐标现在从此点算起
+Origin 0,0 placed – now click the points you want coordinates for (Y counts upwards, like CAD)	原点 0,0 已放置 – 现在单击需要坐标的点（Y 向上为正，与 CAD 相同）
+Can't read that number – type it like 1200 or 12.5	无法识别该数字 – 请按 1200 或 12.5 的格式输入
+Can't read that size – type it like 1200x800 or 1200	无法识别该尺寸 – 请按 1200x800 或 1200 的格式输入
+Could not read the picture's text:	无法读取图片中的文字:
+Add one in Settings → Time & language → Language & region (e.g. English with “Optical character recognition”).	请在“设置 → 时间和语言 → 语言和区域”中添加（例如带“光学字符识别”的中文）。
+Could not save:	无法保存:
+Open the download page?	打开下载页面吗？
+Couldn't open the browser:	无法打开浏览器:
+SnapMeasure {0} is available.	SnapMeasure {0} 已发布。
+Couldn't read the latest version from GitHub.	无法从 GitHub 读取最新版本。
+You have the latest version ({0}).	你使用的是最新版本 ({0})。
+Couldn't reach GitHub:	无法连接 GitHub:
+The cut-out must stay inside the area – it was not added	扣除区域必须在面积内 – 未添加
+The cut-out overlaps another one – it was not added	扣除区域与另一个重叠 – 未添加
+check cut-outs	请检查扣除区域
+Snap to points and lines (F3)	捕捉到点和线 (F3)
+Ortho: level or upright lines, Shift flips it (F8)	正交：水平或垂直线，按 Shift 切换 (F8)
+Snap on (F3)	捕捉已开启 (F3)
+Snap off (F3)	捕捉已关闭 (F3)
+Ortho on (F8)	正交已开启 (F8)
+Ortho off (F8)	正交已关闭 (F8)
+Dynamic input	动态输入
+Dynamic input: length, angle and hints at the pointer (F12)	动态输入：在指针处显示长度、角度和提示 (F12)
+Dynamic input on (F12)	动态输入已开启 (F12)
+Dynamic input off (F12)	动态输入已关闭 (F12)
+dynamic input on / off	动态输入 开 / 关
+snap on / off	捕捉 开 / 关
+ortho on / off	正交 开 / 关
+Add node here	在此添加节点
+Remove node	移除节点
+Measured:	测量值:
+Real:	实际值:
+Difference:	差值:
+drag a corner. Right-click a corner or edge to remove or add one. Double-click to label.	拖动角点。右键单击角点或边可移除或添加。双击添加标签。
+drag a corner. Right-click a corner or edge to remove or add one.	拖动角点。右键单击角点或边可移除或添加。
+click = window	单击 = 窗口
+Show Z only (elevation)	仅显示 Z（标高）
+Show X and Y	显示 X 和 Y
+Z value of the origin…	原点的 Z 值…
+Z value of the origin in	原点的 Z 值，单位
+Type one number	请输入一个数字
+Level is now Z	标高现为 Z
+Level	标高
+Elevation: points show Z only. Double-click the origin to set its Z value.	标高：各点仅显示 Z。双击原点可设置其 Z 值。
+Points show X and Y again	各点重新显示 X 和 Y
+Select similar	选择类似对象
+Text only	仅文字
+drag a corner. Double-click a side to add one, the value box to label. Right-click to remove one.	拖动角点。双击边可添加角点，双击数值框可添加标签。右键单击可移除。
+value box: label  ·  side: add a node	数值框：标签  ·  边：添加节点
+Open in editor	在编辑器中打开
+Undo crop	撤销裁剪
+Rotate / mirror	旋转 / 翻转
+Rotate 180°	旋转 180°
+Drag the part to keep · Esc = cancel	拖出要保留的部分 · Esc = 取消
+Scrolling…  move the mouse to pause, Esc or Stop to finish	正在滚动…  移动鼠标可暂停，按 Esc 或“停止”结束
+Paused – Stop to finish, or point back at the page to go on	已暂停 – 按“停止”结束，或将指针移回页面继续
+■  Stop	■  停止
+{0} would block typing – add Ctrl or Alt, or use PrtSc / F-keys.	{0} 会影响打字 – 请加上 Ctrl 或 Alt，或使用 PrtSc / F 键。
+Windows has no text-recognition language installed (Settings → Time & language → Language).	Windows 未安装文字识别语言（设置 → 时间和语言 → 语言）。
+No text found in that area.	该区域内未找到文字。
+Text copied:	已复制文字:
+Windows did not answer in time.	Windows 未及时响应。
+Stopped waiting for Windows.	已停止等待 Windows。
+Waiting for Windows… press Esc to stop waiting.	正在等待 Windows… 按 Esc 停止等待。
+The Windows component reported:	Windows 组件报告:
+The rendered page is too large.	渲染的页面过大。
+Windows could not open this PDF (it may be password-protected or damaged).	Windows 无法打开此 PDF（可能有密码保护或已损坏）。
+The PDF has {0} page(s).	该 PDF 有 {0} 页。
+(Shift = 15° steps)	（Shift = 15° 步进）
+Click a point on the curve, then its end	单击曲线上的一点，然后单击终点
+Arc {0} · click the end to finish	圆弧 {0} · 单击终点完成
+Points in a straight line – move the middle point	三点在一条直线上 – 请移动中间的点
+Arm	边
+Click the vertex, then the end of the second arm	单击顶点，然后单击第二条边的端点
+Click to finish · Shift = 45° steps	单击完成 · Shift = 45° 步进
+Segment	线段
+Total	合计
+Double-click / Enter = finish · Backspace = undo point	双击 / Enter = 完成 · Backspace = 撤销一点
+Release to copy the text inside	松开即可复制其中的文字
+Letter markers count… (e.g. Blind panel)	字母标记的计数对象…（例如 盲板）
+Number markers count… (e.g. Blind panel)	数字标记的计数对象…（例如 盲板）
+Point label (e.g. Bracket B3)	点标签（例如 支架 B3）
+Area label (e.g. Spandrel L01)	面积标签（例如 层间板 L01）
+Length label (e.g. Sealant run)	长度标签（例如 密封胶）
+Perimeter label (e.g. Gasket W12)	周长标签（例如 胶条 W12）
+Angle label (e.g. Roof pitch)	角度标签（例如 屋面坡度）
+Radius label (e.g. Curved mullion)	半径标签（例如 弧形竖梃）
+The image is too large ({0} × {1} px).	图片过大 ({0} × {1} px)。
+Not a SnapMeasure project file.	不是 SnapMeasure 项目文件。
+The project has no image.	该项目没有图片。
+The PDF has no pages.	该 PDF 没有页面。
+Windows did not allow the change:	Windows 不允许此更改:
+Your organisation starts SnapMeasure with Windows; it can't be switched off here.	你的组织设置了 SnapMeasure 随 Windows 启动，无法在此处关闭。
+Your organisation does not allow apps to start with Windows on this PC.	你的组织不允许应用在此电脑上随 Windows 启动。
+Starting with Windows was switched off in Windows Settings, so only Settings can switch it back on.	随 Windows 启动已在 Windows 设置中关闭，只能在设置中重新开启。
+Settings → Apps → Startup will open now: turn SnapMeasure on there.	即将打开“设置 → 应用 → 启动”：请在那里开启 SnapMeasure。
+Magnifier	放大镜
+Magnifier at the pointer while placing points (Polyline, Area, Dimension, Polygon, Rectangle …)	放置点时在指针处显示放大镜（多段线、面积、尺寸标注、多边形、矩形 …）
+Magnifier on	放大镜已开启
+Magnifier off	放大镜已关闭
+Lock shape	锁定图形
+Unlock shape	解锁图形
+Hide all shapes	隐藏所有图形
+Show all shapes	显示所有图形
+Locked shapes cannot be deleted – unlock them first	锁定的图形无法删除 – 请先解锁
+Locked – it cannot be moved, resized or deleted	已锁定 – 无法移动、调整大小或删除
+Unlocked	已解锁
+All shapes hidden (view only) – press Ctrl+Shift+H to show them	所有图形已隐藏（仅影响显示）– 按 Ctrl+Shift+H 显示
+Shapes shown	图形已显示
+Scale…	缩放…
+Nothing here can be scaled	此处没有可缩放的内容
+Scale (%) – 50 = half, 200 = twice as big	缩放 (%) – 50 = 一半，200 = 两倍
+Enter a number from 1 to 10000, for example 150	请输入 1 到 10000 之间的数字，例如 150
+Offset…	偏移…
+Offset distance ({0}) – negative = inside	偏移距离 ({0}) – 负数 = 向内
+Offset distance ({0}) – negative = other side	偏移距离 ({0}) – 负数 = 另一侧
+Enter a number that is not zero, for example 150	请输入非零数字，例如 150
+This shape cannot be offset	此图形无法偏移
+Too far inside – the shape would vanish	向内偏移过大 – 图形会消失
+Subtract inner shapes	减去内部图形
+Select an area, polygon or focus, and closed shapes inside it	请选择一个面积、多边形或聚焦，以及其内部的闭合图形
+Subtracted – the inner shapes are now openings (Ctrl+Z undoes it)	已减去 – 内部图形现为洞口（Ctrl+Z 撤销）
+Chain dimensions (each starts where the last ended)	连续标注（每个从上一个的终点开始）
+Chain on – each dimension starts where the last one ended (Esc ends the chain)	连续标注已开启 – 每个标注从上一个的终点开始（Esc 结束）
+Chain off	连续标注已关闭
+Correct perspective…	透视校正…
+Click the 4 corners of a rectangle: top-left, top-right, bottom-right, bottom-left (Esc cancels)	依次单击矩形的 4 个角：左上、右上、右下、左下（Esc 取消）
+Makes a slanted photo flat, then sets the scale from the real size of a rectangle in it	将倾斜的照片校正为正视图，再按其中矩形的实际尺寸设置比例
+Real size of that rectangle: width x height, e.g. 900 x 2100 mm	该矩形的实际尺寸：宽 x 高，例如 900 x 2100 mm
+Perspective correction cancelled	透视校正已取消
+Click the corners clockwise: top-left, top-right, bottom-right, bottom-left (lines must not cross)	请按顺时针单击各角：左上、右上、右下、左下（线条不能交叉）
+Perspective corrected – the scale is set from the size you typed (Ctrl+Z undoes it)	透视已校正 – 比例已按你输入的尺寸设置（Ctrl+Z 撤销）
+Enter the width and height, for example 900 x 2100 mm (units: mm, cm, m, in, ft)	请输入宽和高，例如 900 x 2100 mm（单位：mm、cm、m、in、ft）
+{0} shape(s) too far outside the rectangle were removed.	已移除 {0} 个离矩形过远的图形。
+{0} opening(s) do not fit the copy and were left out	有 {0} 个洞口不适合副本，已省略
+The inner shape has openings of its own – remove them first (right-click → Remove cut-outs)	内部图形自身带有洞口 – 请先移除（右键 → 移除扣除区域）
+Isolate	隔离
+Only the selected shapes are shown (view only) – press Ctrl+Shift+H to show all	仅显示所选图形（仅影响显示）– 按 Ctrl+Shift+H 全部显示
+Close shape	闭合图形
+Hide shapes	隐藏图形
+Isolate shapes	隔离图形
+Selected shapes hidden (view only) – press Ctrl+Shift+H to show all	所选图形已隐藏（仅影响显示）– 按 Ctrl+Shift+H 全部显示
+Align parallel to…	平行对齐到…
+Align: click the line or side to follow. Shift+click = also move onto it. Esc cancels.	对齐：单击要参照的直线或边。Shift+单击 = 同时移到其上。Esc 取消。
+Click a straight line or side of another shape (Esc cancels)	请单击另一图形的直线或直边（Esc 取消）
+Already lined up	已经对齐
+A flat line cannot be closed – it needs three points that go round an area	直线无法闭合 – 需要能围成区域的三个点
+{0} was saved by another window or program since you opened it here. Overwrite those changes?	{0} 在此处打开后已被其他窗口或程序保存。要覆盖那些更改吗？
+Overwrite	覆盖
+outline crosses itself	轮廓自相交
+Arrange	排列
+
+Festivals	节日
+Festive icon	节日图标
+On festival days from around the world, SnapMeasure's icon beside the clock and in its windows gets a small decoration. Your captures and files never change.	在世界各地的节日里，时钟旁和窗口中的 SnapMeasure 图标会加上小装饰。你的截图和文件不会有任何变化。
+Do you know?	你知道吗？
+Today: {0}	今天：{0}
+Next: {0} ({1})	下一个：{0}（{1}）
+New Year	元旦
+Lunar New Year	春节
+Holi	洒红节
+Nowruz	诺鲁孜节
+Eid al-Fitr	开斋节
+Easter	复活节
+Songkran	宋干节
+Vesak	卫塞节
+Eid al-Adha	宰牲节
+Mid-Autumn Festival / Chuseok	中秋节 / 韩国秋夕
+Diwali	排灯节
+Day of the Dead	亡灵节
+Hanukkah	光明节
+Christmas	圣诞节
+Three Kings Day	三王节
+Pongal	庞格尔节
+Timkat	主显节（提姆卡特）
+Carnival	狂欢节
+St Patrick's Day	圣帕特里克节
+Dragon Boat Festival	端午节
+Midsummer	仲夏节
+Inti Raymi	太阳祭
+Matariki	玛塔里基节
+Tanabata	日本七夕
+Obon	盂兰盆节
+Onam	欧南节
+Ethiopian New Year	埃塞俄比亚新年
+Durga Puja / Navratri	杜尔迦节 / 九夜节
+Halloween	万圣节
+Thanksgiving	感恩节
+Previous festival	上一个节日
+Next festival	下一个节日
+Valentine's Day	情人节
+Passover	逾越节
+Vaisakhi	维萨基节
+Earth Day	世界地球日
+Rosh Hashanah	犹太新年
+Oktoberfest	慕尼黑啤酒节
+Around the world	世界各地
+Spain & Latin America	西班牙和拉丁美洲
+South India, Sri Lanka & Malaysia	南印度、斯里兰卡和马来西亚
+Ethiopia & Eritrea	埃塞俄比亚和厄立特里亚
+East & Southeast Asia	东亚和东南亚
+Brazil, Europe & the Caribbean	巴西、欧洲和加勒比地区
+India & Nepal	印度和尼泊尔
+Ireland & worldwide	爱尔兰及世界各地
+Iran, Central Asia & Kurdish regions	伊朗、中亚和库尔德人地区
+Thailand	泰国
+India, UK & Canada	印度、英国和加拿大
+South & Southeast Asia	南亚和东南亚
+China, Hong Kong & Taiwan	中国内地、香港和台湾
+Sweden & Finland	瑞典和芬兰
+Peru	秘鲁
+New Zealand	新西兰
+Japan	日本
+Kerala, India	印度喀拉拉邦
+Ethiopia	埃塞俄比亚
+Germany & worldwide	德国及世界各地
+China, Korea & Vietnam	中国、韩国和越南
+India, Bangladesh & Nepal	印度、孟加拉国和尼泊尔
+USA, Canada, UK & Ireland	美国、加拿大、英国和爱尔兰
+Mexico	墨西哥
+India, Nepal & worldwide	印度、尼泊尔及世界各地
+USA	美国
+Marks the first day of the calendar year. People welcome midnight with fireworks, music, and good wishes.	公历新年的第一天。人们用烟花、音乐和美好祝愿迎接零点的到来。
+Remembers the three wise men who visited the baby Jesus. Children receive gifts, and families share a ring-shaped festive cake.	纪念前来朝拜圣婴耶稣的三位贤士。孩子们收到礼物，家人分享环形的节日蛋糕。
+A Tamil harvest festival giving thanks to the sun and nature. Families boil freshly harvested rice with milk until it overflows the pot.	泰米尔人感谢太阳和大自然的丰收节。家家户户用牛奶煮新米，直到溢出锅外。
+Celebrates the baptism of Jesus. Crowds gather in white robes for colourful processions, songs, and the blessing of water.	庆祝耶稣受洗。人们身穿白袍，参加多彩的游行，高歌并举行圣水祝福仪式。
+Welcomes the new year on the lunar calendar. Families gather for a feast, watch dragon dances, and give children lucky money.	迎接农历新年。家人团聚吃年夜饭，观看舞龙，给孩子发压岁钱。
+A day to celebrate love, kindness, and friendship. People share handwritten cards, flowers, and sweet treats with people they care about.	庆祝爱、善意与友谊的日子。人们向在乎的人送上手写贺卡、鲜花和甜点。
+A lively festival held right before the quiet weeks leading to Easter. Streets fill with music, dancing, parades, and colourful costumes.	在复活节前的安静斋期到来之前举行的热闹节日。街头满是音乐、舞蹈、游行和多彩的服装。
+The festival of colours that welcomes spring. People celebrate in the streets by throwing bright coloured powder and water.	迎接春天的色彩节。人们在街头互相抛洒鲜艳的彩粉和水来庆祝。
+Honours Ireland's patron saint and Irish heritage. People wear green and gather for parades filled with traditional Irish music.	纪念爱尔兰的守护圣人和爱尔兰传统。人们身穿绿色服装，在传统爱尔兰音乐中参加游行。
+Marks the new year on the first day of spring. Families grow fresh green sprouts and set a festive table together.	在春季第一天庆祝新年。家家户户培育嫩绿的麦苗，一起布置节日餐桌。
+Celebrates the end of Ramadan, the month of fasting. Muslims gather for morning prayers, share sweets, and visit family and friends.	庆祝斋月结束。穆斯林聚在一起做晨礼，分享甜点，走亲访友。
+A Christian festival celebrating the resurrection of Jesus and new life. People gather with family, share a special meal, and paint eggs.	庆祝耶稣复活和新生命的基督教节日。人们与家人团聚，共享特别的一餐，绘制彩蛋。
+A Jewish spring festival celebrating freedom and family history. Loved ones gather for a special evening meal, tell stories, and share flatbread.	庆祝自由和家族历史的犹太春季节日。亲人共进特别的晚餐，讲述故事，分享无酵饼。
+Marks the traditional Thai new year. People pour water over elders' hands as a blessing and splash each other in the streets.	泰国传统新年。人们把水倒在长辈手上以示祝福，并在街头互相泼水。
+The Sikh New Year and spring harvest celebration. Communities come together for colourful parades, music, and free shared meals.	锡克教新年和春季丰收庆典。人们聚在一起，参加多彩的游行，欣赏音乐，共享免费餐食。
+A global day dedicated to caring for nature and our planet. People plant trees, clean up parks, and celebrate the outdoors.	关爱自然与地球的全球性节日。人们植树、清理公园，亲近户外。
+Honours the birth, life, and teachings of the Buddha. People light lanterns, visit temples, and share food with those in need.	纪念佛陀的诞生、生平和教诲。人们点亮灯笼，参拜寺庙，与有需要的人分享食物。
+A traditional summer festival held on the water. Teams race long dragon-headed boats, and people eat sticky rice wrapped in leaves.	在水上举行的传统夏季节日。队伍划着长长的龙舟竞渡，人们吃用叶子包裹的粽子。
+The festival of sacrifice, celebrating generosity and sharing. Families gather for prayers and share meals with neighbours and the poor.	颂扬慷慨与分享的献祭节日。家人聚在一起礼拜，与邻居和贫困者分享食物。
+Celebrates the longest, brightest days of the year. People wear flower crowns, dance around flower-covered poles, and light lakeside bonfires.	庆祝一年中白昼最长、最明亮的日子。人们头戴花环，围着花柱跳舞，在湖边点燃篝火。
+The ancient Inca festival of the sun held in Cusco. Performers fill the city with traditional music, dances, and colourful Andean dress.	在库斯科举行的古老印加太阳节。表演者身穿多彩的安第斯服饰，让传统音乐和舞蹈充满全城。
+The Māori new year, marked by the return of the Matariki stars. Communities gather to remember the past, share food, and look ahead.	毛利新年，以玛塔里基星团（昴星团）重现为标志。人们聚在一起缅怀过去，分享食物，展望未来。
+Japan's summer star festival. People write their wishes on strips of coloured paper and hang them on bamboo branches.	日本的夏季星星节。人们把愿望写在彩色纸条上，挂在竹枝上。
+A summer holiday welcoming back the spirits of ancestors. Families visit graves, light lanterns, and join traditional Bon dances.	迎接祖先灵魂归来的夏季节日。家人扫墓，点亮灯笼，参加传统的盆舞。
+Kerala's annual harvest festival welcoming the legendary King Mahabali. Homes display floral carpets, and families share a grand feast on banana leaves.	喀拉拉邦一年一度的丰收节，迎接传说中的马哈巴利王。人们铺出花毯，全家在香蕉叶上共享盛宴。
+Marks the new year as the rainy season ends and flowers bloom. Children sing songs and hand out bright yellow daisies.	雨季结束、鲜花盛开时迎来的新年。孩子们唱着歌，分发鲜黄的雏菊。
+The Jewish New Year, a time for fresh starts and reflection. Families gather for festive meals and dip apples in honey for a sweet year ahead.	犹太新年，是重新开始和反思的时刻。家人共进节日餐，用苹果蘸蜂蜜，祈愿来年甜蜜。
+Bavaria's famous autumn folk festival in Munich. Visitors enjoy traditional brass music, parades, pretzels, and colourful folk dress.	巴伐利亚在慕尼黑举办的著名秋季民俗节。游客欣赏传统铜管乐、游行和多彩的民族服装，品尝椒盐卷饼。
+A harvest celebration under the autumn full moon. Families reunite to honour their ancestors, light lanterns, and share mooncakes or sweet rice cakes.	秋日满月下的丰收庆典。家人团圆，祭拜祖先，点亮灯笼，分享月饼或甜米糕。
+Honours the goddess Durga and the triumph of good over evil. Cities come alive with decorated shrines, music, and traditional dance.	礼敬杜尔迦女神，庆祝正义战胜邪恶。城市里处处是装饰一新的神龛、音乐和传统舞蹈。
+A playful autumn celebration at the end of October. People carve glowing pumpkin lanterns, and children in costumes collect sweets.	十月底充满趣味的秋季节日。人们雕刻发光的南瓜灯，孩子们盛装打扮讨糖果。
+A warm day to remember loved ones who have passed away. Families build altars with photos, candles, favourite foods, and orange marigolds.	温馨地怀念已故亲人的日子。家人用照片、蜡烛、逝者喜爱的食物和橙色万寿菊布置祭坛。
+The festival of lights, celebrating goodness over darkness. Homes glow with small oil lamps, and families share sweets and fireworks.	庆祝光明战胜黑暗的灯节。家家点亮小油灯，家人分享甜点，燃放烟花。
+A harvest holiday focused on gratitude and family. Loved ones gather around the table to share a traditional meal together.	以感恩和家庭为主题的丰收节日。亲人围坐桌旁，共享传统大餐。
+The eight-day Jewish festival of lights. Each evening, families light one more candle and share warm fried treats.	为期八天的犹太灯节。每晚家人多点燃一支蜡烛，分享热腾腾的油炸点心。
+Celebrates the birth of Jesus and the winter holiday season. Families decorate trees, share a festive meal, and exchange gifts.	庆祝耶稣诞生和冬季假期。家人装饰圣诞树，共享节日大餐，交换礼物。
+Happy New Year!	新年快乐！
+Happy Three Kings Day!	三王节快乐！
+Happy Pongal!	庞格尔节快乐！
+Happy Timkat!	主显节快乐！
+Happy Lunar New Year!	春节快乐！
+Happy Valentine's Day!	情人节快乐！
+Happy Carnival!	狂欢节快乐！
+Happy Holi!	洒红节快乐！
+Happy St Patrick's Day!	圣帕特里克节快乐！
+Happy Nowruz!	诺鲁孜节快乐！
+Eid Mubarak!	尔德·穆巴拉克！
+Happy Easter!	复活节快乐！
+Happy Passover!	逾越节快乐！
+Happy Songkran!	宋干节快乐！
+Happy Vaisakhi!	维萨基节快乐！
+Happy Earth Day!	地球日快乐！
+Happy Vesak!	卫塞节快乐！
+Happy Dragon Boat Festival!	端午安康！
+Happy Midsummer!	仲夏节快乐！
+Happy Inti Raymi!	太阳祭快乐！
+Happy Matariki!	玛塔里基节快乐！
+Happy Tanabata!	七夕快乐！
+Peaceful Obon!	愿盂兰盆节安宁！
+Happy Onam!	欧南节快乐！
+Happy Enkutatash!	埃塞俄比亚新年快乐！
+Shana Tova!	犹太新年快乐！
+Happy Oktoberfest!	啤酒节快乐！
+Happy Mid-Autumn & Chuseok!	中秋节快乐！
+Happy Durga Puja & Navratri!	杜尔迦节和九夜节快乐！
+Happy Halloween!	万圣节快乐！
+Happy Día de Muertos!	亡灵节快乐！
+Happy Diwali!	排灯节快乐！
+Happy Thanksgiving!	感恩节快乐！
+Happy Hanukkah!	光明节快乐！
+Merry Christmas!	圣诞快乐！
+Texts copied: {0}	已复制 {0} 条文字
+Shapes copied: {0} – Ctrl+V pastes them here or in another editor	已复制 {0} 个图形 – 按 Ctrl+V 粘贴到此处或其他编辑器
+Text copied ({0} characters):	已复制文字（{0} 个字符）:
+Text recognition failed:	文字识别失败:
+No text found there	此处未找到文字
+There is no text on the picture yet	图片上还没有文字
+Copied to clipboard	已复制到剪贴板
+(path copied)	（路径已复制）
+Can't open {0} as a picture	无法将 {0} 作为图片打开
+Pick a tool or select a shape first	请先选择工具或图形
+Match properties: first select the shape whose look you want to copy.	特性匹配：请先选择要复制其外观的图形。
+Measurements, counts and labels copied – paste into Excel	测量值、计数和标签已复制 – 请粘贴到 Excel
+Locked: work stays inside the picture; anything outside is hidden until you unlock	已锁定：操作限制在图片内；图片外的内容在解锁前隐藏
+Unlocked: shapes may go outside the picture	已解锁：图形可以超出图片
+No fill	无填充
+Red	红色
+Orange	橙色
+Yellow	黄色
+Green	绿色
+Blue	蓝色
+Purple	紫色
+Grey	灰色
+Countdown reached 1 – the start number was raised to {0}	倒数已到 1 – 起始数字已提高到 {0}
+Cut-out subtracted: net area	已扣除：净面积
+Offset	偏移
+Correct perspective	透视校正
+Name for this scale (e.g. Project X – 1:20)	此比例的名称（例如 项目 X – 1:20）
+Open PDF page	打开 PDF 页面
+Pages: {0}	页数：{0}
+Page	页
+Sharpness	清晰度
+100 dpi (fast)	100 dpi（快速）
+300 dpi (sharp)	300 dpi（清晰）
+Selected picture	所选图片
+Selected pictures	所选图片
+Whole picture	整张图片
+{0} more clicks	再点 {0} 次
+1 more click	再点 1 次
+Dimension label	尺寸标签
+Show only this text (measured: {0})	仅显示此文字（实测：{0}）
+You caught me!	被你发现啦！

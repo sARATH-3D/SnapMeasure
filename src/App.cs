@@ -2015,11 +2015,15 @@ namespace SnapMeasure
             f.AcceptButton = ok; f.CancelButton = cancel;
         }
 
-        public static string Ask(IWin32Window owner, string title, string initial, bool multiline)
+        public static string Ask(IWin32Window owner, string title, string initial, bool multiline) { bool none = false; return Ask(owner, title, initial, multiline, null, ref none); }
+
+        /// <summary>'tick' = the text of a tick box under the text box; null = none.</summary>
+        public static string Ask(IWin32Window owner, string title, string initial, bool multiline, string tick, ref bool ticked)
         {
             float k = K(owner);
-            using (Form f = Base(title, k, 380, multiline ? 170 : 96))
+            using (Form f = Base(title, k, 380, (multiline ? 170 : 96) + (tick != null ? 30 : 0)))
             {
+                CheckBox only = new CheckBox { Name = "only", Text = tick, Checked = ticked, AutoSize = true, UseMnemonic = false, Location = new Point((int)(12 * k), (int)(48 * k)) };
                 TextBox t = new TextBox();
                 t.Multiline = multiline;
                 t.ScrollBars = multiline ? ScrollBars.Vertical : ScrollBars.None;
@@ -2028,10 +2032,13 @@ namespace SnapMeasure
                 t.Text = (initial ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n");
                 t.SetBounds((int)(12 * k), (int)(12 * k), f.ClientSize.Width - (int)(24 * k), multiline ? (int)(90 * k) : (int)(26 * k));
                 f.Controls.Add(t);
+                if (tick != null) f.Controls.Add(only);
                 Buttons(f, k);
                 KeepClearOf(f, owner);
                 f.Shown += (s, e) => { f.Activate(); t.Focus(); t.SelectAll(); };
-                return f.ShowDialog(owner) == DialogResult.OK ? t.Text : null;
+                if (f.ShowDialog(owner) != DialogResult.OK) return null;
+                ticked = only.Checked;
+                return t.Text;
             }
         }
 
@@ -2362,12 +2369,12 @@ namespace SnapMeasure
             };
         }
 
-        /// <summary>Windows breaks Korean and Japanese lines in the middle of a word: broken here instead, at a space (Korean) or after a comma or full stop (Japanese).</summary>
+        /// <summary>Windows breaks Korean, Japanese and Chinese lines in the middle of a word: broken here instead, at a space (Korean) or after a comma or full stop (Japanese, Chinese).</summary>
         static string WholeWords(string t, Font f, int width)
         {
-            if (!Lang.Korean && Lang.Code != "ja") return t;
+            if (!Lang.Korean && !Lang.NoSpaces) return t;
             string all = "", line = "";
-            foreach (string part in System.Text.RegularExpressions.Regex.Split(t, Lang.Korean ? "(?<= )" : "(?<=[、。])"))
+            foreach (string part in System.Text.RegularExpressions.Regex.Split(t, Lang.Korean ? "(?<= )" : "(?<=[、，；。])"))
             {
                 if (line.Length > 0 && TextRenderer.MeasureText((line + part).TrimEnd(), f).Width > width) { all += line.TrimEnd() + "\n"; line = ""; }
                 line += part;
@@ -2382,7 +2389,7 @@ namespace SnapMeasure
             on.Checked = Festivals.Enabled;
             Label what = new Label(); what.AutoSize = true; what.MaximumSize = new Size(S(490), 0); what.Location = new Point(S(30), S(38)); what.ForeColor = Color.FromArgb(90, 90, 90);
             what.Text = Lang.T("On festival days from around the world, SnapMeasure's icon beside the clock and in its windows gets a small decoration. Your captures and files never change.");
-            if (Lang.Korean || Lang.Code == "ja") what.Text = what.Text.Replace("。", "。\n").Replace(". ", ".\n").TrimEnd();       // Windows breaks these inside a word: each sentence on its own line
+            if (Lang.Korean || Lang.NoSpaces) what.Text = what.Text.Replace("。", "。\n").Replace(". ", ".\n").TrimEnd();       // Windows breaks these inside a word: each sentence on its own line
             page.Controls.Add(on); page.Controls.Add(what);
 
             DateTime day = Festivals.Today(), next = Festivals.Next(day);
@@ -2395,10 +2402,10 @@ namespace SnapMeasure
             Label region = new Label(); region.Name = "region"; region.AutoSize = true; region.Location = new Point(S(98), S(168)); region.ForeColor = Color.FromArgb(100, 100, 100); region.UseMnemonic = false;
             Label text = new Label(); text.Name = "know"; text.AutoSize = true; text.MaximumSize = new Size(S(420), 0); text.Location = new Point(S(98), S(190)); text.UseMnemonic = false;
             Label greeting = new Label(); greeting.Name = "greeting"; greeting.AutoSize = true; greeting.Left = text.Left; greeting.Font = head.Font; greeting.ForeColor = Theme.Link; greeting.UseMnemonic = false;
-            ThreeClickPicture pic = new ThreeClickPicture(); pic.Name = "pic"; pic.SetBounds(S(8), S(162), S(84), S(84));
+            ClickPicture pic = new ClickPicture(); pic.Name = "pic"; pic.SetBounds(S(8), S(162), S(84), S(84));
             // three clicks: the festival over the whole screen for a few seconds (FestiveScene.cs)
             Form scene = null;
-            pic.Third = () =>
+            pic.Reached = () =>
             {
                 if (scene != null) scene.Close();
                 scene = new Festivals.Scene(round[at].Value, Screen.FromControl(f).WorkingArea);
@@ -2676,11 +2683,11 @@ namespace SnapMeasure
         {
             // ---------- About ----------
             {
-                ThreeClickPicture logo = new ThreeClickPicture(); logo.SetBounds(S(8), S(8), S(69), S(69)); logo.Image = AppIcon.Render(logo.PictureSize);      // 56 wide, with room for the shake
+                ClickPicture logo = new ClickPicture { Needed = 7, Caught = "You caught me!" }; logo.SetBounds(S(8), S(8), S(69), S(69)); logo.Image = AppIcon.Render(logo.PictureSize);      // 56 wide, with room for the shake
                 f.FormClosed += (s, e) => { Image im = logo.Image; logo.Image = null; if (im != null) im.Dispose(); };
-                // three clicks: a small card
+                // seven clicks: a small card
                 logo.Name = "logo";
-                logo.Third = () =>
+                logo.Reached = () =>
                 {
                     Control list = tAbout.Controls["keys"];       // where it is now, at whatever scale the window has
                     new CoffeeCard(tAbout.RectangleToScreen(list.Bounds)).Show(f);       // not modal: OK, Cancel and the close box still work
@@ -2721,7 +2728,7 @@ namespace SnapMeasure
                     iss.Location = upd.Location;
                 }
                 TextBox keys = new TextBox(); keys.Name = "keys"; keys.Multiline = true; keys.ReadOnly = true; keys.ScrollBars = ScrollBars.Vertical;
-                keys.BackColor = Color.FromArgb(247, 248, 250); keys.Font = Native.UiFont("Consolas", 8.5f, k);
+                keys.BackColor = Color.FromArgb(247, 248, 250); keys.Font = Native.UiFont(Lang.Code == "zh" ? "NSimSun" : "Consolas", 8.5f, k);
                 keys.Text = AboutText.Shortcuts(App.FailedHotkeys).Replace("\r\n", "\n").Replace("\n", "\r\n");
                 keys.SetBounds(S(12), S(176), S(512), S(220));
                 // Windows 11 gives Print Screen to Snipping Tool: one line with a link to the Windows page, and Hide

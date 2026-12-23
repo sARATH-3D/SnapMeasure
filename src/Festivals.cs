@@ -182,7 +182,7 @@ namespace SnapMeasure
         public static string DateText(DateTime d)
         {
             string c = Lang.Code;
-            return c == "ko" ? d.ToString("yyyy'년 'M'월 'd'일'", CultureInfo.InvariantCulture) : c == "ja" ? d.ToString("yyyy'年'M'月'd'日'", CultureInfo.InvariantCulture)
+            return c == "ko" ? d.ToString("yyyy'년 'M'월 'd'일'", CultureInfo.InvariantCulture) : c == "ja" || c == "zh" ? d.ToString("yyyy'年'M'月'd'日'", CultureInfo.InvariantCulture)
                 : c == "es" ? d.ToString("d 'de' MMMM 'de' yyyy", CultureInfo.GetCultureInfo("es-ES")) : d.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
         }
 
