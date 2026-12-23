@@ -325,8 +325,7 @@ namespace SnapMeasure
                     StringBuilder sb = new StringBuilder();
                     foreach (List<Word> l in Lines)
                     {
-                        for (int i = 0; i < l.Count; i++) { if (i > 0) sb.Append(' '); sb.Append(l[i].Text); }
-                        sb.AppendLine();
+                        sb.AppendLine(Join(l));
                     }
                     return sb.ToString().TrimEnd();
                 }
@@ -336,6 +335,17 @@ namespace SnapMeasure
                 get { List<Rectangle> r = new List<Rectangle>(); foreach (List<Word> l in Lines) foreach (Word w in l) r.Add(w.Box); return r; }
             }
         }
+
+        /// <summary>The words as one line. Windows gives each Chinese or Japanese character as a word of its own: no space between those.</summary>
+        internal static string Join(List<Word> line)
+        {
+            string s = "";
+            foreach (Word w in line) s += (s.Length > 0 && w.Text.Length > 0 && !(NoSpace(s[s.Length - 1]) && NoSpace(w.Text[0])) ? " " : "") + w.Text;
+            return s;
+        }
+
+        /// <summary>Chinese and Japanese characters and their full-width signs (Korean is written with spaces).</summary>
+        static bool NoSpace(char c) { return (c >= 0x3000 && c <= 0x30FF) || (c >= 0x3400 && c <= 0x9FFF) || (c >= 0xF900 && c <= 0xFAFF) || (c >= 0xFF00 && c <= 0xFFEF); }
 
         static bool available;
 

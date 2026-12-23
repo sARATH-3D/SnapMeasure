@@ -25,6 +25,7 @@
     <Resource Language="ko-kr" />
     <Resource Language="ja-jp" />
     <Resource Language="es-es" />
+    <Resource Language="zh-cn" />
   </Resources>
   <Applications>
     <Application Id="SnapMeasure" Executable="SnapMeasure.exe" EntryPoint="Windows.FullTrustApplication">

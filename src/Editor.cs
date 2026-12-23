@@ -2982,7 +2982,7 @@ namespace SnapMeasure
         TextRecognition.Result findOcr;
         object findOcrImg;
         internal Func<Bitmap, TextRecognition.Result> ReadPicture = b => TextRecognition.Read(b, null);   // replaced by the self-test
-        internal void FindInPicture(string q) { FindAll(q, true); }                                        // for the self-test
+        internal List<Rectangle> FindInPicture(string q) { return FindAll(q, true).FindAll(h => h.Box.HasValue).ConvertAll(h => h.Box.Value); }                                        // for the self-test
 
         class FindHit
         {
@@ -3465,10 +3465,14 @@ namespace SnapMeasure
                     }
                     if (findOcr != null) foreach (List<TextRecognition.Word> line in findOcr.Lines)
                     {
-                        string lt = string.Join(" ", line.ConvertAll(w => w.Text).ToArray());
+                        string lt = TextRecognition.Join(line);
                         if (!has(lt)) continue;
-                        Rectangle box = line[0].Box;
-                        foreach (TextRecognition.Word w in line) if (has(w.Text)) { box = w.Box; break; }
+                        // the words that hold it: up to the first end that matches, then from the last start that still does
+                        int to = 1, from = 0;
+                        while (to < line.Count && !has(TextRecognition.Join(line.GetRange(0, to)))) to++;
+                        while (from + 1 < to && has(TextRecognition.Join(line.GetRange(from + 1, to - from - 1)))) from++;
+                        Rectangle box = line[from].Box;
+                        for (int i = from + 1; i < to; i++) box = Rectangle.Union(box, line[i].Box);
                         picture.Add(new FindHit { Text = Lang.T("Picture") + ": " + (lt.Length > 80 ? lt.Substring(0, 78) + "…" : lt), Box = box });
                     }
                 }

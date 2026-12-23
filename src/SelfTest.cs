@@ -617,6 +617,16 @@ namespace SnapMeasure
                 got += cv.Shapes.FindAll(Canvas.IsFillShape).Count + "," + (cv.Shapes[0].Fill.ToArgb() == Color.Lime.ToArgb());
                 check("Fill stays under the outline when a picture lies on top of it", got, "0,1,True");
 
+                // a picture, a big cloud over it, then 400 small ones: one click on Fill stays quick
+                cv.Shapes.Clear(); cv.Sel.Clear();
+                cv.InsertImage(new Bitmap(60, 40), new PointF(1500, 1000));
+                Mk(cv, Tool.Cloud, 20, 20, 2900, 1900);
+                for (int i = 0; i < 400; i++) Mk(cv, Tool.Cloud, 60 + i % 40 * 66, 60 + i / 40 * 66, 110 + i % 40 * 66, 110 + i / 40 * 66);
+                System.Diagnostics.Stopwatch filling = System.Diagnostics.Stopwatch.StartNew();
+                cv.FillAt(new PointF(2860, 1000));
+                got = cv.Shapes.FindIndex(Canvas.IsFillShape) + "," + (filling.ElapsedMilliseconds < 4000 ? "quick" : filling.ElapsedMilliseconds + " ms");      // about 0.3 s; it was over 10
+                check("Fill is quick on a sheet full of clouds, and lies over the picture", got, "1,quick");
+
                 // a dimension with its own text: the picture shows it alone, the list keeps the real value
                 cv.Shapes.Clear(); cv.Sel.Clear(); cv.Scale = new ScaleInfo { Unit = "mm", Upp = 4, Decimals = 0 };
                 Shape dim = Mk(cv, Tool.Dimension, 100, 100, 300, 100);
@@ -2033,6 +2043,7 @@ namespace SnapMeasure
                         string[] p = line.Split('\t');
                         if (p.Length != 2 || p[1].Trim().Length == 0) { bad += line + "; "; continue; }
                         own.Add(p[0]);
+                        if (ToolSearch.KeyOf(p[0]) != ToolSearch.KeyOf(p[1])) bad += p[0] + " (shortcut); ";
                         foreach (string mark in new string[] { "{0}", "{1}", "{2}", "{3}", "\\n" })
                             if (p[0].Contains(mark) != p[1].Contains(mark)) bad += p[0] + " " + mark + "; ";
                     }
@@ -2742,6 +2753,18 @@ namespace SnapMeasure
                 ed.FindInPicture("a"); ed.FindInPicture("ab"); ed.FindInPicture("abc");
                 ed.ReadPicture = realRead;
                 check("Failed picture reading is not repeated", reads.ToString(), "1");
+                // Chinese text comes one character at a time
+                TextRecognition.Result chinese = new TextRecognition.Result();
+                List<TextRecognition.Word> signs = new List<TextRecognition.Word>();
+                foreach (string w in new[] { "图", "纸", "比", "例", "1:50", "wall", "A", "벽", "체" }) signs.Add(new TextRecognition.Word { Text = w, Box = new Rectangle(20 * signs.Count, 0, 20, 20) });
+                chinese.Lines.Add(signs);
+                using (EditorForm zh = new EditorForm(Canvas.BlankImage(200, 50, Color.White), "zh"))
+                {
+                    zh.ReadPicture = b => chinese;
+                    string where = "";
+                    foreach (string q in new[] { "纸比", "wall A", "wall", "图例" }) { where += "|"; foreach (Rectangle r in zh.FindInPicture(q)) where += r.X + "-" + r.Right; }
+                    check("Chinese picture text: no spaces inside, found where it is", chinese.Text + where, "图纸比例 1:50 wall A 벽 체|20-60|100-140|100-120|");
+                }
                 sym.Text = "1"; txt.Text = "wall 1";
                 ed.CloseFind();                                         // so that it searches the new texts
                 check("Replace all stays on the Texts tab", ed.ReplaceThen("1", "9", true) + "|" + sym.Text + "|" + txt.Text, "texts 0 -1|9|wall 9");

@@ -1704,7 +1704,7 @@ namespace SnapMeasure
         }
 
         /// <summary>1.4.2 Fill tool: fills the closed area round 'ip' with the Fill tool's colour, like a paint bucket. The area is
-        /// bounded by annotation lines and by colour edges in the picture; gaps of a few pixels are closed. The fill is a
+        /// bounded by annotation lines only; gaps of a few pixels are closed. The fill is a
         /// polygon (holes kept) placed under the annotations, but over a pasted picture that it touches. Returns false (with a message) when nothing was filled.</summary>
         public bool FillAt(PointF ip)
         {
@@ -1741,14 +1741,24 @@ namespace SnapMeasure
             for (int i = Shapes.Count - 1; i >= 0 && old < 0; i--)
                 if (!Shapes[i].Hidden && IsFillShape(Shapes[i]) && InFill(Shapes[i], ip)) old = i;
             // the pictures under the lines that bound it count, one pasted on top of them does not
-            int line = Shapes.FindLastIndex(x =>
+            Predicate<Shape> under = x => !x.Hidden && x.Kind == ShapeKind.Image && x.Pts.Count >= 2 && ShapeOps.Bounds(x).IntersectsWith(ShapeOps.Bounds(f));
+            PointF[] pts = f.Pts.ToArray();
+            float[] xs = Array.ConvertAll(pts, p => p.X);
+            Array.Sort(xs, pts);        // from left to right: each piece of a line meets only the points beside it
+            int line = !Shapes.Exists(under) ? -1 : Shapes.FindLastIndex(x =>
             {
                 List<PointF> e = x.Hidden || x.Kind == ShapeKind.Image || IsFillShape(x) ? null : SnapOutline(x);
                 if (e == null) return false;
-                for (int i = 1; i < e.Count; i++) if (f.Pts.Exists(p => Geo.SegDist(p, e[i - 1], e[i]) <= x.Width + 2)) return true;
+                float near = x.Width + 2;
+                for (int i = 1; i < e.Count; i++)
+                {
+                    int j = Array.BinarySearch(xs, Math.Min(e[i - 1].X, e[i].X) - near);
+                    if (j < 0) j = ~j; else while (j > 0 && xs[j - 1] == xs[j]) j--;
+                    for (; j < xs.Length && xs[j] <= Math.Max(e[i - 1].X, e[i].X) + near; j++) if (Geo.SegDist(pts[j], e[i - 1], e[i]) <= near) return true;
+                }
                 return false;
             });
-            int picture = line < 0 ? -1 : Shapes.FindLastIndex(line, x => !x.Hidden && x.Kind == ShapeKind.Image && x.Pts.Count >= 2 && ShapeOps.Bounds(x).IntersectsWith(ShapeOps.Bounds(f)));
+            int picture = line < 0 ? -1 : Shapes.FindLastIndex(line, under);
             if (old > picture)
             {
                 double was = Math.Abs(Geo.SignedArea(Shapes[old].Pts)), now = Math.Abs(Geo.SignedArea(f.Pts));

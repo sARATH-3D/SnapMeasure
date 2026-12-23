@@ -326,7 +326,7 @@ ICO – Windows icon (max 256 px)	ICO – Windows 图标（最大 256 px）
 Ctrl+S also saves an editable .snapm project next to the picture	按 Ctrl+S 时，同时在图片旁保存可编辑的 .snapm 项目
 Copy the file path to the clipboard after saving	保存后将文件路径复制到剪贴板
 Show .snapm projects with their picture in File Explorer (thumbnails and preview pane)	在文件资源管理器中显示 .snapm 项目的图片（缩略图和预览窗格）
-Also in the preview pane (Alt+P), and for projects from other PCs – Windows asks for administrator approval once	也在预览窗格 (Alt+P) 中显示，并支持来自其他电脑的项目 – Windows 会请求一次管理员批准
+Also in the preview pane (Alt+P), and for projects from other PCs – Windows asks for administrator approval once	也在预览窗格 (Alt+P) 中显示，并支持其他电脑的项目 – Windows 会请求一次管理员批准
 Check for updates	检查更新
 Report a problem or ask for a feature	报告问题或提出功能建议
 Microsoft Store	Microsoft Store
@@ -848,7 +848,7 @@ Elevation: points show Z only. Double-click the origin to set its Z value.	标�
 Points show X and Y again	各点重新显示 X 和 Y
 Select similar	选择类似对象
 Text only	仅文字
-drag a corner. Double-click a side to add one, the value box to label. Right-click to remove one.	拖动角点。双击边可添加角点，双击数值框可添加标签。右键单击可移除。
+drag a corner. Double-click a side to add one, the value box to label. Right-click to remove one.	拖动角点；双击边加点，双击数值框加标签，右键移除。
 value box: label  ·  side: add a node	数值框：标签  ·  边：添加节点
 Open in editor	在编辑器中打开
 Undo crop	撤销裁剪

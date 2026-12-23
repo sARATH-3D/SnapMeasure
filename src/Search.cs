@@ -66,7 +66,7 @@ namespace SnapMeasure
             return found;
         }
 
-        static readonly Regex KeyHint = new Regex(@"(?:^|\()((?:(?:Ctrl|Shift|Alt)\+)*(?:F\d{1,2}|Plus|Minus|Home|[A-Z0-9]))(?=$|[),;])");
+        static readonly Regex KeyHint = new Regex(@"(?:^|[(（])((?:(?:Ctrl|Shift|Alt)\+)*(?:F\d{1,2}|Plus|Minus|Home|[A-Z0-9]))(?=$|[),;）、，；])");
 
         /// <summary>The shortcut named in a tooltip: "Rectangle (R)" gives "R".</summary>
         public static string KeyOf(string tip)

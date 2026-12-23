@@ -2567,7 +2567,7 @@ namespace SnapMeasure
             explorer.Checked = ShellPreview.Supported && ShellPreview.IsOn; explorer.Enabled = ShellPreview.Supported;
             if (!ShellPreview.Supported) explorer.Text += " – not in the Store version yet";
             bool paneWas = ShellPreview.Supported && ShellPreview.PaneIsOn;
-            CheckBox pane = new CheckBox(); pane.Text = "Also in the preview pane (Alt+P), and for projects from other PCs – Windows asks for administrator approval once";
+            CheckBox pane = new CheckBox(); pane.Text = WholeWords(Lang.T("Also in the preview pane (Alt+P), and for projects from other PCs – Windows asks for administrator approval once"), f.Font, S(465));
             WrapBox(pane, new Rectangle(S(34), S(262), S(490), S(40)));
             pane.Checked = paneWas; pane.Enabled = ShellPreview.Supported;
             LinkLabel renew = new LinkLabel(); renew.AutoSize = true; renew.MaximumSize = new Size(S(490), 0); renew.Location = new Point(S(52), S(304));
