@@ -14,7 +14,7 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
 
 <a href="https://apps.microsoft.com/detail/9pgk12tn6wqj?mode=direct"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get SnapMeasure from the Microsoft Store" width="200"></a>
 
-[![SnapMeasure in 30 seconds: capture a drawing, set the scale, area minus openings, counts, paste into Excel, and a slanted photo made true to scale](docs/demo.gif)](docs/SnapMeasure-trailer.mp4)
+[![SnapMeasure in 30 seconds: capture a drawing, set the scale, area minus openings, counts, paste into Excel, and a slanted photo made true to scale](docs/demo.gif)](https://github.com/user-attachments/assets/7399f1cb-a8f4-48e8-a7b7-0b6d9da5902b)
 
 **Why SnapMeasure?**
 * **Measure anything you can see on screen:** a PDF in any viewer, a drawing in AutoCAD or Revit, a web map, a photo. No import, no file conversion.
@@ -24,7 +24,7 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
   or the signed Microsoft Store version that updates itself. Paid takeoff software is great for full projects; SnapMeasure is
   for the quick check, the markup for a colleague, and the takeoff from a screenshot.
 
-**See it in 75 seconds:** [the video, with sound](docs/SnapMeasure-trailer.mp4) · **New to SnapMeasure?** Read the [Quick user guide](docs/USER-GUIDE.md).
+**See it in 75 seconds:** [the video, with sound](https://github.com/user-attachments/assets/7399f1cb-a8f4-48e8-a7b7-0b6d9da5902b) · **New to SnapMeasure?** Read the [Quick user guide](docs/USER-GUIDE.md).
 
 **What's new in 1.6.0:**
 
