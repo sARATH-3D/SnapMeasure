@@ -1,6 +1,6 @@
 # SnapMeasure — Quick User Guide
 
-For SnapMeasure 1.6.0 · [Trailer video (40 s)](SnapMeasure-trailer.mp4) · [Full feature list](../README.md)
+For SnapMeasure 1.6.0 · [Video (75 s, with sound)](SnapMeasure-trailer.mp4) · [Full feature list](../README.md)
 
 ## What SnapMeasure does
 

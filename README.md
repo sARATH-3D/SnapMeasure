@@ -5,7 +5,7 @@
 Portable screenshot and **quantity takeoff** tool: **dimensions, areas with cut-outs, path lengths, perimeters, angles, counts,
 drawing scales**, mark-up (clouds, stamps, text markup, notes), **PDF pages**, **OCR** and **scrolling capture**,
 plus an **on-screen ruler and protractor** that float over any app. In English, 한국어 (Korean), 日本語 (Japanese), Español (Spanish) and 简体中文 (Simplified Chinese).
-One file, `SnapMeasure.exe` (~800 KB). No installer, no admin rights. It runs on any Windows 10/11 PC
+One file, `SnapMeasure.exe` (~1.2 MB). No installer, no admin rights. It runs on any Windows 10/11 PC
 (it uses the .NET Framework 4.x, the PDF reader and the text recognition that are built into Windows).
 **Download:** install it from the [Microsoft Store](https://apps.microsoft.com/detail/9pgk12tn6wqj?mode=direct) (signed, updates
 itself, no "Windows protected your PC" warning), take `SnapMeasure.exe` (or the portable zip) from the [Releases](../../releases)
@@ -20,11 +20,11 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
 * **Measure anything you can see on screen:** a PDF in any viewer, a drawing in AutoCAD or Revit, a web map, a photo. No import, no file conversion.
 * **A real takeoff, not just a ruler:** calibrated scales (1:50 on A1, or from a known length), areas with cut-outs (gross, openings, net),
   lengths, perimeters, angles, radius and arc length, counts. **Every value goes to Excel in one click.**
-* **Free and light:** no subscription, no account, no ads, no telemetry. One ~800 KB exe that runs without installing,
+* **Free and light:** no subscription, no account, no ads, no telemetry. One ~1.2 MB exe that runs without installing,
   or the signed Microsoft Store version that updates itself. Paid takeoff software is great for full projects; SnapMeasure is
   for the quick check, the markup for a colleague, and the takeoff from a screenshot.
 
-**See it in 40 seconds:** [the trailer](docs/SnapMeasure-trailer.mp4) · **New to SnapMeasure?** Read the [Quick user guide](docs/USER-GUIDE.md).
+**See it in 75 seconds:** [the video, with sound](docs/SnapMeasure-trailer.mp4) · **New to SnapMeasure?** Read the [Quick user guide](docs/USER-GUIDE.md).
 
 **What's new in 1.6.0:**
 
