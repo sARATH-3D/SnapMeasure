@@ -14,7 +14,7 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
 
 <a href="https://apps.microsoft.com/detail/9pgk12tn6wqj?mode=direct"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get SnapMeasure from the Microsoft Store" width="200"></a>
 
-![SnapMeasure in action: an area with cut-outs (gross, openings, net), dimensions, window counts, and every value in one list ready for Excel](docs/demo.gif)
+[![SnapMeasure in 30 seconds: capture a drawing, set the scale, area minus openings, counts, paste into Excel, and a slanted photo made true to scale](docs/demo.gif)](docs/SnapMeasure-trailer.mp4)
 
 **Why SnapMeasure?**
 * **Measure anything you can see on screen:** a PDF in any viewer, a drawing in AutoCAD or Revit, a web map, a photo. No import, no file conversion.
