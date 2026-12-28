@@ -1180,3 +1180,16 @@ Not copied – the copy would lie exactly on top of the same shape	No se ha copi
 {0} area(s) reach too far outside the rectangle: only their fill is kept, without a measurement.	{0} área(s) llegan demasiado lejos del rectángulo: solo se conserva su relleno, sin medida.
 Not copied – the copy would lie outside the locked picture	No copiado: la copia quedaría fuera de la imagen bloqueada
 A hidden picture lies under a blur or pixelate – show it first (Ctrl+Shift+H)	Hay una imagen oculta bajo un desenfoque o pixelado: muéstrela primero (Ctrl+Shift+H)
+# ---- 1.6.1: second unit, number styles ----
+Second unit	2.ª unidad
+Main unit	Unidad principal
+Converted	Convertido
+Both units	Ambas unidades
+Decimals of the second unit	Decimales de la segunda unidad
+The second unit for dimensions: select a dimension and pick Converted or Both units under Show on the style bar	Segunda unidad de las cotas: selecciona una cota y elige Convertido o Ambas unidades en Mostrar, en la barra de estilo
+Show the value in the main unit, converted to the second unit, or both. Pick the second unit in the panel on the right, under Scale.	Muestra el valor en la unidad principal, convertido a la segunda unidad, o ambos. La segunda unidad se elige en el panel de la derecha, en Escala.
+Set the scale first: pixels cannot be converted to a second unit	Primero define la escala: los píxeles no se pueden convertir a una segunda unidad
+This is already the main unit – pick another second unit	Ya es la unidad principal: elige otra segunda unidad
+How the number markers are written: 1, 2, 3 or 01, 02, 03 or Roman numbers (I, II, III), for the whole drawing	Cómo se escriben los marcadores numéricos: 1, 2, 3 o 01, 02, 03 o números romanos (I, II, III), en todo el dibujo
+Your unsaved drawings were kept	Tus dibujos sin guardar se han conservado
+Windows closed SnapMeasure. Right-click this icon → Reopen closed drawing.	Windows cerró SnapMeasure. Clic derecho en este icono → Reabrir un dibujo cerrado.

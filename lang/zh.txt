@@ -1176,3 +1176,16 @@ Not copied – the copy would lie exactly on top of the same shape	未复制：�
 {0} area(s) reach too far outside the rectangle: only their fill is kept, without a measurement.	{0} 个面积超出矩形过远：仅保留填充，不含测量值。
 Not copied – the copy would lie outside the locked picture	未复制 – 副本会超出已锁定的图片
 A hidden picture lies under a blur or pixelate – show it first (Ctrl+Shift+H)	模糊或马赛克下方有隐藏的图片 – 请先将其显示 (Ctrl+Shift+H)
+# ---- 1.6.1: second unit, number styles ----
+Second unit	第二单位
+Main unit	主单位
+Converted	换算值
+Both units	两种单位
+Decimals of the second unit	第二单位的小数位
+The second unit for dimensions: select a dimension and pick Converted or Both units under Show on the style bar	尺寸标注的第二单位：选中一个尺寸标注，在样式栏的“显示”中选择“换算值”或“两种单位”
+Show the value in the main unit, converted to the second unit, or both. Pick the second unit in the panel on the right, under Scale.	以主单位显示数值、换算为第二单位显示，或两者都显示。第二单位在右侧面板的“比例”下选择。
+Set the scale first: pixels cannot be converted to a second unit	请先设置比例：像素无法换算为第二单位
+This is already the main unit – pick another second unit	这已经是主单位 – 请选择其他单位作为第二单位
+How the number markers are written: 1, 2, 3 or 01, 02, 03 or Roman numbers (I, II, III), for the whole drawing	数字标记的写法：1, 2, 3、01, 02, 03 或罗马数字（I, II, III），应用于整个图纸
+Your unsaved drawings were kept	未保存的图纸已保留
+Windows closed SnapMeasure. Right-click this icon → Reopen closed drawing.	Windows 关闭了 SnapMeasure。右键点击此图标 → 重新打开已关闭的图纸。

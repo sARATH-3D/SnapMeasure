@@ -14,8 +14,8 @@ using System.Xml;
 [assembly: System.Reflection.AssemblyTitle("SnapMeasure")]
 [assembly: System.Reflection.AssemblyProduct("SnapMeasure")]
 [assembly: System.Reflection.AssemblyDescription("Screenshot tool with dimensions, area and scale")]
-[assembly: System.Reflection.AssemblyVersion("1.6.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.6.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.6.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.6.1.0")]
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 sARATH – MIT licence – github.com/sARATH-3D/SnapMeasure")]
 // P/Invoke DLLs (user32, gdi32, dwmapi, kernel32) only from System32, never from the exe's folder
 // Tells .NET this program targets 4.6.2, the first version with long-path (\\?\) support (newer ones would change more); without it paths over 259 characters fail everywhere.
@@ -168,6 +168,17 @@ namespace SnapMeasure
             System.Windows.Forms.Timer t = new System.Windows.Forms.Timer();
             t.Interval = Math.Max(1, ms);
             t.Tick += (s, e) => { t.Stop(); t.Dispose(); a(); };
+            t.Start();
+        }
+
+        /// <summary>Windows closes the app (every window was asked before this, so the drawings are kept): nothing may hold it open.</summary>
+        public static void WindowsEnds()
+        {
+            if (WinRt.Ending) return;
+            WinRt.Ending = ErrorLog.Showing = true;      // Showing: an error now is logged, no box waits for an answer
+            // Windows' own Open window can take long to let go; after 30 s Windows would record a hang
+            Thread t = new Thread(() => { Thread.Sleep(5000); if (WinRt.Ending) Environment.Exit(0); });
+            t.IsBackground = true;
             t.Start();
         }
 
@@ -867,6 +878,7 @@ namespace SnapMeasure
     internal class HotkeyWindow : NativeWindow, IDisposable
     {
         public event Action<int> Pressed;
+        public event Action Ending;         // Windows ends the app: shutdown, sign-out, a Store update
         readonly List<int> ids = new List<int>();
 
         public HotkeyWindow() { CreateHandle(new CreateParams()); }
@@ -881,6 +893,7 @@ namespace SnapMeasure
         protected override void WndProc(ref Message m)
         {
             if (m.Msg == Native.WM_HOTKEY && Pressed != null) Pressed(m.WParam.ToInt32());
+            if (m.Msg == Native.WM_ENDSESSION && m.WParam != IntPtr.Zero && Ending != null) Ending();      // 0 = the shutdown was called off
             base.WndProc(ref m);
         }
 
@@ -1122,10 +1135,15 @@ namespace SnapMeasure
 
             hk = new HotkeyWindow();
             hk.Pressed += id => { Action a; if (!WinRt.IsWaiting && actions.TryGetValue(id, out a)) a(); };      // not in the middle of a Windows PDF / text call
+            // the editors keep their drawings and close by themselves; without this the tray part stayed, and Windows recorded a hang after 30 s
+            hk.Ending += () => { App.WindowsEnds(); ni.Visible = false; ExitThread(); };
+            // closed for an update: Windows starts it again, quietly in the tray, so the capture keys go on working
+            try { Native.RegisterApplicationRestart(Startup.Arg, Native.RESTART_ONLY_UPDATES); } catch (Exception ex) { ErrorLog.Write("restart after update", ex); }
             RegisterKeys();
             // compile the editor in the background of start-up, unless a capture or window is already open
             App.Later(3000, () => { if (Application.OpenForms.Count == 0) App.WarmUp(); });
             App.Later(5000, ShellPreview.Refresh);      // .snapm thumbnails in File Explorer follow the exe if it was moved
+            App.Later(8000, Recent.Trim);      // the 30 days also end when nothing is closed, or with Recent files off
             // a key box in Settings needs the keys itself; another SnapMeasure window may change them in the settings file
             Hotkeys.Pause = p => { if (p) hk.UnregisterAll(); else RegisterKeys(); };
             keyWatch = new System.Windows.Forms.Timer();
@@ -1146,6 +1164,9 @@ namespace SnapMeasure
                 ni.ShowBalloonTip(10000, Lang.T("Print Screen is taken by another app"),
                     string.Format(Lang.T("SnapMeasure captures with {0}. If it is Snipping Tool, click here to open the Windows setting."), alt.Length > 0 ? alt : Lang.T("a click on this icon")), ToolTipIcon.Info);
             }
+            else if (Recent.KeptNews())      // also on a quiet start: the windows are gone and nobody chose that
+                ni.ShowBalloonTip(10000, Lang.T("Your unsaved drawings were kept"),
+                    Lang.T("Windows closed SnapMeasure. Right-click this icon → Reopen closed drawing.") + (failedKeys.Count > 0 ? "\n" + msg : ""), ToolTipIcon.Info);
             else if (!App.QuietStart || failedKeys.Count > 0)
                 ni.ShowBalloonTip(5000, Lang.T("SnapMeasure is running"), msg, failedKeys.Count == 0 ? ToolTipIcon.Info : ToolTipIcon.Warning);
         }

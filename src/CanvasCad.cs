@@ -257,12 +257,16 @@ namespace SnapMeasure
             finally { forced = null; skipUp = clickTaken = true; }
         }
 
+        /// <summary>Once a menu has closed. When its window went first (Windows ends the app with a menu open) there is nothing left to
+        /// tidy, and BeginInvoke would crash.</summary>
+        void AfterMenu(Action a) { if (IsHandleCreated) BeginInvoke(a); }
+
         void ShowSnapMenu(Point at)
         {
             ContextMenuStrip m = new ContextMenuStrip();
             m.Font = Native.UiFont("Segoe UI", 9f, Dpi);
             m.Items.Add(new ToolStripMenuItem("Mid between 2 points (M2P)", null, (s, e) => BeginM2P()));
-            m.Closed += (s, e) => BeginInvoke((Action)(() => { Font mf = m.Font; m.Dispose(); mf.Dispose(); }));
+            m.Closed += (s, e) => AfterMenu((Action)(() => { Font mf = m.Font; m.Dispose(); mf.Dispose(); }));
             Lang.Apply(m.Items);
             LastMenu = m;
             m.Show(this, at);

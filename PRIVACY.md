@@ -11,7 +11,8 @@ and copied only to your clipboard when you ask.
 
 **Recent files and closed drawings:** SnapMeasure keeps a list of recently opened and saved files, and editable copies
 of the last 5 closed drawings that were not saved as a `.snapm` project in `%LOCALAPPDATA%\SnapMeasure\Closed drawings` (never in the
-program folder, so sharing a portable copy does not share them). A copy
+program folder, so sharing a portable copy does not share them). Unsaved drawings that Windows closed (a restart or an update) are kept
+there for 30 days, even with this switched off. A copy
 holds the original picture, also under pixelated areas. They never leave your PC. Switch this off, or clear it, in
 *Settings → Output*.
 

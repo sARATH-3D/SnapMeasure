@@ -116,6 +116,8 @@ namespace SnapMeasure
         public bool Leader;          // 1.6 Text: an arrow from the text to Pts[2], its tip (Pts[1] = Pts[0] while the text does not wrap)
         public float Landing;        // 1.6 Leader: length of the level piece beside the text; 0 = by the text size
         public int DimDir;           // 1.6 Dimension: 0 aligned, 1 level, 2 upright; 3 = auto, only in the tool's style
+        public int DimUnits;         // 1.6.1 Dimension: 0 the main unit, 1 the second unit, 2 both
+        public string WideText;      // 1.6.1 Roman number marker: its number as last drawn, for the marker's width (not saved)
         public int FromArea;         // open length made with the Area tool (Closed unticked): its Show setting + 1, so ticking Closed gives the area back
 
         /// <summary>Pixelate block size in picture pixels.</summary>
@@ -278,6 +280,9 @@ namespace SnapMeasure
         public string NumberLabel = "", LetterLabel = "";   // what each marker series counts, e.g. "Blind panel"
         public int Rounding;          // 0 = nearest, 1 = always up (ceiling), 2 = always down (floor), at 'Decimals'
         public bool LetterReverse, MarkerReverse;   // marker series counting down (Z, Y, X … / 10, 9, 8 …)
+        public string Unit2 = "in";                 // 1.6.1: the second unit dimensions can show, with its own decimals
+        public int Decimals2 = 2;
+        public int NumberStyle;                     // 1.6.1 number markers: 0 = 1, 2, 3 · 1 = 01, 02, 03 · 2 = I, II, III
         public double OriginX, OriginY;             // 1.4.2: the origin's own coordinates (real units), e.g. 1250 ; 300 to match a drawing grid
 
         static double MmPer(string unit) { return unit == "mm" ? 1 : unit == "cm" ? 10 : unit == "m" ? 1000 : unit == "in" ? 25.4 : unit == "ft" ? 304.8 : 0; }
@@ -287,7 +292,27 @@ namespace SnapMeasure
         {
             double a = MmPer(Unit), b = MmPer(unit);
             if (a > 0 && b > 0 && a != b) { OriginX = OriginX * a / b; OriginY = OriginY * a / b; }     // to or from pixels: the numbers stay
+            if (unit == Unit2) Unit2 = a > 0 && Unit != unit ? Unit : unit == "mm" ? "in" : "mm";     // the two units are never the same
             Unit = unit;
+        }
+
+        /// <summary>The second unit from a file or the settings: anything unknown becomes inch (or mm beside inch).</summary>
+        public void SetSecond(string unit, int decimals)
+        {
+            Unit2 = MmPer(unit) > 0 ? unit : "in";
+            Decimals2 = Math.Max(0, Math.Min(6, decimals));
+            SetUnit(Unit);
+        }
+
+        /// <summary>False in pixels: there is nothing to convert.</summary>
+        public bool CanConvert { get { return MmPer(Unit) > 0 && MmPer(Unit2) > 0 && Unit != Unit2; } }
+
+        /// <summary>A dimension's value as its Show asks: 300 mm, 11.81 in or 300 mm (11.81 in).</summary>
+        public string DimText(double px, int units)
+        {
+            if (units == 0 || !CanConvert) return Len(px);
+            string other = RoundTo(px * Upp * MmPer(Unit) / MmPer(Unit2), Decimals2, Rounding).ToString("N" + Decimals2, CultureInfo.CurrentCulture) + " " + Unit2;
+            return units == 1 ? other : Len(px) + " (" + other + ")";
         }
 
         public ScaleInfo Clone() { return (ScaleInfo)MemberwiseClone(); }
@@ -351,8 +376,20 @@ namespace SnapMeasure
                 if (n < 1) n = ((n - 1) % 26 + 26) % 26 + 1;
                 return LetterName(n - 1);
             }
-            if (MarkerReverse) return Math.Max(1, MarkerStart - index).ToString(CultureInfo.InvariantCulture);   // 10, 9, 8 … 1
-            return (MarkerStart + index).ToString(CultureInfo.InvariantCulture);
+            int v = MarkerReverse ? Math.Max(1, MarkerStart - index) : MarkerStart + index;   // reverse: 10, 9, 8 … 1
+            return NumberStyle == 2 ? Roman(v) : v.ToString(NumberStyle == 1 ? "00" : "0", CultureInfo.InvariantCulture);
+        }
+
+        static readonly string[] RomanLetters = { "M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I" };
+        static readonly int[] RomanValues = { 1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1 };
+
+        /// <summary>1 = I, 4 = IV, 1994 = MCMXCIV. 0 and numbers over 3999 have no Roman form: normal digits.</summary>
+        internal static string Roman(int n)
+        {
+            if (n < 1 || n > 3999) return n.ToString(CultureInfo.InvariantCulture);
+            string s = "";
+            for (int i = 0; i < RomanValues.Length; i++) while (n >= RomanValues[i]) { s += RomanLetters[i]; n -= RomanValues[i]; }
+            return s;
         }
 
         /// <summary>0 = A, 25 = Z, 26 = AA, 27 = AB … 701 = ZZ, 702 = AAA.</summary>
@@ -1190,14 +1227,15 @@ namespace SnapMeasure
         public static float MarkerRadius(Shape s) { return Math.Max(8f, s.FontSize * 0.9f); }
 
         /// <summary>1.4.2: half the marker's width. Number and letter markers are discs; a symbol marker with a longer
-        /// text (more than 2 characters, or wider than the disc) becomes a pill that fits its text on one line.</summary>
+        /// text (more than 2 characters, or wider than the disc) becomes a pill that fits its text on one line, and so does a long Roman number.</summary>
         public static float MarkerHalfWidth(Shape s)
         {
             float r = MarkerRadius(s);
-            if (!s.IsSymbolMarker || string.IsNullOrEmpty(s.Text) || s.Text.Length <= 2) return r;
+            string t = s.IsSymbolMarker ? s.Text : s.WideText;
+            if (string.IsNullOrEmpty(t) || t.Length <= 2) return r;
             SizeF tsz;
             Graphics g = MeasureG;
-            lock (g) tsz = g.MeasureString(s.Text, GetFont(r * 1.05f, true), PointF.Empty, StringFormat.GenericTypographic);
+            lock (g) tsz = g.MeasureString(t, GetFont(r * 1.05f, true), PointF.Empty, StringFormat.GenericTypographic);
             return Math.Max(r, tsz.Width / 2f + r * 0.55f);
         }
 
@@ -1436,6 +1474,7 @@ namespace SnapMeasure
                 string n;
                 names.TryGetValue(s, out n);
                 if (s.Kind == ShapeKind.Coord && s.Pts.Count > 0) n = CoordLabel(s, n, sc, origin);
+                s.WideText = sc.NumberStyle == 2 && s.IsCountingMarker && !s.IsLetterMarker ? n : null;
                 // one bad shape must never stop the rest of the picture from drawing
                 try
                 {
@@ -2820,7 +2859,7 @@ namespace SnapMeasure
             float d;
             Geo.Dim(s, out a, out b, out n, out d);
             float L = Geo.DimLen(s);
-            string t = sc.Len(L);
+            string t = sc.DimText(L, s.DimUnits);
             if (!string.IsNullOrWhiteSpace(s.Text)) t = s.LabelShow == 2 ? s.Text : s.Text + " " + t;      // 2 = the typed text alone; the list keeps the real value
             Font f = GetFont(s.FontSize, false);
             SizeF tsz = g.MeasureString(t, f);
@@ -3825,6 +3864,7 @@ namespace SnapMeasure
             if (s.IsLeader) w.WriteAttributeString("leader", "1");
             if (s.IsLeader && s.Landing > 0) w.WriteAttributeString("landing", s.Landing.ToString(Inv));
             if (s.DimDir != 0) w.WriteAttributeString("dimDir", s.DimDir.ToString(Inv));
+            if (s.DimUnits != 0) w.WriteAttributeString("dimUnits", s.DimUnits.ToString(Inv));
             if (s.FromArea != 0) w.WriteAttributeString("fromarea", s.FromArea.ToString(Inv));
             if (s.Locked) w.WriteAttributeString("locked", "1");
             if (s.LabelShow != 0) w.WriteAttributeString("labelShow", s.LabelShow.ToString(Inv));
@@ -4036,6 +4076,7 @@ namespace SnapMeasure
             s.Leader = e.GetAttribute("leader") == "1";
             s.Landing = Finite(PF(e.GetAttribute("landing"), 0f), 0f, 0f, 100000f);
             s.DimDir = Math.Max(0, Math.Min(3, PI(e.GetAttribute("dimDir"), 0)));
+            s.DimUnits = Math.Max(0, Math.Min(2, PI(e.GetAttribute("dimUnits"), 0)));
             if (s.Kind == ShapeKind.Text && !s.Frame && !s.Leader) s.Width = 0f;
             XmlNodeList holes = e.SelectNodes("hole");
             if (holes.Count > 0)
@@ -4106,6 +4147,9 @@ namespace SnapMeasure
                 if (sc.Rounding != 0) w.WriteAttributeString("rounding", sc.Rounding.ToString(Inv));
                 if (sc.LetterReverse) w.WriteAttributeString("letterReverse", "1");
                 if (sc.MarkerReverse) w.WriteAttributeString("markerReverse", "1");
+                if (sc.NumberStyle != 0) w.WriteAttributeString("numberStyle", sc.NumberStyle.ToString(Inv));
+                w.WriteAttributeString("unit2", sc.Unit2);
+                w.WriteAttributeString("decimals2", sc.Decimals2.ToString(Inv));
                 if (sc.OriginX != 0) w.WriteAttributeString("originX", F(sc.OriginX));
                 if (sc.OriginY != 0) w.WriteAttributeString("originY", F(sc.OriginY));
                 if (ex.AddedRoom != null && ex.AddedRoom.Length == 4 && Array.Exists(ex.AddedRoom, v => v > 0))
@@ -4254,6 +4298,8 @@ namespace SnapMeasure
             if (sc.Upp <= 0 || double.IsNaN(sc.Upp) || double.IsInfinity(sc.Upp) || sc.Upp > 1e9) sc.Upp = 1.0;
             if (Array.IndexOf(ScaleInfo.Units, sc.Unit) < 0) sc.Unit = "px";
             sc.Decimals = Math.Max(0, Math.Min(6, sc.Decimals));
+            sc.NumberStyle = Math.Max(0, Math.Min(2, PI(root.GetAttribute("numberStyle"), 0)));
+            sc.SetSecond(root.GetAttribute("unit2"), PI(root.GetAttribute("decimals2"), 2));
             sc.LetterStart = Math.Max(1, Math.Min(18278, sc.LetterStart));
             sc.MarkerStart = Math.Max(0, Math.Min(ScaleInfo.MaxMarkerStart, sc.MarkerStart));
             XmlNode imgNode = root.SelectSingleNode("image");

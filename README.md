@@ -1,6 +1,6 @@
 <img src="docs/icon.png" alt="SnapMeasure icon: a capture frame with an amber measuring arrow" width="96" align="right">
 
-# SnapMeasure 1.6.0
+# SnapMeasure 1.6.1
 
 Portable screenshot and **quantity takeoff** tool: **dimensions, areas with cut-outs, path lengths, perimeters, angles, counts,
 drawing scales**, mark-up (clouds, stamps, text markup, notes), **PDF pages**, **OCR** and **scrolling capture**,
@@ -25,6 +25,14 @@ Free and open source under the [MIT licence](LICENSE). Made by **sARATH**.
   for the quick check, the markup for a colleague, and the takeoff from a screenshot.
 
 **See it in 75 seconds:** [the video, with sound](https://github.com/user-attachments/assets/7399f1cb-a8f4-48e8-a7b7-0b6d9da5902b) · **New to SnapMeasure?** Read the [Quick user guide](docs/USER-GUIDE.md).
+
+**What's new in 1.6.1:**
+
+* **Two units on a dimension:** `300 mm (11.81 in)`. Pick the *Second unit* and its decimals in the **Scale** box, then choose *Show* on the style bar: *Main unit*, *Converted* or *Both units*. The list and Excel keep the main unit.
+* **Number markers as 1, 01 or I:** pick `1, 2, 3`, `01, 02, 03` or `I, II, III` next to *Start at* on the style bar, for the whole drawing.
+* **Closes when Windows asks:** a Store update or a restart no longer leaves SnapMeasure hanging, and after an update SnapMeasure asks Windows to start it again.
+* **Unsaved drawings are kept** for 30 days when Windows closes the app: right-click the tray icon → *Reopen closed drawing*. When you cancel a shutdown, the editor stays open.
+* **Fixed:** an error when a window closed while its right-click menu was open.
 
 **What's new in 1.6.0:**
 
@@ -376,7 +384,7 @@ Open them from the tray menu or **Add-ons ▾ → On-screen ruler / On-screen pr
 ## Editor tools
 | Tool | Key | What it does |
 |---|---|---|
-| Dimension | `D` | CAD-style dimension: solid arrowheads that grow with the line width, end ticks, and the value **in the middle of the line**. **Direction:** aligned, horizontal, vertical or auto. Drag the yellow handle to offset it. Double-click to add a prefix or your own text. |
+| Dimension | `D` | CAD-style dimension: solid arrowheads that grow with the line width, end ticks, and the value **in the middle of the line**. **Direction:** aligned, horizontal, vertical or auto. Drag the yellow handle to offset it. Double-click to add a prefix or your own text. **Show:** the main unit, converted to a second unit (picked in the Scale box), or both: `300 mm (11.81 in)`. |
 | Quick distance | `Shift+D` | Measures between two points and draws nothing: distance, ΔX, ΔY and angle. `Ctrl+C` copies the distance |
 | Area / perimeter | `M` | Click corners → label with area + perimeter, area only, perimeter only or none (**Show** on the style bar) (A1, A2 …). Always closed. |
 | Cut-out | `X` | Click the corners of an opening **inside an area** → it is subtracted: the label shows gross, cut-outs and **net** area. Inside a **polygon** it makes a hollow (e.g. a hollow steel section). |
@@ -386,7 +394,7 @@ Open them from the tray menu or **Add-ons ▾ → On-screen ruler / On-screen pr
 | Angle | `G` | **3 points:** end of the first arm → vertex → end of the second arm. Shows the angle (∠1, ∠2 …); also listed under Measurements. Hold `Shift` to snap an arm horizontal, vertical or to 45° steps. |
 | Radius / diameter | `Shift+R` | **3 points** on a curve or circle edge → R, Ø and arc length (R1, R2 …), with a centre mark. **Show** R, Ø or both; the label can be moved. Listed under Measurements and in Excel. |
 | Calibrate | `K` | Draw over a known length, type its real size → sets the scale factor |
-| Number marker | `N` | 1, 2, 3 … renumbers itself when one is deleted – **the count is listed** (Σ1 = 14 nr) |
+| Number marker | `N` | 1, 2, 3 …, 01, 02, 03 … or I, II, III … renumbers itself when one is deleted – **the count is listed** (Σ1 = 14 nr) |
 | Letter marker | `Shift+N` | A, B, C … Z, AA, AB … is **its own series**, separate from the numbers, also counted |
 | Polygon | `P` | Any number of edges, with fill colour and opacity. |
 | Polyline | `Shift+P` | Open line through any number of points; arrowheads optional. Tick **Closed** to make it a polygon. |
@@ -492,7 +500,7 @@ Tick *Ask for a name* in *Settings → Output* to name each drawing at its first
   (it asks GitHub for the latest release number). Settings are kept in the exe folder (or `%APPDATA%\SnapMeasure` when that folder
   is read-only) and pictures in the save folder you choose; [PRIVACY.md](PRIVACY.md) lists every other file it writes on your PC.
 * Editable copies of the last 5 closed drawings not saved as `.snapm` are kept in `%LOCALAPPDATA%\SnapMeasure\Closed drawings`, for
-  *Reopen closed drawing*. They hold the original picture, also under pixelated areas. Switch this off or clear it in
+  *Reopen closed drawing*; unsaved drawings that Windows closed (a restart, an update) stay 30 days. They hold the original picture, also under pixelated areas. Switch this off or clear it in
   *Settings → Output*.
 * PDF pages and text recognition use the components built into Windows 10/11; nothing is downloaded.
 

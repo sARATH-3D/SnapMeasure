@@ -209,7 +209,6 @@ namespace SnapMeasure
     internal static class ScrollCapture
     {
         [DllImport("user32.dll")] static extern void mouse_event(uint flags, int dx, int dy, int data, UIntPtr extra);
-        [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
         [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
         [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT p);
         [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint flags);
@@ -366,7 +365,7 @@ namespace SnapMeasure
                 if (n < 12) break;
                 if (d % 32 == 0)
                 {
-                    if (StopSearch || (GetAsyncKeyState(0x1B) & 0x8000) != 0) return -1;      // Esc or Stop: this search can take a second or two on a tall area
+                    if (StopSearch || WinRt.StopKey()) return -1;      // Esc or Stop: this search can take a second or two on a tall area
                     Application.DoEvents();     // and the Stop bar must keep answering meanwhile (else Windows says "not responding" after 5 s)
                 }
                 double err = 0;
@@ -515,7 +514,7 @@ namespace SnapMeasure
             int end = Environment.TickCount + ms;
             do
             {
-                if ((GetAsyncKeyState(0x1B) & 0x8000) != 0) return true;       // Esc
+                if (WinRt.StopKey()) return true;       // Esc
                 Application.DoEvents();
                 if (bar.Stopped) return true;
                 Thread.Sleep(10);

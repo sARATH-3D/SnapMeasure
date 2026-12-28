@@ -1,6 +1,6 @@
 # SnapMeasure — Quick User Guide
 
-For SnapMeasure 1.6.0 · [Video (75 s, with sound)](https://github.com/user-attachments/assets/7399f1cb-a8f4-48e8-a7b7-0b6d9da5902b) · [Full feature list](../README.md)
+For SnapMeasure 1.6.1 · [Video (75 s, with sound)](https://github.com/user-attachments/assets/7399f1cb-a8f4-48e8-a7b7-0b6d9da5902b) · [Full feature list](../README.md)
 
 ## What SnapMeasure does
 
@@ -82,6 +82,10 @@ Pick a tool from the column on the left (or press its key), click the points, an
 
 **Type an exact length:** after the first click, type `1200` (length), `1200<45` (length and angle) or `<45` (angle only) and press `Enter`. The length is in your scale's unit; the angle runs counter-clockwise from the right, as in CAD.
 
+**Two units on a dimension:** pick the *Second unit* and its decimals in the **Scale** box, for example *in*. Then select one or more dimensions and choose *Show* on the style bar: *Main unit* (`300 mm`), *Converted* (`11.81 in`) or *Both units* (`300 mm (11.81 in)`). New dimensions look the same. The list and Excel keep the main unit. Set the scale first: pixels cannot be converted.
+
+**Number markers as 1, 01 or I:** pick `1, 2, 3`, `01, 02, 03` or `I, II, III` next to *Start at* on the style bar, for all number markers of the drawing. The count in the list stays a number.
+
 **Type a rectangle or circle size:** with Rectangle or Oval, click once (don't drag), then type `1200x800` (width x height) or `1200` (a square, or a circle's diameter) and press `Enter`. A rectangle grows from your click toward the mouse; an oval is centred on your click. Without typing, a second click ends the shape.
 
 **Tidy markers:** select two or more, right-click one → *Align markers level* or *upright*; with three or more, *Space markers evenly*. Markers also snap to guides.
@@ -151,7 +155,7 @@ One click copies every value; `Ctrl+S` keeps the work.
 1. **To Excel:** click *Copy measurements (for Excel)* under the list on the right, then click a cell in Excel and press `Ctrl+V`. You get one row per item with Name, Type, Value, Unit, Perimeter, Gross, Cut-outs, Label, X and Y, plus the counts and notes.
 2. **Save:** `Ctrl+S` saves the picture **and** an editable `.snapm` project to *Pictures\SnapMeasure*. Open the `.snapm` later to change any measurement. It keeps the original picture, also under pixelated areas: if you hid something, send only the picture.
 3. **Save as another format:** `Ctrl+Shift+S` for PNG, JPG, PDF, TIFF, BMP, GIF or ICO.
-4. **Get a drawing back:** the tray menu has *Recent files* and *Reopen closed drawing* (the last 5 not saved as a `.snapm` project, even after *Don't save*). Recent files are also under the `▾` beside *Open*.
+4. **Get a drawing back:** the tray menu has *Recent files* and *Reopen closed drawing* (the last 5 not saved as a `.snapm` project, even after *Don't save*). Unsaved drawings that Windows closed, for a restart or an update, stay there for 30 days. Recent files are also under the `▾` beside *Open*.
 5. **Share quickly:** with nothing selected, `Ctrl+C` copies the whole picture, ready to paste into an email or Teams.
 6. **Keep it in view:** `Ctrl+P` pins the picture on top of other windows while you work.
 

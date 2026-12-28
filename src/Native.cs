@@ -8,6 +8,8 @@ namespace SnapMeasure
     internal static class Native
     {
         public const int WM_HOTKEY = 0x0312;
+        public const int WM_ENDSESSION = 0x16;
+        public const int RESTART_ONLY_UPDATES = 1 | 2 | 8;      // not after a crash, a hang or a Windows restart ("Start with Windows" decides that)
         public const int WM_DPICHANGED = 0x02E0;
         public const int WM_NCLBUTTONDOWN = 0xA1;
         public const int HTCAPTION = 2;
@@ -24,6 +26,7 @@ namespace SnapMeasure
 
         [DllImport("user32.dll", SetLastError = true)] public static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
         [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern int RegisterApplicationRestart(string args, int flags);
         [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
         [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);

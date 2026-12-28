@@ -33,7 +33,7 @@ Later: take Korean screenshots with Settings → General → Language = 한국�
 
 Text to paste into Partner Center → the submission's *Store listings* (English).
 
-**Package to upload:** `Share\Store\SnapMeasure-1.6.0.0-x64.msix` (build it with `store\build-store.cmd`).
+**Package to upload:** `Share\Store\SnapMeasure-1.6.1.0-x64.msix` (build it with `store\build-store.cmd`).
 It is not signed; the Store signs it.
 
 ## Product name
@@ -59,9 +59,9 @@ Also included: text recognition (OCR) to copy text from any picture, pinned pict
 No account, no telemetry, no ads. Your pictures stay on your PC.
 
 ## What's new in this version
-**1.6.0 (English):** New: Correct perspective makes a slanted photo flat and sets its scale. Put your own text on any measurement; the list and Excel keep the real value. Horizontal and vertical dimensions, chain dimensions, and one click on a line, side or circle to add its dimension. Leader (arrow with text). Quick distance without drawing. Move or copy from a base point, box selection as in AutoCAD, centre snap and snapping in line with other shapes. Offset, scale, lock, isolate and hide shapes, subtract shapes from an area, and align one shape parallel to another. Adjust works on a pasted picture. The right-click menu has icons and new letter keys. The app is now also in Simplified Chinese. On 36 festival days around the world the icon gets a small decoration; Settings → Festivals tells you about each one and can turn it off. Also: many fixes.
+**1.6.1 (English):** New: show a dimension in a second unit, or both units together, for example 300 mm (11.81 in). Pick the second unit in the Scale box. Number markers can be 1, 2, 3 or 01, 02, 03 or Roman numbers (I, II, III). Fixed: SnapMeasure now closes properly when Windows updates it or restarts the PC. Unsaved drawings that Windows closed are kept for 30 days: right-click the tray icon → Reopen closed drawing. When you cancel a shutdown, your drawing stays open. Also fixed: an error when a window closed while its right-click menu was open.
 
-**1.6.0 (한국어):** 새 기능: 원근 보정으로 비스듬한 사진을 평평하게 만들고 축척을 설정합니다. 모든 측정값에 원하는 텍스트를 표시할 수 있으며, 목록과 Excel에는 실제 값이 유지됩니다. 가로·세로 치수와 연속 치수를 넣을 수 있고, 선, 변, 원을 클릭하면 치수가 추가됩니다. 지시선(텍스트가 있는 화살표), 그리지 않고 재는 빠른 거리, 기준점에서 이동과 복사, AutoCAD 방식의 상자 선택, 중심점 스냅이 추가되었습니다. 도형의 간격 띄우기, 크기 조절, 잠금, 격리, 숨기기, 영역에서 안쪽 도형 빼기, 다른 도형과 평행하게 맞추기도 할 수 있습니다. 오른쪽 클릭 메뉴에 아이콘과 새 단축 글자가 있습니다. 이제 중국어 간체로도 사용할 수 있습니다. 세계 36개 축제일에는 아이콘에 작은 장식이 붙습니다. 설정 → 축제에서 각 축제를 알아보고 끌 수 있습니다. 그 밖에 여러 문제를 고쳤습니다.
+**1.6.1 (한국어):** 새 기능: 치수를 두 번째 단위로, 또는 두 단위를 함께 표시할 수 있습니다. 예: 300 mm (11.81 in). 두 번째 단위는 축척 상자에서 고릅니다. 번호 마커를 1, 2, 3 또는 01, 02, 03 또는 로마 숫자(I, II, III)로 쓸 수 있습니다. 수정: Windows가 앱을 업데이트하거나 PC를 다시 시작할 때 SnapMeasure가 제대로 닫힙니다. Windows가 닫은 저장하지 않은 도면은 30일 동안 보관됩니다. 트레이 아이콘을 마우스 오른쪽 버튼으로 클릭 → 닫은 도면 다시 열기. 종료를 취소하면 도면이 열린 채로 남습니다. 오른쪽 클릭 메뉴가 열린 상태에서 창이 닫힐 때 나던 오류도 고쳤습니다.
 
 **1.4.2 (English):** New: a Fill tool (paint bucket) for outlines you draw, symbol markers, a search box for tools, find and replace, a symbol picker, your own coordinate origin, and text position options. If you update from 1.4.1: Z now zooms to an area and Shift+Z is the stamp; Ctrl+Minus only removes space you added.
 

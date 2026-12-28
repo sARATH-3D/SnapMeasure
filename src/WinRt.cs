@@ -22,6 +22,9 @@ namespace SnapMeasure
         /// <summary>True while Esc is held (the whole desktop's key state). A field so the self-test can stand in for the key.</summary>
         internal static Func<bool> StopKey = () => (GetAsyncKeyState(0x1B) & 0x8000) != 0;
 
+        /// <summary>Windows is closing the app and the drawings are kept: nothing waits for an answer any more.</summary>
+        internal static bool Ending;
+
         static int waiting;
         /// <summary>True while the window thread waits for Windows (PDF, text): hotkeys, the tray menu and Exit are left alone meanwhile.</summary>
         public static bool IsWaiting { get { return waiting > 0; } }
@@ -59,7 +62,8 @@ namespace SnapMeasure
             System.Windows.Forms.Cursor.Current = System.Windows.Forms.Cursors.WaitCursor;
             // On the window thread keep handling messages while waiting, or Windows marks the app "not responding" after 5 s (a Store "hang").
             // The forms are disabled meanwhile so a click cannot start a second action.
-            bool ui = System.Windows.Forms.Application.OpenForms.Count > 0 && !System.Windows.Forms.Application.OpenForms[0].InvokeRequired;
+            // MessageLoop: also with only the tray icon (text capture), when no form is open
+            bool ui = System.Windows.Forms.Application.MessageLoop || System.Windows.Forms.Application.OpenForms.Count > 0 && !System.Windows.Forms.Application.OpenForms[0].InvokeRequired;
             List<System.Windows.Forms.Form> off = new List<System.Windows.Forms.Form>();
             System.Windows.Forms.Form active = null;
             System.Windows.Forms.Control focus = null;
@@ -81,6 +85,7 @@ namespace SnapMeasure
                     while (!task.Wait(40))
                     {
                         System.Windows.Forms.Application.DoEvents();
+                        if (Ending) Environment.Exit(0);      // the call cannot be cancelled, and Windows records a hang after 30 s
                         int waited = unchecked(Environment.TickCount - since);
                         if (!told && waited > 5000) { told = true; if (App.Notify != null) App.Notify("Waiting for Windows… press Esc to stop waiting."); }
                         if (waited > 1000 && StopKey())       // Esc: the windows come back (a stuck Windows call cannot be cancelled; its answer is dropped)

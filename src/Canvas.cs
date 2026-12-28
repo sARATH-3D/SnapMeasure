@@ -2799,7 +2799,7 @@ namespace SnapMeasure
             if (CropRect.HasValue) add("Remove crop", "", true, RemoveCrop);
             if (showRulers && HGuides.Count + VGuides.Count > 0) add("Clear guides", "", true, ClearGuides);
             m.Closed += (s, e) => Light(null);
-            m.Closed += (s, e) => BeginInvoke((Action)(() =>
+            m.Closed += (s, e) => AfterMenu((Action)(() =>
             {
                 // line-end previews are bitmaps made for this menu only
                 List<Image> icons = new List<Image>();
@@ -2948,7 +2948,7 @@ namespace SnapMeasure
             hide.ShortcutKeyDisplayString = "Ctrl+R";
             hide.Click += (s, e) => { ShowRulers = false; if (ViewChanged != null) ViewChanged(this, EventArgs.Empty); };
             m.Items.Add(hide);
-            m.Closed += (s, e) => BeginInvoke((Action)(() => { Font mf = m.Font; m.Dispose(); mf.Dispose(); }));
+            m.Closed += (s, e) => AfterMenu((Action)(() => { Font mf = m.Font; m.Dispose(); mf.Dispose(); }));
             Lang.Apply(m.Items);
             m.Show(this, at);
         }

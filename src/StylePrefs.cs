@@ -42,6 +42,7 @@ namespace SnapMeasure
                 ScaleInfo sc = cv.Scale;
                 lines.Add("numbering=" + (sc.LetterReverse ? "1" : "0") + "," + (sc.MarkerReverse ? "1" : "0") + "," +
                           sc.LetterStart.ToString(CultureInfo.InvariantCulture) + "," + sc.MarkerStart.ToString(CultureInfo.InvariantCulture));
+                lines.Add("numbers=" + sc.NumberStyle.ToString(CultureInfo.InvariantCulture));      // a line of its own: 1.6.0 reads "numbering" only with four parts
                 foreach (KeyValuePair<Tool, Shape> kv in cv.Styles)
                 {
                     Shape s = kv.Value.Clone();
@@ -82,6 +83,12 @@ namespace SnapMeasure
                             cv.Scale.LetterReverse = p[0] == "1"; cv.Scale.MarkerReverse = p[1] == "1";
                             cv.Scale.LetterStart = Math.Max(1, Math.Min(18278, ls));
                         }
+                        continue;
+                    }
+                    if (key == "numbers")
+                    {
+                        int ns;
+                        if (int.TryParse(val, NumberStyles.Integer, CultureInfo.InvariantCulture, out ns)) cv.Scale.NumberStyle = Math.Max(0, Math.Min(2, ns));
                         continue;
                     }
                     Tool t;

@@ -1232,7 +1232,7 @@ namespace SnapMeasure
             using (Bitmap pic = Canvas.BlankImage(600, 400, Color.White))
             using (EditorForm ed = new EditorForm(pic, "cad"))
             {
-                ed.Show();
+                ed.Size = new Size(1300, 900); ed.Show();      // room for the whole picture on every screen: a smaller view moves it
                 Canvas cv = ed.CanvasControl;
                 Application.DoEvents(); cv.Dpi = 1; cv.Zoom = 1; cv.Pan = new PointF(60, 60);
                 cv.SetLock(false); cv.SnapOn = true; cv.OrthoOn = false; cv.DynInput = true;
@@ -2269,11 +2269,11 @@ namespace SnapMeasure
             using (Bitmap pic = Canvas.BlankImage(600, 400, Color.White))
             using (EditorForm ed = new EditorForm(pic, "in line"))
             {
-                ed.Show();
+                ed.Size = new Size(1300, 900); ed.Show();      // room for the whole picture on every screen: a smaller view moves it
                 Canvas cv = ed.CanvasControl;
                 Application.DoEvents(); cv.Zoom = 1; cv.Pan = new PointF(60, 60);
                 cv.SnapOn = true; cv.OrthoOn = false;
-                Func<float, float, MouseEventArgs> at = (px, py) => { PointF pan = cv.Pan; return new MouseEventArgs(MouseButtons.Left, 1, (int)Math.Round(px * cv.Zoom + pan.X), (int)Math.Round(py * cv.Zoom + pan.Y), 0); };
+                Func<float, float, MouseEventArgs> at = (px, py) => { Point pan = Point.Round(cv.Pan); cv.Pan = pan; return new MouseEventArgs(MouseButtons.Left, 1, (int)Math.Round(px * cv.Zoom + pan.X), (int)Math.Round(py * cv.Zoom + pan.Y), 0); };
                 byte[] keysShift = new byte[256];
                 Func<Tool, float, float, string> draw = (t, x, y) =>
                 {
@@ -2372,17 +2372,184 @@ namespace SnapMeasure
             }
         }
 
+        /// <summary>1.6.1: the second unit on dimensions, how number markers are written, Windows ending the app.</summary>
+        static void V161(Action<string, string, string> check, string dir)
+        {
+            Func<double, int, string> n = (v, d) => v.ToString("N" + d, CultureInfo.CurrentCulture);
+            ScaleInfo sc = new ScaleInfo();
+            check("Second unit: nothing to convert in pixels", sc.DimText(300, 2) + "|" + sc.CanConvert, sc.Len(300) + "|False");
+            sc.SetUnit("mm"); sc.Decimals = 0;
+            check("Second unit: main, converted, both", sc.DimText(300, 0) + "|" + sc.DimText(300, 1) + "|" + sc.DimText(300, 2), "300 mm|" + n(11.81, 2) + " in|300 mm (" + n(11.81, 2) + " in)");
+            sc.Rounding = 1; sc.Upp = 1.001;      // 300.3 mm: shown as 301, but 11.8228 in comes from the exact value
+            check("Second unit: from the exact value, rounded the same way", sc.DimText(300, 2), "301 mm (" + n(11.83, 2) + " in)");
+            sc.SetUnit("in"); string swap = sc.Unit + sc.Unit2;
+            sc.SetUnit("m"); swap += "|" + sc.Unit + sc.Unit2;
+            sc.SetUnit("px"); swap += "|" + sc.Unit + sc.Unit2 + sc.CanConvert; sc.SetUnit("mm"); swap += "|" + sc.Unit + sc.Unit2;
+            sc.SetSecond("nonsense", 99); swap += "|" + sc.Unit2 + sc.Decimals2; sc.SetSecond("mm", -1); swap += "|" + sc.Unit2 + sc.Decimals2;
+            check("Second unit: never the same as the main one", swap, "inmm|mmm|pxmmFalse|mmin|in6|in0");
+
+            string rom = "";
+            foreach (int v in new[] { 0, 1, 4, 9, 14, 40, 90, 400, 1994, 3999, 4000 }) rom += ScaleInfo.Roman(v) + " ";
+            check("Roman numbers", rom, "0 I IV IX XIV XL XC CD MCMXCIV MMMCMXCIX 4000 ");
+            ScaleInfo mk = new ScaleInfo(); mk.NumberStyle = 1; mk.MarkerStart = 0;
+            string two = mk.MarkerLabel(0, false) + "," + mk.MarkerLabel(1, false) + "," + mk.MarkerLabel(99, false) + "," + mk.MarkerLabel(100, false) + "," + mk.MarkerLabel(0, true);
+            mk.NumberStyle = 2; mk.MarkerStart = 12; mk.MarkerReverse = true;
+            check("Markers 01, 02 and Roman counting down; letters stay", two + "|" + mk.MarkerLabel(0, false) + "," + mk.MarkerLabel(11, false) + "," + mk.MarkerLabel(0, true), "00,01,99,100,A|XII,I,A");
+
+            using (Bitmap pic = Canvas.BlankImage(900, 400, Color.White))
+            using (EditorForm ed = new EditorForm(pic, "1.6.1"))
+            {
+                ed.Show(); Application.DoEvents();
+                Canvas cv = ed.CanvasControl;
+                Func<string, object> field = f => typeof(EditorForm).GetField(f, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(ed);
+                ComboBox show = (ComboBox)field("cDimUnits"), unit2 = (ComboBox)field("cUnit2"), style = (ComboBox)field("cNumStyle");
+                NumericUpDown dec2 = (NumericUpDown)field("nDec2");
+                cv.Scale.Upp = 1; cv.Scale.SetSecond("in", 2); cv.Scale.SetUnit("mm"); cv.Scale.Decimals = 0; cv.NotifyDocChanged();
+                Shape a = Mk(cv, Tool.Dimension, 100, 100, 700, 100, 100, 60), b = Mk(cv, Tool.Dimension, 100, 300, 700, 300, 100, 260);
+                string before = Measure.ExcelText(cv.Shapes, cv.Scale);
+                Func<string> seen = () =>
+                {
+                    using (Bitmap x = Renderer.Flatten(cv.Image, cv.Shapes, cv.Scale, Color.White, null)) using (MemoryStream ms = new MemoryStream()) { x.Save(ms, ImageFormat.Png); return Convert.ToBase64String(ms.ToArray()); }
+                };
+                string plain = seen();
+                cv.SelectShape(a); int steps = cv.UndoCount;
+                show.SelectedIndex = 2;
+                string both = seen();
+                check("Second unit: one dimension, one undo step, the next one alike, Excel the same",
+                      a.DimUnits + "," + b.DimUnits + "," + cv.Styles[Tool.Dimension].DimUnits + "|" + (cv.UndoCount - steps) + "|" + (Measure.ExcelText(cv.Shapes, cv.Scale) == before) + "|" + (plain != both), "2,0,2|1|True|True");
+                unit2.SelectedItem = "cm"; dec2.Value = 1;
+                string picked = cv.Scale.DimText(600, 2);
+                unit2.SelectedItem = "mm";        // the main unit: refused
+                check("Second unit: picked in the panel, the main unit is refused", picked + "|" + cv.Scale.Unit2 + "|" + unit2.SelectedItem, "600 mm (" + n(60, 1) + " cm)|cm|cm");
+                cv.Undo(); cv.Undo();
+                check("Second unit: undo gives it back, list follows", cv.Scale.Unit2 + cv.Scale.Decimals2 + "|" + unit2.SelectedItem + dec2.Value, "in2|in2");
+
+                cv.Shapes.Clear(); cv.Sel.Clear();
+                for (int i = 0; i < 38; i++) Mk(cv, Tool.Counter, 40 + i % 19 * 44, 60 + i / 19 * 80);
+                Shape last = cv.Shapes[37];
+                cv.Scale.MarkerStart = 1; cv.SelectShape(last); steps = cv.UndoCount;
+                float round = ShapeOps.Bounds(last).Width; string digits = seen();
+                style.SelectedIndex = 2; seen();
+                float wide = ShapeOps.Bounds(last).Width, one = ShapeOps.Bounds(cv.Shapes[0]).Width;
+                check("Roman markers: a long one is wider, a short one stays round, one undo step", (wide > round * 1.5f) + "|" + (one == round) + "|" + (cv.UndoCount - steps), "True|True|1");
+                MeasureRow row = Measure.Rows(cv.Shapes, cv.Scale, false)[0];
+                check("Roman markers: range in the list, the count stays a number", row.Extra + "|" + row.Value, "I–XXXVIII|38");
+
+                string pj = Path.Combine(dir, "selftest_161.snapm");
+                cv.Scale.SetSecond("cm", 3);
+                Shape d = Mk(cv, Tool.Dimension, 100, 300, 700, 300, 100, 260); d.DimUnits = 1;
+                ProjectFile.Save(pj, cv.Image, cv.Shapes, cv.Scale);
+                List<Shape> back = new List<Shape>(); ScaleInfo bs = new ScaleInfo();
+                using (ProjectFile.Load(pj, back, bs)) { }
+                string kept = bs.Unit2 + bs.Decimals2 + "," + bs.NumberStyle + "," + back[38].DimUnits;
+                // a drawing from 1.6.0 has none of these: it opens as it was, also into a scale that had them
+                File.WriteAllText(pj, System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(pj), " (unit2|decimals2|numberStyle|dimUnits)=\"[^\"]*\"", ""));
+                back.Clear();
+                using (ProjectFile.Load(pj, back, bs)) { }
+                check("Second unit and number style: saved; an older drawing opens as it was", kept + "|" + bs.Unit2 + bs.Decimals2 + "," + bs.NumberStyle + "," + back[38].DimUnits, "cm3,2,1|in2,0,0");
+                cv.Undo(); seen();
+                check("Number style: undo makes the markers round again", cv.Scale.NumberStyle + "|" + style.SelectedIndex, "0|0");
+
+                StylePrefs.TestPath = Path.Combine(dir, "selftest-styles-161.txt");
+                try
+                {
+                    using (Canvas c1 = new Canvas()) using (Canvas c2 = new Canvas())
+                    {
+                        c1.Scale.NumberStyle = 2; c1.Styles[Tool.Dimension].DimUnits = 2; StylePrefs.Save(c1); StylePrefs.Apply(c2);
+                        check("Number style and Show are remembered with the styles", c2.Scale.NumberStyle + "|" + c2.Styles[Tool.Dimension].DimUnits, "2|2");
+                    }
+                }
+                finally { StylePrefs.Reset(); StylePrefs.TestPath = null; }
+                typeof(EditorForm).GetField("dirty", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(ed, false);
+            }
+
+            // the window goes while its right-click menu is still open: the menu closes without an error
+            {
+                Bitmap pic = Canvas.BlankImage(200, 100, Color.White);
+                EditorForm ed = new EditorForm(pic, "menu");
+                ed.Show(); Application.DoEvents();
+                Canvas cv = ed.CanvasControl;
+                typeof(Canvas).GetMethod("ShowContextMenu", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(cv, new object[] { new Point(20, 20), new PointF(40, 10) });
+                ContextMenuStrip menu = cv.LastMenu;
+                bool open = menu.Visible;
+                string got = "closed";
+                typeof(EditorForm).GetField("dirty", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(ed, false);
+                try { ed.Dispose(); menu.Close(); } catch (Exception ex) { got = ex.Message; }
+                if (!menu.IsDisposed) menu.Dispose();
+                check("A menu left open when its window goes closes quietly", open + "|" + got, "True|closed");
+            }
+
+            using (HotkeyWindow hw = new HotkeyWindow())
+            {
+                int ended = 0; string got = "";
+                hw.Ending += () => ended++;
+                Native.SendMessage(hw.Handle, 0x11, IntPtr.Zero, IntPtr.Zero); got += ended;
+                Native.SendMessage(hw.Handle, Native.WM_ENDSESSION, IntPtr.Zero, IntPtr.Zero); got += ended;      // called off
+                Native.SendMessage(hw.Handle, Native.WM_ENDSESSION, (IntPtr)1, IntPtr.Zero); got += ended;
+                check("Windows ends the app: the tray part goes too, not when the shutdown is called off", got, "001");
+            }
+
+            // a shutdown that is called off leaves the drawing open; one that goes on closes it, with one copy kept, not two
+            foreach (string f in Recent.Closed()) File.Delete(f);
+            {
+                EditorForm ed = new EditorForm(Canvas.BlankImage(200, 100, Color.White), "called off");
+                ed.Show(); Application.DoEvents();
+                Mk(ed.CanvasControl, Tool.Rect, 10, 10, 50, 50);
+                typeof(EditorForm).GetField("dirty", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(ed, true);
+                Native.SendMessage(ed.Handle, 0x11, IntPtr.Zero, IntPtr.Zero);
+                Native.SendMessage(ed.Handle, Native.WM_ENDSESSION, IntPtr.Zero, IntPtr.Zero);
+                for (int until = Environment.TickCount + 700; unchecked(Environment.TickCount - until) < 0; Thread.Sleep(10)) Application.DoEvents();
+                string got = (!ed.IsDisposed && ed.Visible) + "," + Recent.Closed().Count + "," + WinRt.Ending;
+                Native.SendMessage(ed.Handle, 0x11, IntPtr.Zero, IntPtr.Zero);
+                Native.SendMessage(ed.Handle, Native.WM_ENDSESSION, (IntPtr)1, IntPtr.Zero);
+                got += "|" + ed.IsDisposed + "," + Recent.Closed().Count + "," + WinRt.Ending;
+                WinRt.Ending = ErrorLog.Showing = false;
+                check("A shutdown that is called off leaves the drawing open", got, "True,1,False|True,1,True");
+                Settings.Set("KeptTold", "");
+                check("Drawings Windows closed are told once", Recent.KeptNews() + "|" + Recent.KeptNews(), "True|False");
+                if (!ed.IsDisposed) ed.Dispose();
+            }
+            // Recent files off: the copy from a called-off shutdown goes when you close the drawing yourself
+            {
+                string remember = Settings.Get("Remember", "1");
+                Settings.Set("Remember", "0");
+                int was = Recent.Closed().Count;
+                using (EditorForm ed = new EditorForm(Canvas.BlankImage(200, 100, Color.White), "not remembered"))
+                {
+                    FieldInfo dirty = typeof(EditorForm).GetField("dirty", BindingFlags.NonPublic | BindingFlags.Instance);
+                    Mk(ed.CanvasControl, Tool.Rect, 10, 10, 50, 50); dirty.SetValue(ed, true);
+                    ed.KeepClosed(true); int mid = Recent.Closed().Count;
+                    ed.KeepClosed();
+                    check("Recent off: a called-off shutdown leaves no copy behind", (mid - was) + "|" + (Recent.Closed().Count - was), "1|0");
+                    dirty.SetValue(ed, false);
+                }
+                Settings.Set("Remember", remember);
+            }
+            // the clean-up keeps five closed drawings, and all that Windows closed for 30 days
+            foreach (string f in Recent.Closed()) File.Delete(f);
+            for (int i = 0; i < 8; i++)
+            {
+                File.WriteAllText(Path.Combine(Recent.ClosedFolder, Recent.ClosedName("mine", DateTime.Now.AddMinutes(i))), "x");
+                string g = Path.Combine(Recent.ClosedFolder, Recent.ClosedName("theirs", DateTime.Now.AddMinutes(-i - 1), true));
+                File.WriteAllText(g, "x");
+                if (i == 7) File.SetLastWriteTimeUtc(g, DateTime.UtcNow.AddDays(-31));
+            }
+            Recent.Trim();
+            check("Clean-up: five of yours, and what Windows closed for 30 days", Recent.Closed().FindAll(f => f.EndsWith(" mine.snapm")).Count + "|" + Recent.Closed().FindAll(f => f.EndsWith("!theirs.snapm")).Count, "5|7");
+            foreach (string f in Recent.Closed()) File.Delete(f);
+        }
+
         /// <summary>1.6: level, upright and auto dimensions; own text on every measurement; the leader.</summary>
         static void V16DimAndLeader(Action<string, string, string> check)
         {
             using (Bitmap pic = Canvas.BlankImage(600, 400, Color.White))
             using (EditorForm ed = new EditorForm(pic, "dimensions"))
             {
-                ed.Show();
+                ed.Size = new Size(1300, 900); ed.Show();      // room for the whole picture on every screen: a smaller view moves it
                 Canvas cv = ed.CanvasControl;
                 Application.DoEvents(); cv.Zoom = 1; cv.Pan = new PointF(60, 60);
                 cv.SnapOn = false; cv.OrthoOn = false;
-                Action<string, float, float> mouse = (n, x, y) => { PointF pan = cv.Pan; Send(cv, n, new MouseEventArgs(MouseButtons.Left, 1, (int)Math.Round(x + pan.X), (int)Math.Round(y + pan.Y), 0)); };
+                Action<string, float, float> mouse = (n, x, y) => { Point pan = Point.Round(cv.Pan); cv.Pan = pan; Send(cv, n, new MouseEventArgs(MouseButtons.Left, 1, (int)Math.Round(x + pan.X), (int)Math.Round(y + pan.Y), 0)); };
                 Action<float, float> click = (x, y) => { mouse("OnMouseMove", x, y); mouse("OnMouseDown", x, y); mouse("OnMouseUp", x, y); };
                 Func<Shape, string> say = d => d.DimDir + ":" + Math.Round(Geo.DimLen(d));
                 string got = "";
@@ -5025,6 +5192,7 @@ namespace SnapMeasure
             Directory.CreateDirectory(dir);
             ErrorLog.FilePath = Path.Combine(dir, "selftest-app-error.log");      // some checks cause errors on purpose: not in the user's own log
             log.Clear();     // the shared log: Main writes it to selftest_error.txt if a check throws
+            WinRt.StopKey = () => false;      // Esc pressed in another program meanwhile must not stop a check
             Action<string, string, string> check = (name, got, want) =>
                 log.AppendLine((got == want ? "PASS  " : "FAIL  ") + name + ": got '" + got + "', expected '" + want + "'");
             CultureInfo cc = CultureInfo.CurrentCulture;
@@ -5827,6 +5995,7 @@ namespace SnapMeasure
             Again(check, c => V16Stacked(c));
             Again(check, c => V16InLine(c));
             Again(check, c => V16DimAndLeader(c));
+            Again(check, c => V161(c, dir));
             Again(check, c => V16ShareAndBar(c));
             Again(check, c => V16Cad(c));
             Again(check, c => V144Fixes(c, dir));

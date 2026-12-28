@@ -107,19 +107,39 @@ namespace SnapMeasure
             return r;
         }
 
+        /// <summary>Unsaved work that Windows closed (its name has a ! after the time): nobody chose to close it, so newer
+        /// closed drawings do not push it out; it stays 30 days.</summary>
+        static bool Guarded(string path)
+        {
+            string n = Path.GetFileName(path);
+            return n.Length > 20 && n[19] == '!';
+        }
+
+        /// <summary>True once after Windows closed unsaved drawings: the tray then says where they are.</summary>
+        public static bool KeptNews()
+        {
+            string newest = Path.GetFileName(Closed().Find(Guarded) ?? "");
+            if (string.CompareOrdinal(newest, Settings.Get("KeptTold", "")) <= 0) return false;
+            Settings.Set("KeptTold", newest);
+            return true;
+        }
+
         /// <summary>A file name for a closing drawing: the time first (it sorts), then its title.</summary>
-        public static string ClosedName(string title, DateTime when)
+        public static string ClosedName(string title, DateTime when, bool guard = false)
         {
             string t = Output.MakeName("${title}", when, title ?? "", 0);
             if (t.Length > 60) t = t.Substring(0, 60).Trim();
-            return when.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture) + " " + t + ".snapm";
+            return when.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture) + (guard ? "!" : " ") + t + ".snapm";
         }
 
         public static void Trim()
         {
             List<string> all = Closed();
-            for (int i = MaxClosed; i < all.Count; i++)
-                try { File.Delete(all[i]); } catch (Exception ex) { ErrorLog.Write("closed drawings", ex); }
+            List<string> old = all.FindAll(f => Guarded(f) && File.GetLastWriteTimeUtc(f) < DateTime.UtcNow.AddDays(-30));
+            all.RemoveAll(Guarded);
+            if (all.Count > MaxClosed) old.AddRange(all.GetRange(MaxClosed, all.Count - MaxClosed));
+            foreach (string f in old)
+                try { File.Delete(f); } catch (Exception ex) { ErrorLog.Write("closed drawings", ex); }
             DeleteUnfinished(DateTime.UtcNow.AddHours(-1));      // not a copy another window is writing right now
         }
 
@@ -270,29 +290,38 @@ namespace SnapMeasure
             return f;
         }
 
-        string keptCopy;        // the closed-drawing copy this editor was reopened from
+        string keptCopy;        // the closed-drawing copy of this drawing: reopened from it, or made at a shutdown that was called off
+        bool guardedHere;
 
         /// <summary>On close: an editable copy of a drawing, kept for "Reopen closed drawing".</summary>
         /// <param name="windowsCloses">Windows closes the app and nobody was asked: unsaved work is kept even with
         /// Recent files off, and even when an older save of it is on disk.</param>
         internal void KeepClosed(bool windowsCloses = false)
         {
-            if ((!Recent.On && !(windowsCloses && UnsavedWork)) || cv.Image == null) return;
+            bool guard = windowsCloses && UnsavedWork;
+            if (cv.Image == null) return;
+            if (!Recent.On && !guard)
+            {
+                // a copy from a shutdown that was called off: the user has now closed the drawing, and nothing is to be remembered
+                try { if (guardedHere && File.Exists(keptCopy)) File.Delete(keptCopy); } catch (Exception ex) { ErrorLog.Write("keep closed drawing", ex); }
+                return;
+            }
             // saved as an editable project: it is on disk and under Recent files, so it takes none of the five places
             bool onDisk = editablePath != null && File.Exists(editablePath);
             try
             {
-                if ((onDisk && !(windowsCloses && UnsavedWork)) || (cv.Shapes.Count == 0 && !UnsavedWork))
+                if ((onDisk && !guard) || (cv.Shapes.Count == 0 && !UnsavedWork))
                 {
                     if (onDisk && keptCopy != null && File.Exists(keptCopy)) File.Delete(keptCopy);
                     return;
                 }
                 Directory.CreateDirectory(Recent.ClosedFolder);
                 string title = projectPath != null ? Path.GetFileNameWithoutExtension(projectPath) : captureTitle;
-                string to = Path.Combine(Recent.ClosedFolder, Recent.ClosedName(title, DateTime.Now));
+                string to = Path.Combine(Recent.ClosedFolder, Recent.ClosedName(title, DateTime.Now, guard));
                 ProjectFile.SaveQuiet(to, cv.Image, cv.Shapes, cv.Scale, Extras());
                 if (keptCopy != null && File.Exists(keptCopy)) File.Delete(keptCopy);      // replaced by the new copy
-                if (!windowsCloses) Recent.Trim();      // Windows closing several unsaved drawings: none may push out another (the next close trims)
+                keptCopy = to; guardedHere = guard;      // the shutdown may be called off: the next close replaces this copy
+                if (!windowsCloses) Recent.Trim();
             }
             catch (Exception ex) { ErrorLog.Write("keep closed drawing", ex); }       // never keeps the window open
         }

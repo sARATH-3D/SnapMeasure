@@ -1,6 +1,6 @@
 # Microsoft Store listing – SnapMeasure (简体中文)
 
-Simplified Chinese Store listing text, for 1.6.0 (the package declares zh-cn from 1.6.0, so Partner Center asks for this listing).
+Simplified Chinese Store listing text, for 1.6.1 (the package declares zh-cn from 1.6.0, so Partner Center asks for this listing).
 Use the same hero art and screenshots as the English listing.
 Not yet checked by a native Chinese reader. Words match the app's own Chinese texts (lang/zh.txt: 图纸比例, 扣除, 修订云线 …).
 
@@ -39,4 +39,4 @@ SnapMeasure 是一款免费的截图与工程量统计工具，适合所有需�
 | 3 | 可浮在任何应用上方的屏幕标尺和量角器 |
 
 ## What's new in this version
-**1.6.0:** 新增：界面支持简体中文。“透视校正”可将倾斜拍摄的照片拉平并设定比例。任何测量值都可以显示您自己输入的文字，列表和 Excel 中仍保留实际测量值。支持水平和垂直尺寸、连续尺寸，点击直线、边或圆即可添加尺寸。新增引线标注（带文字的箭头）、不绘制图形的快速测距、从基点移动和复制、与 AutoCAD 相同的框选方式以及圆心捕捉。还可以偏移、缩放、锁定、隔离和隐藏图形，从面积中减去内部图形，并将图形与另一图形平行对齐。右键菜单新增图标和字母快捷键。在世界各地的 36 个节日，图标会带有小装饰；可在“设置 → 节日”中了解每个节日，也可关闭装饰。此外还修复了许多问题。
+**1.6.1:** 新增：尺寸标注可以换算为第二单位显示，或同时显示两种单位，例如 300 mm (11.81 in)。第二单位在“比例”中选择。数字标记可以写成 1, 2, 3、01, 02, 03 或罗马数字（I, II, III）。修复：Windows 更新应用或重启电脑时，SnapMeasure 现在能正常关闭。由 Windows 关闭的未保存图纸会保留 30 天：右键点击托盘图标 → 重新打开已关闭的图纸。取消关机时，图纸会保持打开。还修复了右键菜单打开时窗口关闭导致的错误。

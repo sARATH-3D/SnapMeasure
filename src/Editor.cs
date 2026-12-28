@@ -61,8 +61,9 @@ namespace SnapMeasure
         }
         TrackBar tStr;
         Label lStr;
-        Panel rowStrength, rowLabelAt, rowDimDir;
-        ComboBox cLabelAt, cDimDir;
+        Panel rowStrength, rowLabelAt, rowDimDir, rowDimUnits;
+        ComboBox cLabelAt, cDimDir, cDimUnits, cUnit2, cNumStyle;
+        NumericUpDown nDec2;
         Panel rowHl, rowMarkStart, rowTextStyle, gLine, gFill, gFont, gHeads, gShadow, props, rowStamp, rowMarkup, gDash, rowForm, rowCallout, rowClosed, rowFrame, rowShow;
         public double? PaperMmPerPx;     // set when the picture is a PDF page: exact paper size per pixel
         FlowLayoutPanel styleBar;
@@ -188,6 +189,7 @@ namespace SnapMeasure
                 if (double.IsInfinity(cv.Scale.Upp) || cv.Scale.Upp > 1e9) cv.Scale.Upp = 1.0;
             }
             cv.Scale.Decimals = Math.Max(0, Math.Min(6, Settings.GetInt("Decimals", 2)));
+            cv.Scale.SetSecond(Settings.Get("Unit2", "in"), Settings.GetInt("Decimals2", 2));
             cv.Scale.Rounding = 0;          // Ceil / Floor always start unticked (a project keeps its own)
             cv.ShowRulers = Settings.GetBool("ShowRulers", true);
             cv.LockInside = Settings.GetBool("LockInside", false);
@@ -1576,7 +1578,17 @@ namespace SnapMeasure
             cReverse.Margin = new Padding(S(6), S(4), 0, 0);
             cReverse.CheckedChanged += (s, e) => ReverseEdited();
             tip.SetToolTip(cReverse, Lang.T("Count down: Z, Y, X … A for letters, 10, 9, 8 … 1 for numbers"));
-            rowMarkStart = Grp("Start at", tMarkStart, cReverse);
+            cNumStyle = Combo(96, "1, 2, 3", "01, 02, 03", "I, II, III");      // position = NumberStyle
+            cNumStyle.SelectedIndexChanged += (s, e) =>
+            {
+                int v = cNumStyle.SelectedIndex;
+                if (loading || v < 0 || v == cv.Scale.NumberStyle) return;
+                cv.PushUndo(cv.Snapshot());
+                cv.Scale.NumberStyle = v;
+                cv.NotifyDocChanged();
+            };
+            tip.SetToolTip(cNumStyle, Lang.T("How the number markers are written: 1, 2, 3 or 01, 02, 03 or Roman numbers (I, II, III), for the whole drawing"));
+            rowMarkStart = Grp("Start at", tMarkStart, cReverse, cNumStyle);
             ComboBox cDate = Combo(150, Stamps.DateNames);
             cDate.SelectedIndex = Math.Max(0, Math.Min(Stamps.DateNames.Length - 1, Settings.GetInt("StampDate", 0)));
             cDate.SelectedIndexChanged += (s, e) => StampDateChanged(cDate.SelectedIndex);
@@ -1612,10 +1624,20 @@ namespace SnapMeasure
             };
             tip.SetToolTip(cDimDir, Lang.T("What the dimension measures: the straight distance, only across, or only up and down. Auto = the way you pull its line."));
             rowDimDir = Grp("Direction", cDimDir);
+            cDimUnits = Combo(124, "Main unit", "Converted", "Both units");      // position = DimUnits
+            cDimUnits.SelectedIndexChanged += (s, e) =>
+            {
+                int v = cDimUnits.SelectedIndex;
+                if (v < 0 || loading) return;
+                ApplyStyle(x => { if (x.Kind == ShapeKind.Dimension) x.DimUnits = v; });
+                if (v > 0 && !cv.Scale.CanConvert) Flash("Set the scale first: pixels cannot be converted to a second unit");
+            };
+            tip.SetToolTip(cDimUnits, Lang.T("Show the value in the main unit, converted to the second unit, or both. Pick the second unit in the panel on the right, under Scale."));
+            rowDimUnits = Grp("Show", cDimUnits);
             rowFrame = Grp("", cFrame);
             gShadow = Grp("", cShadow);
             // the groups every shape has come first (Line, Fill, Shadow), so they stay put; the shape's own after them
-            styleOrder = new Control[] { lStyleFor, gLine, gFill, gShadow, gDash, gFont, rowTextStyle, rowFrame, gHeads, rowHl, rowStrength, rowForm, rowStamp, rowMarkup, rowCallout, rowShow, rowDimDir, rowLabelAt, rowClosed, rowMarkStart };
+            styleOrder = new Control[] { lStyleFor, gLine, gFill, gShadow, gDash, gFont, rowTextStyle, rowFrame, gHeads, rowHl, rowStrength, rowForm, rowStamp, rowMarkup, rowCallout, rowShow, rowDimDir, rowLabelAt, rowDimUnits, rowClosed, rowMarkStart };
             foreach (Control c in styleOrder) styleBar.Controls.Add(c);
             ReturnFocusToCanvas(styleBar);
             ReturnFocusToCanvas(pal);
@@ -1896,6 +1918,19 @@ namespace SnapMeasure
             cFloor.CheckedChanged += (s, e) => { if (loading) return; if (cFloor.Checked) { loading = true; cCeil.Checked = false; loading = false; } RoundingEdited(); };
             f.Controls.Add(rowDec);
             f.Controls.Add(rowRound);
+            cUnit2 = Combo(66, Array.FindAll(ScaleInfo.Units, u => u != "px"));
+            cUnit2.SelectedIndexChanged += (s, e) => ScaleEdited();
+            nDec2 = new NumericUpDown();
+            nDec2.Minimum = 0; nDec2.Maximum = 6; nDec2.Width = S(42);
+            nDec2.ValueChanged += (s, e) => ScaleEdited();
+            Panel second = new Panel();
+            second.Size = new Size(cUnit2.Width + S(8) + nDec2.Width, S(28));
+            cUnit2.Location = new Point(0, S(2));
+            nDec2.Location = new Point(cUnit2.Width + S(8), S(2));
+            second.Controls.Add(cUnit2); second.Controls.Add(nDec2);
+            tip.SetToolTip(cUnit2, Lang.T("The second unit for dimensions: select a dimension and pick Converted or Both units under Show on the style bar"));
+            tip.SetToolTip(nDec2, Lang.T("Decimals of the second unit"));
+            f.Controls.Add(Row("Second unit", second));
             f.Controls.Add(bCal);
             f.Controls.Add(bPreset);
             f.Controls.Add(cKeepScale);
@@ -2554,7 +2589,7 @@ namespace SnapMeasure
                 Label fillLabel0 = gFill.Controls.Count > 0 ? gFill.Controls[0] as Label : null;
                 if (fillLabel0 != null) fillLabel0.Text = Lang.T("Fill");
                 rowHl.Visible = rowStrength.Visible = rowMarkStart.Visible = rowTextStyle.Visible = gHeads.Visible = rowStamp.Visible = rowMarkup.Visible = false;
-                gDash.Visible = rowForm.Visible = rowCallout.Visible = rowClosed.Visible = rowFrame.Visible = rowShow.Visible = rowLabelAt.Visible = rowDimDir.Visible = false;
+                gDash.Visible = rowForm.Visible = rowCallout.Visible = rowClosed.Visible = rowFrame.Visible = rowShow.Visible = rowLabelAt.Visible = rowDimDir.Visible = rowDimUnits.Visible = false;
             }
             else
             {
@@ -2600,7 +2635,8 @@ namespace SnapMeasure
                 if (rowCallout.Visible) cCallout.SelectedIndex = Array.IndexOf(CalloutModes, Math.Max(0, Math.Min(2, s.Mode)));
                 // length (W) and polygon: tick Closed to close the outline. The Area tool (M) is always closed: no tick.
                 rowClosed.Visible = kd == ShapeKind.Perimeter || (kd == ShapeKind.Polygon && cv.CurrentTool != Tool.Cutout && !(cv.Selected == null && cv.CurrentTool == Tool.Fill));
-                rowLabelAt.Visible = rowDimDir.Visible = kd == ShapeKind.Dimension;
+                rowLabelAt.Visible = rowDimDir.Visible = rowDimUnits.Visible = kd == ShapeKind.Dimension;
+                if (rowDimUnits.Visible) cDimUnits.SelectedIndex = s.DimUnits;
                 if (rowDimDir.Visible) cDimDir.SelectedIndex = s.DimDir;
                 if (rowLabelAt.Visible) cLabelAt.SelectedIndex = Math.Max(0, Math.Min(2, s.LabelAt));
                 rowShow.Visible = (kd == ShapeKind.Area && cv.CurrentTool != Tool.Cutout) || kd == ShapeKind.Radius || kd == ShapeKind.Coord ||
@@ -2865,6 +2901,8 @@ namespace SnapMeasure
             {
                 cReverse.Checked = letters ? cv.Scale.LetterReverse : cv.Scale.MarkerReverse;
                 cReverse.Text = Lang.T("Reverse");
+                cNumStyle.Visible = !letters;
+                cNumStyle.SelectedIndex = cv.Scale.NumberStyle;
             }
             loading = old;
         }
@@ -2931,6 +2969,8 @@ namespace SnapMeasure
             ShowUppNote();
             nDec.Value = Math.Max(0, Math.Min(6, cv.Scale.Decimals));
             if (cCeil != null) { cCeil.Checked = cv.Scale.Rounding == 1; cFloor.Checked = cv.Scale.Rounding == 2; }
+            cUnit2.SelectedItem = cv.Scale.Unit2;
+            nDec2.Value = cv.Scale.Decimals2;
             loading = old;
             lScale.Text = cv.Scale.Describe();
             lScale.ForeColor = cv.Scale.Calibrated ? SystemColors.ControlText : Color.DarkOrange;
@@ -2943,10 +2983,13 @@ namespace SnapMeasure
             if (!Geo.TryNumber(tUpp.Text, out v)) v = cv.Scale.Upp;
             if (v <= 0 || double.IsNaN(v) || double.IsInfinity(v)) v = cv.Scale.Upp;
             string unit = cUnit.SelectedItem as string ?? "px";
-            int dec = (int)nDec.Value;
-            if (Math.Abs(v - cv.Scale.Upp) > 1e-15 || unit != cv.Scale.Unit || dec != cv.Scale.Decimals)
+            int dec = (int)nDec.Value, dec2 = (int)nDec2.Value;
+            string unit2 = cUnit2.SelectedItem as string ?? cv.Scale.Unit2;
+            if (unit2 == cv.Scale.Unit && unit == unit2) { unit2 = cv.Scale.Unit2; Flash("This is already the main unit – pick another second unit"); }
+            if (Math.Abs(v - cv.Scale.Upp) > 1e-15 || unit != cv.Scale.Unit || dec != cv.Scale.Decimals || unit2 != cv.Scale.Unit2 || dec2 != cv.Scale.Decimals2)
             {
                 cv.PushUndo(cv.Snapshot());
+                cv.Scale.Unit2 = unit2; cv.Scale.Decimals2 = dec2;
                 cv.Scale.Upp = v; cv.Scale.SetUnit(unit); cv.Scale.Decimals = dec;
                 cv.NotifyDocChanged();
             }
@@ -2969,12 +3012,17 @@ namespace SnapMeasure
 
         void SaveScaleDefaults()
         {
-            Settings.Set("Decimals", cv.Scale.Decimals.ToString(CultureInfo.InvariantCulture));
-            if (cKeepScale != null && cKeepScale.Checked)
+            Settings.Together(() =>      // one write to the file instead of up to five
             {
-                Settings.Set("Unit", cv.Scale.Unit);
-                Settings.Set("Upp", cv.Scale.Upp.ToString("R", CultureInfo.InvariantCulture));
-            }
+                Settings.Set("Decimals", cv.Scale.Decimals.ToString(CultureInfo.InvariantCulture));
+                Settings.Set("Unit2", cv.Scale.Unit2);
+                Settings.Set("Decimals2", cv.Scale.Decimals2.ToString(CultureInfo.InvariantCulture));
+                if (cKeepScale != null && cKeepScale.Checked)
+                {
+                    Settings.Set("Unit", cv.Scale.Unit);
+                    Settings.Set("Upp", cv.Scale.Upp.ToString("R", CultureInfo.InvariantCulture));
+                }
+            });
         }
 
         Font totalFont;
@@ -4109,6 +4157,8 @@ namespace SnapMeasure
             }
             if (StylePrefs.On) StylePrefs.Save(cv);       // the styles used here become the ones new editors start with
             KeepClosed(windowsCloses);       // also after "Don't save": it can be reopened from the tray
+            // Windows only asks here; it may still call the shutdown off, and then the window stays. If not, the form closes by itself
+            if (windowsCloses) { e.Cancel = false; base.OnFormClosing(e); e.Cancel = false; return; }
             // the choice is made: nothing may keep the window open any more
             closeConfirmed = true;
             e.Cancel = false;
@@ -4116,6 +4166,12 @@ namespace SnapMeasure
             e.Cancel = false;
             // safety net: if the window is somehow still here a moment later, close it again without asking
             App.Later(400, () => { if (!IsDisposed && Visible) { try { Close(); } catch (Exception ex) { CloseLog(ex); } if (!IsDisposed) Dispose(); } });
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            if (e.CloseReason == CloseReason.WindowsShutDown) App.WindowsEnds();
+            base.OnFormClosed(e);
         }
 
         bool closeConfirmed;

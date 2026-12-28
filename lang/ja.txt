@@ -1180,3 +1180,16 @@ Not copied – the copy would lie exactly on top of the same shape	コピーし�
 {0} area(s) reach too far outside the rectangle: only their fill is kept, without a measurement.	長方形から離れすぎた面積 {0} 個は、塗りだけを残し、測定値はなくなりました。
 Not copied – the copy would lie outside the locked picture	コピーしませんでした。コピーがロックされた画像の外に出ます
 A hidden picture lies under a blur or pixelate – show it first (Ctrl+Shift+H)	非表示の画像がぼかしまたはモザイクの下にあります。先に表示してください (Ctrl+Shift+H)
+# ---- 1.6.1: second unit, number styles ----
+Second unit	第 2 単位
+Main unit	主単位
+Converted	換算値
+Both units	両方の単位
+Decimals of the second unit	第 2 単位の小数桁
+The second unit for dimensions: select a dimension and pick Converted or Both units under Show on the style bar	寸法の第 2 単位: 寸法を選び、スタイルバーの「表示内容」で「換算値」または「両方の単位」を選びます
+Show the value in the main unit, converted to the second unit, or both. Pick the second unit in the panel on the right, under Scale.	値を主単位、第 2 単位への換算値、または両方で表示します。第 2 単位は右側パネルの縮尺の下で選びます。
+Set the scale first: pixels cannot be converted to a second unit	先に縮尺を設定してください。ピクセルは第 2 単位に換算できません
+This is already the main unit – pick another second unit	これはすでに主単位です – 別の単位を選んでください
+How the number markers are written: 1, 2, 3 or 01, 02, 03 or Roman numbers (I, II, III), for the whole drawing	番号マーカーの書き方: 1, 2, 3、01, 02, 03、またはローマ数字 (I, II, III)。図面全体に適用されます
+Your unsaved drawings were kept	保存していない図面は残っています
+Windows closed SnapMeasure. Right-click this icon → Reopen closed drawing.	Windows が SnapMeasure を閉じました。このアイコンを右クリック → 閉じた図面を再び開く。
